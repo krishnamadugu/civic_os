@@ -1,0 +1,44 @@
+[
+  {
+    "id": "ap-maud-go-119-2017",
+    "title": "Andhra Pradesh Building Rules, 2017",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://crda.ap.gov.in/apcrdacommuni/media/apcrdadocs/developmentpromotion/Andhra%20Pradesh%20G.O.Ms.No.119%2CDt.28-03-2017-AP%20Building%20Rules-2017.pdf",
+    "jurisdiction": "Andhra Pradesh, subject to clause 1 exclusions and applicability",
+    "order_date": "2017-03-28",
+    "effective_from": null,
+    "researched_on": "2026-11-29",
+    "checksum": null,
+    "supersession": "amended; consolidated status pending",
+    "related": ["ap-maud-go-4-2025"],
+    "verification": "official repository lead; gazette publication and parcel applicability pending"
+  },
+  {
+    "id": "ap-maud-go-4-2025",
+    "title": "Andhra Pradesh Building Rules, 2017 amendments, final notification",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://crda.ap.gov.in/APCRDADOCS/GOSACTSRULES/Rules/01~15422025MAUD_35090_MS4.pdf",
+    "jurisdiction": "Andhra Pradesh, subject to the order and underlying rules",
+    "order_date": "2025-01-09",
+    "effective_from": null,
+    "researched_on": "2026-11-29",
+    "checksum": null,
+    "supersession": "pending later-order and gazette checks",
+    "related": ["ap-maud-go-119-2017"],
+    "verification": "official repository lead; interpretation pending"
+  },
+  {
+    "id": "mohua-pmay-u-2",
+    "title": "PMAY-U 2.0 Operational Guidelines",
+    "authority": "Ministry of Housing and Urban Affairs",
+    "url": "https://pmay-urban.gov.in/uploads/guidelines/Operational-Guidelines-of-PMAY-U-2.pdf",
+    "jurisdiction": "Urban India, subject to applicable coverage and scheme vertical",
+    "published": "2024-09",
+    "effective_from": "2024-09-01",
+    "researched_on": "2026-11-29",
+    "checksum": null,
+    "supersession": "verify later guidance and participating local implementation",
+    "related": [],
+    "verification": "official guidelines identified; no eligibility rules activated"
+  }
+]

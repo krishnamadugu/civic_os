@@ -1,0 +1,404 @@
+"""Same-origin API for the single-user, synthetic CivicOS release."""
+
+from contextlib import asynccontextmanager
+from datetime import UTC, date, datetime
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import Field
+from sqlalchemy.exc import IntegrityError
+from starlette.datastructures import Headers
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from . import store
+from .archive import compare, ingest
+from .compiler import compile_mock
+from .demo import AMENDMENT_DATE, benefit, package
+from .dependencies import suggested_graph
+from .documents import consistency, fields
+from .property import Property, geometry
+from .rules import Contract, Fact, Outcome, Rule, evaluate
+
+DEMO_DAY = date(2026, 11, 29)
+STEPS = (
+    ("collect", "Collect the synthetic transaction records", ()),
+    ("compare", "Review synthetic record discrepancies", ("collect",)),
+    ("contact", "Confirm the transaction checklist with the district registrar", ()),
+)
+REGISTRAR = "https://guntur.ap.gov.in/registrations-and-stamps-department/"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    store.initialize()
+    yield
+
+
+app = FastAPI(title="CivicOS | Synthetic demonstration", lifespan=lifespan)
+app.add_middleware(
+    TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+)
+
+
+class LocalRequests:
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] in {"GET", "HEAD", "OPTIONS"}:
+            await self.app(scope, receive, send)
+            return
+        headers = Headers(scope=scope)
+        origin, host = headers.get("origin"), headers.get("host", "")
+        if origin and origin not in {f"http://{host}", f"https://{host}"}:
+            await JSONResponse(
+                {"detail": "Cross-origin write denied"}, status_code=403
+            )(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > 350_000:
+                await JSONResponse({"detail": "Request too large"}, status_code=413)(
+                    scope, receive, send
+                )
+                return
+            body.extend(chunk)
+            if not message.get("more_body", False):
+                break
+
+        async def replay():
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self.app(scope, replay, send)
+
+
+app.add_middleware(LocalRequests)
+
+
+def require(kind: str, id_: str) -> dict:
+    record = store.get(kind, id_)
+    if record is None:
+        raise HTTPException(404, "Record not found")
+    return record
+
+
+class SyntheticText(Contract):
+    text: str = Field(min_length=1, max_length=256_000)
+    synthetic: Literal[True]
+
+
+class Approval(Contract):
+    reviewer: str = Field(min_length=1, max_length=60)
+
+
+class Confirm(Contract):
+    field: str
+
+
+class BenefitInput(Contract):
+    owns_house: bool | None = None
+
+
+@app.get("/api/properties")
+def properties():
+    return store.list_records("property")
+
+
+@app.post("/api/properties", status_code=201)
+def create_property(profile: Property):
+    id_ = uuid4().hex
+    entry = {"id": id_, "profile": profile.model_dump(mode="json")}
+    store.put("property", id_, entry)
+    return entry
+
+
+@app.put("/api/properties/{id_}")
+def update_property(id_: str, profile: Property):
+    require("property", id_)
+    entry = {"id": id_, "profile": profile.model_dump(mode="json")}
+    store.put("property", id_, entry, replace=True)
+    return entry
+
+
+def results_for(profile: Property, rules: list[Rule], as_of: date):
+    return (
+        evaluate(
+            rules,
+            profile.facts,
+            as_of,
+            profile.jurisdiction,
+            transition=profile.existing_approval or profile.pending_application,
+        )
+        if (
+            profile.category == "residential"
+            and profile.shape == "rectangle"
+            and not profile.special_cases
+        )
+        else []
+    )
+
+
+def active_package(as_of: date) -> list[Rule]:
+    base = package()
+    approval = store.get("approval", "front-v2")
+    if approval and as_of >= AMENDMENT_DATE:
+        return [rule for rule in base if rule.id != "front"] + [
+            Rule.model_validate(approval["rule"])
+        ]
+    return base
+
+
+@app.get("/api/properties/{id_}/report")
+def report(id_: str, as_of: date = DEMO_DAY):
+    profile = Property.model_validate(require("property", id_)["profile"])
+    results = results_for(profile, active_package(as_of), as_of)
+    calculated = geometry(profile)
+    checks = consistency(store.list_records(f"document:{id_}"))
+    if not results:
+        status = Outcome.UNSUPPORTED
+    elif any(
+        result.status == Outcome.VIOLATED and result.critical for result in results
+    ):
+        status = Outcome.VIOLATED
+    elif any(result.status == Outcome.REVIEW for result in results):
+        status = Outcome.REVIEW
+    elif any(result.status == Outcome.CONFLICT for result in results):
+        status = Outcome.CONFLICT
+    elif any(
+        result.status == Outcome.UNKNOWN and result.critical for result in results
+    ) or not any(result.status == Outcome.SATISFIED for result in results):
+        status = Outcome.UNKNOWN
+    elif any(check["conflict"] for check in checks):
+        status = Outcome.REVIEW
+    else:
+        status = Outcome.SATISFIED
+    return {
+        "synthetic": True,
+        "as_of": as_of,
+        "overall": status,
+        "results": results,
+        "geometry": calculated,
+        "documents": checks,
+        "property": profile.name,
+    }
+
+
+@app.get("/api/properties/{id_}/documents")
+def documents(id_: str):
+    require("property", id_)
+    entries = store.list_records(f"document:{id_}")
+    return {"documents": entries, "checks": consistency(entries)}
+
+
+@app.post("/api/properties/{id_}/documents", status_code=201)
+def upload_document(id_: str, payload: SyntheticText):
+    require("property", id_)
+    try:
+        document = ingest(payload.text.encode())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    kind = f"document:{id_}"
+    entry = {
+        "id": document["checksum"],
+        "fields": fields(document["clauses"]),
+        "confirmed": [],
+        "synthetic": True,
+        "review_required": document["review_required"],
+    }
+    if not entry["fields"]:
+        raise HTTPException(422, "No supported record fields found")
+    try:
+        store.put(kind, entry["id"], entry)
+    except IntegrityError as exc:
+        raise HTTPException(409, "Document already exists") from exc
+    return entry
+
+
+@app.post("/api/properties/{id_}/documents/{doc_id}/confirm")
+def confirm_document(id_: str, doc_id: str, payload: Confirm):
+    kind = f"document:{id_}"
+    entry = require(kind, doc_id)
+    if payload.field not in entry["fields"]:
+        raise HTTPException(422, "Field is absent")
+    entry["confirmed"] = sorted(set(entry["confirmed"]) | {payload.field})
+    store.put(kind, doc_id, entry, replace=True)
+    return entry
+
+
+@app.delete("/api/properties/{id_}/documents/{doc_id}")
+def delete_document(id_: str, doc_id: str):
+    if not store.remove(f"document:{id_}", doc_id):
+        raise HTTPException(404, "Document not found")
+    return {"deleted": True}
+
+
+@app.get("/api/properties/{id_}/registration")
+def registration(id_: str):
+    require("property", id_)
+    progress = {item["step"] for item in store.list_records(f"progress:{id_}")}
+    return {
+        "synthetic": True,
+        "authority_url": REGISTRAR,
+        "charges": "official confirmation required",
+        "graph": suggested_graph(STEPS),
+        "steps": [
+            {
+                "id": step,
+                "title": title,
+                "suggested_dependencies": dependencies,
+                "complete": step in progress,
+                "suggested_next": step not in progress
+                and set(dependencies) <= progress,
+            }
+            for step, title, dependencies in STEPS
+        ],
+    }
+
+
+@app.post("/api/properties/{id_}/registration/{step}")
+def complete_step(id_: str, step: str):
+    require("property", id_)
+    if step not in {item[0] for item in STEPS}:
+        raise HTTPException(404, "Step not found")
+    try:
+        store.put(f"progress:{id_}", step, {"step": step})
+    except IntegrityError:
+        pass
+    return registration(id_)
+
+
+@lru_cache(maxsize=2)
+def fixture(amended: bool) -> dict:
+    selected = package(amended)
+    text = "\n".join(f"{rule.id}: {rule.source.excerpt}" for rule in selected)
+    archived = ingest(text.encode())
+    return {
+        **archived,
+        "source_id": "synthetic-guntur",
+        "authority": "CivicOS synthetic fixtures",
+        "jurisdiction": "guntur_demo",
+        "version": 2 if amended else 1,
+        "related_versions": [1 if amended else 2],
+        "verification": "synthetic_only",
+        "title": "Synthetic Guntur construction rules",
+        "effective_from": AMENDMENT_DATE if amended else selected[0].effective_from,
+    }
+
+
+@app.get("/api/sources")
+def sources():
+    return {
+        "synthetic_archives": [fixture(False), fixture(True)],
+        "official_research": [
+            {
+                "title": "Guntur municipal services",
+                "url": "https://guntur.cdma.ap.gov.in/services",
+            },
+            {
+                "title": "APCRDA orders and rules",
+                "url": "https://crda.ap.gov.in/APCRDAV2/Views/DynamicHorizantalGovTab.aspx",
+            },
+            {"title": "Guntur Registration and Stamps", "url": REGISTRAR},
+            {
+                "title": "PMAY-U 2.0 guidelines",
+                "url": "https://pmay-urban.gov.in/guideline",
+            },
+        ],
+    }
+
+
+@app.post("/api/amendment/import")
+def import_amendment():
+    candidate = next(rule for rule in package(True) if rule.id == "front")
+    draft = compile_mock(candidate, fixture(True)).model_dump(mode="json")
+    try:
+        store.put(
+            "candidate", "front-v2", Rule.model_validate(draft).model_dump(mode="json")
+        )
+    except IntegrityError:
+        pass
+    return amendment()
+
+
+@app.post("/api/amendment/approve")
+def approve_amendment(payload: Approval):
+    draft = require("candidate", "front-v2")
+    if not payload.reviewer.strip():
+        raise HTTPException(422, "Reviewer label is required")
+    rule = Rule.model_validate(
+        {**draft, "status": "approved", "reviewer": payload.reviewer.strip()}
+    )
+    try:
+        store.put(
+            "approval",
+            "front-v2",
+            {
+                "rule": rule.model_dump(mode="json"),
+                "recorded_at": datetime.now(UTC).isoformat(),
+                "source_sha256": fixture(True)["checksum"],
+            },
+        )
+    except IntegrityError as exc:
+        raise HTTPException(409, "Synthetic amendment already approved") from exc
+    return amendment()
+
+
+@app.get("/api/amendment")
+def amendment():
+    changes = compare(fixture(False), fixture(True))
+    statuses = []
+    for entry in properties():
+        profile = Property.model_validate(entry["profile"])
+        if profile.jurisdiction != "guntur_demo":
+            continue
+        before = {
+            item.rule_id: item.status
+            for item in results_for(profile, package(), DEMO_DAY)
+        }
+        after = {
+            item.rule_id: item.status
+            for item in results_for(profile, package(True), DEMO_DAY)
+        }
+        for rule in sorted(before.keys() & after.keys()):
+            if before[rule] != after[rule]:
+                statuses.append(
+                    {
+                        "property": profile.name,
+                        "id": entry["id"],
+                        "rule": rule,
+                        "before": before[rule],
+                        "after": after[rule],
+                    }
+                )
+    return {
+        "synthetic": True,
+        "changes": changes,
+        "effective_from": AMENDMENT_DATE,
+        "candidate": store.get("candidate", "front-v2"),
+        "approval": store.get("approval", "front-v2"),
+        "projected_changes": statuses,
+    }
+
+
+@app.post("/api/benefits")
+def benefits(payload: BenefitInput):
+    facts = {"owns_house": Fact(value=payload.owns_house)}
+    return {
+        "synthetic": True,
+        "results": evaluate([benefit()], facts, DEMO_DAY, "guntur_demo"),
+    }
+
+
+web = Path(__file__).resolve().parents[2] / "frontend" / "build" / "web"
+if web.is_dir():
+    app.mount("/", StaticFiles(directory=web, html=True), name="frontend")

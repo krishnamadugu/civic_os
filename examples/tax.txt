@@ -1,0 +1,4 @@
+property_reference: DEMO-GUNTUR-120
+survey_number: DEMO-12
+plot_area: 120 m2
+document_date: 2026-03-01
