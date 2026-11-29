@@ -229,3 +229,13 @@ def test_security_and_unsupported(client):
     )
     assert client.post(f"/api/properties/{id_}/registration/collect").status_code == 200
     assert client.post(f"/api/properties/{id_}/registration/collect").status_code == 200
+
+
+def test_changed_archive_evidence_blocks_execution(client):
+    property_id = add_property(client)
+    client.post("/api/amendment/import").raise_for_status()
+    client.post("/api/amendment/approve", json={"reviewer": "Demo"}).raise_for_status()
+    record = store.get("approval", "front-v2")
+    record["source_sha256"] = "different"
+    store.put("approval", "front-v2", record, replace=True)
+    assert client.get(f"/api/properties/{property_id}/report").status_code == 409

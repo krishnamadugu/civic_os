@@ -152,9 +152,17 @@ def active_package(as_of: date) -> list[Rule]:
     base = package()
     approval = store.get("approval", "front-v2")
     if approval and as_of >= AMENDMENT_DATE:
-        return [rule for rule in base if rule.id != "front"] + [
-            Rule.model_validate(approval["rule"])
-        ]
+        rule = Rule.model_validate(approval["rule"])
+        expected = amendment_candidate().model_dump()
+        expected.update(status="approved", reviewer=rule.reviewer)
+        if (
+            approval.get("source_sha256") != fixture(True)["checksum"]
+            or rule.model_dump() != expected
+        ):
+            raise HTTPException(
+                409, "Archived amendment evidence changed. Review required."
+            )
+        return [item for item in base if item.id != rule.id] + [rule]
     return base
 
 
@@ -317,14 +325,16 @@ def sources():
     }
 
 
+def amendment_candidate() -> Rule:
+    rule = next(rule for rule in package(True) if rule.id == "front")
+    return compile_mock(rule, fixture(True))
+
+
 @app.post("/api/amendment/import")
 def import_amendment():
-    candidate = next(rule for rule in package(True) if rule.id == "front")
-    draft = compile_mock(candidate, fixture(True)).model_dump(mode="json")
+    draft = amendment_candidate().model_dump(mode="json")
     try:
-        store.put(
-            "candidate", "front-v2", Rule.model_validate(draft).model_dump(mode="json")
-        )
+        store.put("candidate", "front-v2", draft)
     except IntegrityError:
         pass
     return amendment()
@@ -333,6 +343,10 @@ def import_amendment():
 @app.post("/api/amendment/approve")
 def approve_amendment(payload: Approval):
     draft = require("candidate", "front-v2")
+    if draft != amendment_candidate().model_dump(mode="json"):
+        raise HTTPException(
+            409, "Archived amendment candidate changed. Review required."
+        )
     if not payload.reviewer.strip():
         raise HTTPException(422, "Reviewer label is required")
     rule = Rule.model_validate(
