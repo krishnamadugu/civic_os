@@ -1,0 +1,10 @@
+{
+  "synthetic": true,
+  "property_scenarios": 128,
+  "exact_evaluation_matches": 256,
+  "package_evaluations": 256,
+  "deterministic_repeat_matches": 256,
+  "false_satisfied_rule_results": 0,
+  "changed_property_scenarios": 64,
+  "live_llm_calls": 0
+}

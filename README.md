@@ -1,0 +1,45 @@
+# CivicOS Property Preflight Engine
+
+Making real estate regulations executable.
+
+CivicOS is a local demonstration of source-linked property preflight. It uses
+invented construction and housing rules in a fictional Guntur jurisdiction.
+Use synthetic data only. All outcomes apply to the demonstration fixtures.
+
+## Run locally
+
+Requires Python 3.12 or 3.13, uv, and Flutter 3.44.4. Download dependencies once,
+then run the local release without AI credentials or internet access.
+
+```sh
+make setup
+make web
+make serve
+```
+
+Open [CivicOS](http://127.0.0.1:8000/) or the [API explorer](http://127.0.0.1:8000/docs).
+If port 8000 is occupied, run `make serve PORT=18737` and open that port.
+Run `make test` and `make benchmark` to reproduce checks. The SQLite file is
+created in `backend` by default. Docker Compose is also configured for loopback.
+
+## Try the demonstration
+
+1. Create a property and choose **Fill the 120 sq yd example**. Save the profile.
+2. Open **Construction**. The supplied setbacks give a rectangular envelope
+   of 53.55 m². Open **Preflight report** to inspect the five fixture assertions.
+3. Upload [deed.txt](examples/deed.txt) and [tax.txt](examples/tax.txt) in
+   **Documents**. A 120 yd² vs. 120 m² plot-area conflict triggers review.
+4. Open **Registration** and **Dependencies** to follow suggested steps and
+   locate the official registrar. Delete either conflicting fixture to isolate
+   the amendment in the preflight.
+5. In **RegulationDiff**, import the synthetic amendment and inspect the affected
+   properties. Open **Rule review** and record a synthetic approval.
+6. Reopen **Preflight report**. The proposed 2.5 m front setback satisfied
+   version 1 and violates version 2. The other four outcomes are unchanged.
+7. Open **Housing assistance** and compare a declared answer with **Unknown**.
+
+See [architecture](docs/architecture.md), [limits](docs/limitations.md),
+[regulatory research](docs/regulatory-research.md), and [verification](evidence/verification.md).
+
+CivicOS is an independent decision-support project. Verify actual requirements
+with the responsible authority and a qualified professional.

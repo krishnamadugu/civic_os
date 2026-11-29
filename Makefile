@@ -1,3 +1,5 @@
+PORT ?= 8000
+
 .PHONY: setup web serve test benchmark
 setup:
 	uv sync --project backend --locked
@@ -7,7 +9,7 @@ web:
 	cd frontend && flutter build web --no-web-resources-cdn
 
 serve:
-	cd backend && uv run --frozen uvicorn civicos.api:app --host 127.0.0.1 --port 8000 --no-access-log
+	cd backend && uv run --frozen uvicorn civicos.api:app --host 127.0.0.1 --port $(PORT) --no-access-log
 
 test:
 	cd backend && uv run --frozen pytest -q && uv run --frozen ruff check && uv run --frozen ruff format --check && uv run --frozen mypy civicos

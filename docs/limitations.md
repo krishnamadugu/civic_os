@@ -1,0 +1,19 @@
+# Limitations
+
+- The release includes fictional construction and housing contracts. Parcel
+  boundaries, land use, active law, real scheme eligibility and registration rates
+  need independent verification.
+- Geometry covers an individual rectangular residential scenario. Special zones,
+  road widening, disputes, unauthorized construction, complex frontages,
+  high rise and restricted use require professional handling. Footprint area does
+  not establish dimensional fit.
+- The web upload reads labeled UTF-8 fixtures. Local trusted PDF text extraction
+  has limited clause recognition. OCR, table interpretation, general property
+  documents and title checks are outside this release.
+- Registration steps are suggestions. The graph reflects those suggestions
+  and carries no statutory prerequisite claims.
+- Candidate review covers one controlled amendment. General source import,
+  arbitrary rule administration, ongoing monitoring and signed approval
+  packages are pending.
+- The local service is a single synthetic workspace. Public hosting, real data
+  processing, and independently verified legal benchmarks remain gated.
