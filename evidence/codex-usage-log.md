@@ -15,3 +15,18 @@ during implementation were none. No in-product paid AI calls were made.
 The official lifecycle mapping remains pending organizer confirmation. The
 [lifecycle evidence index](lifecycle-evidence.md) uses provisional project
 activities without assigning them official labels.
+
+## Milestone 6 continuation
+
+Date 29 November 2026. Model, reasoning effort and costs remain unknown.
+No user corrections or in-product calls occurred. Baseline commit
+`693e2b9` before this continuation.
+
+| Activity | Actual capability and verification | Files |
+| --- | --- | --- |
+| Benchmark and hardening | Read initial guidance, roadmap, risks and implementation. Edited with shell tooling. Ran Pytest, Ruff, mypy, Flutter analysis/widget test/build and benchmark. Fixed Ruff’s duplicate-branch report. | API, Flutter report, tests |
+| Adversarial review | Read-only inspection and local synthetic behavior probes of property validation and document normalization. Recommended release gates. | docs/adversarial-review.md |
+| Regulatory research | Browser searches and official PDF/portal checks. Verified and hashed the official G.O.4 PDF. Logged inaccessible sources. Ran referential integrity, predicate and runtime exclusion tests. | regulatory-data, regulatory research, research package test |
+| Competition preparation | Wrote a timed script and 20 judge answers based on code, recorded results and open review items. | docs/competition-demo.md |
+
+Changes are in the working tree at verification time.

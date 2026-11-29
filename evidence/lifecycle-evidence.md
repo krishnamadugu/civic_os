@@ -14,3 +14,7 @@ official stages.
 | Verification | [Verification record](verification.md) |
 | Release preparation | [Runbook and demo](../README.md), [CI](../.github/workflows/ci.yml) |
 | Handoff | [Roadmap](../docs/roadmap.md), [session handoff](../docs/session-handoff.md) |
+
+The continuation adds the [adversarial review](../docs/adversarial-review.md),
+[regulatory candidates](../regulatory-data/guntur-civiclang-candidates.json)
+and [competition demonstration](../docs/competition-demo.md).

@@ -410,6 +410,7 @@ class _WorkspaceState extends State<Workspace> {
 
   Widget construction(Json geometry) => panel('Rectangular plot geometry', [
     Text(label(geometry['status'])),
+    if (geometry['preflight_note'] case final String note) Text(note),
     if (geometry['status'] == 'calculated') ...[
       const SizedBox(height: 14),
       SizedBox(
@@ -599,6 +600,7 @@ class _WorkspaceState extends State<Workspace> {
       style: const TextStyle(fontWeight: FontWeight.bold),
     ),
     Text('Fixture evaluation date · ${values['as_of']}'),
+    if (values['geometry']['preflight_note'] case final String note) Text(note),
     if ((values['results'] as List).isEmpty)
       const Text('The property falls outside the supported scenario.'),
     for (final result in values['results'] as List)

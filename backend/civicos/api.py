@@ -7,7 +7,8 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
@@ -83,6 +84,12 @@ class LocalRequests:
 
 
 app.add_middleware(LocalRequests)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, error: RequestValidationError):
+    # Validation errors can contain complete submitted documents in "input".
+    return JSONResponse({"detail": "Invalid request fields"}, status_code=422)
 
 
 def require(kind: str, id_: str) -> dict:
@@ -171,11 +178,24 @@ def report(id_: str, as_of: date = DEMO_DAY):
     profile = Property.model_validate(require("property", id_)["profile"])
     results = results_for(profile, active_package(as_of), as_of)
     calculated = geometry(profile)
-    checks = consistency(store.list_records(f"document:{id_}"))
+    entries = store.list_records(f"document:{id_}")
+    checks = consistency(entries)
+    geometry_blocked = calculated["status"] == "no_envelope" or calculated.get(
+        "footprint_exceeds_envelope_area", False
+    )
+    if geometry_blocked:
+        calculated["preflight_note"] = (
+            "The proposed scheme exceeds the geometric envelope."
+        )
+    elif calculated["status"] == "unknown":
+        calculated["preflight_note"] = (
+            "Complete the plot and setback inputs to assess the envelope."
+        )
     if not results:
         status = Outcome.UNSUPPORTED
-    elif any(
-        result.status == Outcome.VIOLATED and result.critical for result in results
+    elif (
+        any(result.status == Outcome.VIOLATED and result.critical for result in results)
+        or geometry_blocked
     ):
         status = Outcome.VIOLATED
     elif any(result.status == Outcome.REVIEW for result in results):
@@ -186,8 +206,12 @@ def report(id_: str, as_of: date = DEMO_DAY):
         result.status == Outcome.UNKNOWN and result.critical for result in results
     ) or not any(result.status == Outcome.SATISFIED for result in results):
         status = Outcome.UNKNOWN
-    elif any(check["conflict"] for check in checks):
+    elif any(check["conflict"] for check in checks) or any(
+        entry["review_required"] for entry in entries
+    ):
         status = Outcome.REVIEW
+    elif calculated["status"] != "calculated":
+        status = Outcome.UNKNOWN
     else:
         status = Outcome.SATISFIED
     return {

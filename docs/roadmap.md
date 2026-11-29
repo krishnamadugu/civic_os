@@ -8,5 +8,5 @@
 | 3. Documents and registration | Implemented | Synthetic text records, local confirmation and progress. Verified official checklist and wider document support pending. |
 | 4. RegulationDiff | Software verified | Controlled amendment and persisted synthetic approval, affected-profile preview and historical evaluation. |
 | 5. Frontend and housing | Implemented | Flutter screens and one fictional eligibility criterion. PMAY-U eligibility regulatory review pending. |
-| 6. Benchmark and hardening | In progress | Offline engineering benchmark and local security cases. Independent labels, live comparison and public-service controls pending. |
-| 7. Release and submission | In progress | Local release and CI definitions. Docker build, official lifecycle mapping, licensed public repository and competition submission pending. |
+| 6. Benchmark and hardening | Local scope software verified | Geometry and ambiguous extraction gates, redacted validation, candidate isolation and benchmark verified. Independent labels, live model comparison and public-service controls remain blocked by external review and authorization. |
+| 7. Release and submission | In progress | Local release, audit, regulatory dossier, demo kit and CI definitions. Docker execution, official lifecycle mapping, public repository and submission pending. |

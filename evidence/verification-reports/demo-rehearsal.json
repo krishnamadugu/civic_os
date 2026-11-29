@@ -1,0 +1,27 @@
+{
+  "synthetic": true,
+  "verification": "FastAPI TestClient on fresh temporary SQLite; compiled root served",
+  "compiled_root_status": 200,
+  "envelope_m2": "53.55",
+  "initial": "satisfied",
+  "after_document_conflict": "professional_review_required",
+  "after_candidate_import": "satisfied",
+  "after_approval": "violated",
+  "changed_rules": [
+    "front"
+  ],
+  "before_rule_outcomes": {
+    "area": "satisfied",
+    "floors": "satisfied",
+    "front": "satisfied",
+    "height": "satisfied",
+    "road": "satisfied"
+  },
+  "after_rule_outcomes": {
+    "area": "satisfied",
+    "floors": "satisfied",
+    "front": "violated",
+    "height": "satisfied",
+    "road": "satisfied"
+  }
+}

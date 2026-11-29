@@ -28,3 +28,23 @@ source set and define a small independently checked coverage package with a
 qualified local reviewer. Validate Docker in an environment with Docker
 installed. Confirm the competition lifecycle stages and publication authority
 before creating a public submission.
+
+## Milestone 6 continuation
+
+Local benchmark and hardening checks are software verified. The preflight
+summary now gates missing or impossible geometry and ambiguous document
+extraction. Validation errors withhold submitted values. The code-only audit
+recorded eleven release findings. The top next engineering fixes are to
+reconcile declared and geometric area and constrain input provenance
+while retaining the synthetic release boundary.
+
+Regulatory follow-up expanded the manifest to 20 source records and created
+15 isolated, awaiting-review findings. Three include numeric CivicLang
+predicates and zero can execute. G.O.4 official bytes were checksummed.
+Later official orders, operative parcel evidence, local fees and PMAY BLC
+participation for Guntur still require review.
+
+Run `make test benchmark` and `make web`. Results and release gaps are in the
+[verification log](../evidence/verification.md). The
+[competition demo](competition-demo.md) includes timing, Q&A and a backup.
+Milestone 7 remains open for release logistics and organizer confirmation.

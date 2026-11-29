@@ -145,7 +145,14 @@ def add_property(client, name="Demo plot", **kwargs):
         "name": name,
         "jurisdiction": "guntur_demo",
         "facts": {
-            key: value.model_dump(mode="json") for key, value in measurements().items()
+            key: value.model_dump(mode="json")
+            for key, value in measurements(
+                width=("9", "m"),
+                depth=("11.15", "m"),
+                rear=("1", "m"),
+                left=("1", "m"),
+                right=("1", "m"),
+            ).items()
         },
     }
     response = client.post("/api/properties", json=data | kwargs)
@@ -239,3 +246,55 @@ def test_changed_archive_evidence_blocks_execution(client):
     record["source_sha256"] = "different"
     store.put("approval", "front-v2", record, replace=True)
     assert client.get(f"/api/properties/{property_id}/report").status_code == 409
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("width", (None, "m")),
+        ("right", ("1", "m2")),
+        ("left", ("8", "m")),
+        ("footprint", ("53.56", "m2")),
+    ],
+)
+def test_geometry_blocks_false_satisfied(client, key, value):
+    facts = measurements(
+        width=("9", "m"),
+        depth=("11.15", "m"),
+        rear=("1", "m"),
+        left=("1", "m"),
+        right=("1", "m"),
+    )
+    facts.update(measurements(**{key: value}))
+    property_id = add_property(
+        client,
+        facts={name: fact.model_dump(mode="json") for name, fact in facts.items()},
+    )
+    report = client.get(f"/api/properties/{property_id}/report").json()
+    assert all(result["status"] == "satisfied" for result in report["results"])
+    assert report["overall"] == ("unknown" if key in {"width", "right"} else "violated")
+    assert report["geometry"]["preflight_note"]
+
+
+def test_ambiguous_document_and_validation_privacy(client):
+    property_id = add_property(client)
+    base = f"/api/properties/{property_id}"
+    text = "plot_area: 120 yd2\nplot_area: 120 m2\nsurvey_number: DEMO"
+    rejected = client.post(f"{base}/documents", json={"text": text})
+    assert rejected.status_code == 422
+    assert "survey_number" not in rejected.text
+    assert (
+        client.post(
+            f"{base}/documents", json={"text": text, "synthetic": True}
+        ).status_code
+        == 201
+    )
+    assert (
+        client.get(f"{base}/report").json()["overall"] == "professional_review_required"
+    )
+
+
+def test_candidate_statuses_never_execute():
+    for status in ("draft", "ai_extracted", "awaiting_review", "rejected", "withdrawn"):
+        rule = package()[0].model_copy(update={"status": status})
+        assert evaluate([rule], measurements(), DEMO_DATE, "guntur_demo") == []

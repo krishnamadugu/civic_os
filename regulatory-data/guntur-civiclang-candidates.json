@@ -1,0 +1,431 @@
+{
+  "schema_version": 1,
+  "jurisdiction": "Guntur, Andhra Pradesh (parcel scope unresolved)",
+  "synthetic": false,
+  "executable": false,
+  "status": "awaiting_review",
+  "requirements": [
+    {
+      "id": "GNT-01",
+      "version": 1,
+      "title": "Building-rule jurisdiction",
+      "domain": "construction",
+      "source": {
+        "source_id": "ap-maud-go-119-2017",
+        "version": 1,
+        "page": 1,
+        "clause": "Rule 1(2)–(4)",
+        "summary": "Base instrument lists covered authority types and a gazette commencement trigger.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Proposed construction, correct notified planning and municipal authority",
+      "thresholds_and_units": null,
+      "exceptions": "Capital City excluded from APCRDA limb of base text; later instruments need checking",
+      "dependencies": [
+        "GNT-02"
+      ],
+      "uncertainty": "Parcel boundaries, competent officer and amendments cannot be inferred from a postal address.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-02",
+      "version": 1,
+      "title": "Sanctioned land use and planning authority",
+      "domain": "construction",
+      "source": {
+        "source_id": "guntur-zdp-688",
+        "version": 1,
+        "page": 1,
+        "clause": "Title block and legend",
+        "summary": "Historical map identifies land-use classes and cites G.O.688.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Match cadastral parcel to authenticated operative layer",
+      "thresholds_and_units": null,
+      "exceptions": "Later variations, zones and road reservations",
+      "dependencies": [],
+      "uncertainty": "Obtain the actual sanction and all variations; G.O.216 applicability to Guntur was not established.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-03",
+      "version": 1,
+      "title": "Plot classification and height table",
+      "domain": "construction",
+      "source": {
+        "source_id": "ap-building-consolidation-2020",
+        "version": 1,
+        "page": 103,
+        "clause": "Rule 57(1), 57(2)(a), Table 17 row 3",
+        "summary": "Historical row lists the plot band, stilt provision and permitted height.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "conditional_deterministic",
+      "applicability_conditions": "Historic row 3 scenario only; verify net area definition and row selection",
+      "thresholds_and_units": "Above 100 through 200 m²; row lists 10 m and stilt parking",
+      "exceptions": "Apply applicable special areas and other height constraints",
+      "dependencies": [
+        "GNT-01",
+        "GNT-02",
+        "GNT-05",
+        "GNT-13"
+      ],
+      "uncertainty": "Historical snapshot; confirm applicability predicates, timing and height datum before execution.",
+      "assertion": {
+        "field": "height",
+        "op": "le",
+        "value": "10",
+        "unit": "m"
+      },
+      "applicability": [
+        {
+          "field": "plot_area",
+          "op": "gt",
+          "value": "100",
+          "unit": "m2"
+        },
+        {
+          "field": "plot_area",
+          "op": "le",
+          "value": "200",
+          "unit": "m2"
+        }
+      ]
+    },
+    {
+      "id": "GNT-04",
+      "version": 1,
+      "title": "Front and remaining-side setback",
+      "domain": "construction",
+      "source": {
+        "source_id": "ap-building-consolidation-2020",
+        "version": 1,
+        "page": 103,
+        "clause": "Rule 57(2)(a), Table 17 row 3",
+        "summary": "Historical row shows multiple front-setback cells and a remaining-side value.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "conditional_deterministic",
+      "applicability_conditions": "Only after exact road-width column, plot band and building class are known",
+      "thresholds_and_units": "Historical row cells show 1.5 or 3 m front and 1.0 m remaining sides",
+      "exceptions": "Check widened road line, narrow/attached cases, open-space exceptions and later text",
+      "dependencies": [
+        "GNT-02",
+        "GNT-03",
+        "GNT-05",
+        "GNT-13"
+      ],
+      "uncertainty": "No front predicate until column boundaries and amendment precedence are reconciled.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-05",
+      "version": 1,
+      "title": "Minimum approach road and widening",
+      "domain": "construction",
+      "source": {
+        "source_id": "ap-building-consolidation-2020",
+        "version": 1,
+        "page": 91,
+        "clause": "Rule 53(1)–(3), Table 14 (printed pp. 91 onward)",
+        "summary": "Historical table differentiates existing built-up areas and new or approved layouts.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Determine site category, actual legal access and recognized road width",
+      "thresholds_and_units": "Historical category A row shows 9 m; conditional widening branches follow",
+      "exceptions": "Different categories, restricted widths and center-line handing-over branches",
+      "dependencies": [
+        "GNT-01",
+        "GNT-02"
+      ],
+      "uncertainty": "No road-width pass without authority-confirmed access, category and measurement reference.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-06",
+      "version": 1,
+      "title": "Ground coverage and floor area",
+      "domain": "construction",
+      "source": {
+        "source_id": "ap-building-consolidation-2020",
+        "version": 1,
+        "page": 12,
+        "clause": "Rule 2(74)–(75); see also exclusions on printed pp. 60–61",
+        "summary": "Historical text defines floor area and the FAR quotient.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Define allowable covered area and net plot denominator per operative text",
+      "thresholds_and_units": null,
+      "exceptions": "Exclusions and overlays can change what counts",
+      "dependencies": [
+        "GNT-02",
+        "GNT-04"
+      ],
+      "uncertainty": "A definition is not a cap; no uniform coverage or FAR limit established for the target parcel.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-07",
+      "version": 1,
+      "title": "Layout approval applicability",
+      "domain": "construction",
+      "source": {
+        "source_id": "ap-layout-go-94-2018",
+        "version": 1,
+        "page": 1,
+        "clause": "Order ¶¶1–4",
+        "summary": "Order extends the 2017 layout and subdivision rules to APCRDA.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Determine legal layout, subdivision or regularization status",
+      "thresholds_and_units": null,
+      "exceptions": "Capital City zoning applies for layouts there",
+      "dependencies": [
+        "GNT-01",
+        "GNT-02"
+      ],
+      "uncertainty": "Need sanctioned layout copy, later G.O.3 text and parcel endorsements.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-08",
+      "version": 1,
+      "title": "Building permission route and documents",
+      "domain": "construction",
+      "source": {
+        "source_id": "guntur-municipal",
+        "version": 1,
+        "page": null,
+        "clause": "Online Building/Layout Permission; APDPMS service link",
+        "summary": "Municipal services link residents to building and layout permission."
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Determine applicant route, license and permission type",
+      "thresholds_and_units": null,
+      "exceptions": "Self-certification and occupancy routes require latest orders",
+      "dependencies": [
+        "GNT-01",
+        "GNT-02",
+        "GNT-07"
+      ],
+      "uncertainty": "Current permit, technical drawings, ownership and conditional NOC checklist pending government confirmation; G.O.120 and 255 downloads timed out.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-09",
+      "version": 1,
+      "title": "Register conveyance and select SRO",
+      "domain": "registration",
+      "source": {
+        "source_id": "registration-act-1908",
+        "version": 1,
+        "page": 8,
+        "clause": "§17(1); §§23–26 and 28 on printed pp. 10–11; §§32–35 follow",
+        "summary": "Central statute provides registration triggers, presentation and office rules.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Confirm instrument type and property subdistrict",
+      "thresholds_and_units": "Central §23: four months for ordinary non-will cases",
+      "exceptions": "Separate execution dates, unavoidable delay and overseas execution have separate provisions",
+      "dependencies": [
+        "GNT-10"
+      ],
+      "uncertainty": "AP amendments, procedures and office notifications need local confirmation.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-10",
+      "version": 1,
+      "title": "Sale deed pre-registration inputs",
+      "domain": "registration",
+      "source": {
+        "source_id": "ap-property-registration-manual",
+        "version": 1,
+        "page": null,
+        "clause": "Steps 4 and 17; workflow descriptions",
+        "summary": "State manual shows parties, property schedule, attachments, witnesses, market value, payment and slot booking."
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Ordinary sale workflow in the manual; verify live applicability",
+      "thresholds_and_units": null,
+      "exceptions": "Other deeds and authority scenarios vary",
+      "dependencies": [],
+      "uncertainty": "Portal input list is not a current exhaustive legal document checklist.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-11",
+      "version": 1,
+      "title": "Registration charge method",
+      "domain": "registration",
+      "source": {
+        "source_id": "registration-act-1908",
+        "version": 1,
+        "page": null,
+        "clause": "§§78–80; AP manual market-value and payment screens",
+        "summary": "State fixes and publishes fee tables; manual demonstrates lookup and payment."
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Obtain current instrument classification, valuation and notifications",
+      "thresholds_and_units": null,
+      "exceptions": "Exemptions, valuation disputes and distinct duty/fee components",
+      "dependencies": [
+        "GNT-09",
+        "GNT-10"
+      ],
+      "uncertainty": "Live AP portal timed out; no current rate, charge base, percentage or rounded total encoded.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-12",
+      "version": 1,
+      "title": "BLC carpet area lower boundary",
+      "domain": "benefits",
+      "source": {
+        "source_id": "mohua-pmay-u-2",
+        "version": 1,
+        "page": 6,
+        "clause": "§§1.1, 3.1–3.8, 5.1.1–5.1.5 and 5.1.11",
+        "summary": "National BLC guideline supplies an area band for the beneficiary-led new-build vertical.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "conditional_deterministic",
+      "applicability_conditions": "Applicable urban BLC project, EWS family, new pucca house and verified land rights",
+      "thresholds_and_units": "30–45 m² carpet area in §5.1.3",
+      "exceptions": "Small land route under §5.1.11 with State committee approval; other eligibility and local rules still apply",
+      "dependencies": [
+        "GNT-14"
+      ],
+      "uncertainty": "Guntur participation, area methodology and project conditions need confirmation.",
+      "assertion": {
+        "field": "carpet_area",
+        "op": "ge",
+        "value": "30",
+        "unit": "m2"
+      },
+      "applicability": []
+    },
+    {
+      "id": "GNT-13",
+      "version": 1,
+      "title": "Transitional approvals and amendments",
+      "domain": "construction",
+      "source": {
+        "source_id": "ap-maud-go-4-2025",
+        "version": 1,
+        "page": 1,
+        "clause": "References 1–11; final notification and operative clauses",
+        "summary": "Order identifies the base and interim orders and a draft gazette reference.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "Record application date, issue/revalidation date and amendment gazette",
+      "thresholds_and_units": null,
+      "exceptions": "Later changes and savings provisions may differ by clause and permission state",
+      "dependencies": [
+        "GNT-02"
+      ],
+      "uncertainty": "Cannot infer commencement from the draft gazette or apply an unverified blanket grandfathering period.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-14",
+      "version": 1,
+      "title": "BLC household and land conditions",
+      "domain": "benefits",
+      "source": {
+        "source_id": "mohua-pmay-u-2",
+        "version": 1,
+        "page": 3,
+        "clause": "§§1.3, 3.1–3.8 and 5.1.1–5.1.7",
+        "summary": "National program has family, previous assistance, land and ULB verification conditions.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "professional",
+      "applicability_conditions": "EWS BLC, urban coverage and local application route",
+      "thresholds_and_units": "§3.2 look-back: 20 years for prior allotment; §3.3 national EWS up to ₹3 lakh annually",
+      "exceptions": "State EWS criteria may differ with concurrence; patta route and prioritization need review",
+      "dependencies": [],
+      "uncertainty": "Ascertain household/pucca status, local cut-off and project eligibility without collecting Aadhaar in CivicOS.",
+      "assertion": null,
+      "applicability": []
+    },
+    {
+      "id": "GNT-15",
+      "version": 1,
+      "title": "BLC carpet area upper boundary",
+      "domain": "benefits",
+      "source": {
+        "source_id": "mohua-pmay-u-2",
+        "version": 1,
+        "page": 6,
+        "clause": "§5.1.3",
+        "summary": "National BLC guideline sets the upper boundary of the specified area band.",
+        "page_numbering": "printed or numbered map sheet"
+      },
+      "status": "awaiting_review",
+      "professional_review": "pending",
+      "classification": "conditional_deterministic",
+      "applicability_conditions": "Same BLC conditions as the lower boundary",
+      "thresholds_and_units": "45 m² carpet area maximum in §5.1.3",
+      "exceptions": "Review operative local implementation and measurement method",
+      "dependencies": [
+        "GNT-12",
+        "GNT-14"
+      ],
+      "uncertainty": "A passing numeric check alone has no eligibility implication.",
+      "assertion": {
+        "field": "carpet_area",
+        "op": "le",
+        "value": "45",
+        "unit": "m2"
+      },
+      "applicability": []
+    }
+  ]
+}

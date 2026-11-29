@@ -10,8 +10,14 @@
     "researched_on": "2026-11-29",
     "checksum": null,
     "supersession": "amended; consolidated status pending",
-    "related": ["ap-maud-go-4-2025"],
-    "verification": "official repository lead; gazette publication and parcel applicability pending"
+    "related": [
+      "ap-building-consolidation-2020",
+      "ap-maud-go-4-2025",
+      "ap-maud-go-114-2025",
+      "ap-maud-go-273-2025",
+      "ap-maud-go-161-2026"
+    ],
+    "verification": "official historical base text; effective gazette date and consolidated chain pending"
   },
   {
     "id": "ap-maud-go-4-2025",
@@ -22,10 +28,14 @@
     "order_date": "2025-01-09",
     "effective_from": null,
     "researched_on": "2026-11-29",
-    "checksum": null,
+    "checksum": "54a0ebe4f2976cff8da1ed8ad75aa9a3c3262415d1852f0615367a5535976acb",
     "supersession": "pending later-order and gazette checks",
-    "related": ["ap-maud-go-119-2017"],
-    "verification": "official repository lead; interpretation pending"
+    "related": [
+      "ap-maud-go-119-2017"
+    ],
+    "verification": "official PDF downloaded and validated; historical amendment, later changes unresolved",
+    "checksum_algorithm": "SHA-256",
+    "pdf_pages": 15
   },
   {
     "id": "mohua-pmay-u-2",
@@ -39,6 +49,299 @@
     "checksum": null,
     "supersession": "verify later guidance and participating local implementation",
     "related": [],
-    "verification": "official guidelines identified; no eligibility rules activated"
+    "verification": "official national guidelines read; Andhra Pradesh BLC releases listed; current Guntur implementation unconfirmed"
+  },
+  {
+    "id": "ap-building-consolidation-2020",
+    "title": "AP Building Rules 2017 incorporating G.O. 401, 223 and 180",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://www.amrut.mohua.gov.in/uploads/reform/ulb/AP-Building-Rules-2017-GOMsNo119pdf.pdf",
+    "jurisdiction": "Andhra Pradesh, qualified by Rule 1",
+    "order_date": null,
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-maud-go-119-2017",
+      "ap-maud-go-4-2025"
+    ],
+    "verification": "government-hosted historical consolidation",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-maud-go-114-2025",
+    "title": "AP Building Rules 2017 amendments, G.O.Ms.No.114",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://goir.ap.gov.in/dgo.ashx?fileType=E&gid=554440",
+    "jurisdiction": "Andhra Pradesh, applicability pending",
+    "order_date": "2025-06-26",
+    "published": "2025-06-26",
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-maud-go-119-2017"
+    ],
+    "verification": "GOIR timed out; Gazette mirror discovery only",
+    "lead_url": "https://egazette.servantsofknowledge.in/details/in.gazette.andhra_extraordinary.2025-06-26.231/",
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-maud-go-273-2025",
+    "title": "AP Building Rules 2017 amendments, G.O.Ms.No.273",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://goir.ap.gov.in/dgo.ashx?fileType=E&gid=566169",
+    "jurisdiction": "Andhra Pradesh, applicability pending",
+    "order_date": "2025-12-19",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-maud-go-119-2017"
+    ],
+    "verification": "GOIR timed out; external Gazette copy discovery only",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-maud-go-161-2026",
+    "title": "AP Building Rules 2017 amendments, reported G.O.Ms.No.161",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": null,
+    "jurisdiction": "Andhra Pradesh, applicability pending",
+    "order_date": "2026-07-29",
+    "published": "2026-07-29",
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-maud-go-119-2017",
+      "ap-maud-go-273-2025"
+    ],
+    "verification": "Gazette discovery only; government PDF not located and official Gazette portal returned 403",
+    "lead_url": "https://policyindex.ai/in/gazette/gazette-no-430-municipal-administration-urban-development-department-andhra-pradesh-building-rules-2017-amendments-final-notification-orders-issued-ayzrvx",
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-maud-go-120-2025",
+    "title": "Revised guidelines for self-certified building permissions",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://goir.ap.gov.in/dgo.ashx?fileType=E&gid=555526",
+    "jurisdiction": "Andhra Pradesh, parcel and route to confirm",
+    "order_date": "2025-07-13",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-maud-go-119-2017"
+    ],
+    "verification": "GOIR timed out; no requirements adopted",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-maud-go-255-2026",
+    "title": "Occupancy certificate and mortgage release procedure lead",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://goir.ap.gov.in/dgo.ashx?fileType=E&gid=588174",
+    "jurisdiction": "Andhra Pradesh, routes to confirm",
+    "order_date": "2026-10-16",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-maud-go-119-2017"
+    ],
+    "verification": "GOIR timed out; no procedure adopted",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-layout-go-94-2018",
+    "title": "Extension of AP Land Development Rules to APCRDA",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://crda.ap.gov.in/APCRDADOCS/GOSACTSRULES/Rules/01~16372018MAUD_MS94.PDF",
+    "jurisdiction": "APCRDA with Capital City zoning qualification",
+    "order_date": "2018-03-08",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-layout-go-275-2017",
+      "ap-layout-go-3-2025"
+    ],
+    "verification": "official order read; later layout amendments unresolved",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-layout-go-275-2017",
+    "title": "AP Land Development (Layout and Sub-division) Rules, 2017",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://ahuda.ap.gov.in/downloads",
+    "jurisdiction": "Andhra Pradesh, subject to applicable authority",
+    "order_date": "2017-07-18",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "official index entry and G.O.94 cross-reference",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-layout-go-3-2025",
+    "title": "AP Land Development Rules amendments, G.O.Ms.No.3",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": "https://dtcp.ap.gov.in/admin/upload_files/gos_circular/Jan2025/20Jan2025/MWyeWJWV.pdf",
+    "jurisdiction": "Andhra Pradesh, applicability pending",
+    "order_date": "2025-01-09",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "ap-layout-go-275-2017"
+    ],
+    "verification": "DTCP download timed out; no official text reconciled",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "guntur-zdp-688",
+    "title": "Guntur Zonal Development Plan, land-use map",
+    "authority": "VGTM Urban Development Authority; MA approval cited",
+    "url": "https://crda.ap.gov.in/apcrdacommuni/media/apcrdadocs/ZDP/GUNTUR%20PROPOSED%20LANDUSE%20MAP.pdf",
+    "jurisdiction": "Map extent, not current parcel classification",
+    "order_date": "2006-12-30",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "official historical map, G.O.688 approval citation in title block; changes pending",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "guntur-municipal",
+    "title": "Guntur municipal services",
+    "authority": "Guntur Municipal Corporation / AP CDMA",
+    "url": "https://guntur.cdma.ap.gov.in/services",
+    "jurisdiction": "Guntur municipal services",
+    "order_date": null,
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "official portal reviewed; no statutory delegation or parcel proof",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "apdpms",
+    "title": "Andhra Pradesh Development Permission Management System",
+    "authority": "Andhra Pradesh DTCP / MA&UD",
+    "url": "https://portal.apdpms.ap.gov.in/",
+    "jurisdiction": "Andhra Pradesh permission workflow",
+    "order_date": null,
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "official portal discovered, live checklist unresolved",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "registration-act-1908",
+    "title": "The Registration Act, 1908",
+    "authority": "Indian Legislature; India Code repository",
+    "url": "https://www.indiacode.nic.in/bitstream/123456789/5753/1/indian_registration_act_1908_searchable.pdf",
+    "jurisdiction": "India subject to State amendments and notifications",
+    "order_date": null,
+    "published": null,
+    "effective_from": "1909-01-01",
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "India Code central text reviewed; AP amendments not consolidated",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-property-registration-manual",
+    "title": "Property Registration user manual",
+    "authority": "Andhra Pradesh Registration & Stamps Department",
+    "url": "https://apseva.ap.gov.in/assets/User-Manuals/Property-Registration.pdf",
+    "jurisdiction": "Andhra Pradesh CARD pre-registration",
+    "order_date": null,
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "official workflow manual reviewed; current amendments, charges and mandatory uploads unresolved",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "guntur-registrar",
+    "title": "Registrations and Stamps Department, Guntur",
+    "authority": "Guntur District Administration",
+    "url": "https://guntur.ap.gov.in/registrations-and-stamps-department/",
+    "jurisdiction": "Guntur District",
+    "order_date": null,
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "official directory and RTI material; confirm current SRO jurisdiction",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "pmay-u2-sanctions",
+    "title": "PMAY-U 2.0 sanction and release orders",
+    "authority": "Ministry of Housing and Urban Affairs",
+    "url": "https://pmay-urban.gov.in/sanction-and-releases-order-pmay-2",
+    "jurisdiction": "Listed projects and States/UTs",
+    "order_date": null,
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [
+      "mohua-pmay-u-2"
+    ],
+    "verification": "official AP BLC entries reviewed; current Guntur route unconfirmed",
+    "lead_url": null,
+    "supersession": "unresolved for target parcel"
+  },
+  {
+    "id": "ap-common-zoning-216",
+    "title": "Common zoning regulations, referenced G.O.Ms.No.216",
+    "authority": "Municipal Administration and Urban Development Department, Andhra Pradesh",
+    "url": null,
+    "jurisdiction": "Application to Guntur not established",
+    "order_date": "2025-10-22",
+    "published": null,
+    "effective_from": null,
+    "checksum": null,
+    "researched_on": "2026-11-29",
+    "related": [],
+    "verification": "Referenced by official RUDA G.O.96, whose operative scope is Rajamahendravaram",
+    "lead_url": "https://www.ruda.ap.gov.in/assets/pdf/2026MAUD_MS96_E.pdf",
+    "supersession": "unresolved for target parcel"
   }
 ]

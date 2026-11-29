@@ -23,3 +23,26 @@ remote run. The OpenAI adapter was not exercised against a live service.
 No independent reviewer checked benchmark labels. The benchmark uses hand-worked
 synthetic expectations and one deterministic runtime. It does not measure live
 model extraction, review time, cost, or legal accuracy.
+
+## Milestone 6 continuation, 29 November 2026
+
+30 backend test cases passed. New coverage exercises missing and wrong-unit
+geometry, a consumed envelope, oversized footprint area, ambiguous extracted
+records, redacted validation responses, candidate status exclusion and the
+research package’s execution boundary. Ruff, mypy, Flutter analysis and the
+Flutter widget test passed. The web release rebuilt successfully. The
+benchmark rerun matched the checked-in results, including all 256 evaluations.
+No independent labels or paid model comparison were available. Historical
+browser and live smoke verification above refer to the original release.
+
+The application source was frozen during the adversarial review. Three
+probes demonstrated area disagreement, caller-asserted professional
+provenance, and an unparsed document date being counted as usable.
+[Review report](../docs/adversarial-review.md)
+
+The 30-case backend suite passed on Python 3.12 and 3.13. A fresh
+[demo rehearsal](verification-reports/demo-rehearsal.json) exercised the
+compiled root and synthetic workflow through FastAPI TestClient. The
+separate loopback server was checked for HTTP 200 and empty property and
+approval state. The rehearsal is API evidence. It does not assert a live
+browser click-through or independently timed presentation.
