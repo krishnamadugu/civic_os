@@ -43,3 +43,8 @@ See [architecture](docs/architecture.md), [limits](docs/limitations.md),
 
 CivicOS is an independent decision-support project. Verify actual requirements
 with the responsible authority and a qualified professional.
+
+See the [five-minute demo](docs/competition-demo.md) and
+[adversarial review](docs/adversarial-review.md) for competition preparation
+and release blockers.
+# civic_os
