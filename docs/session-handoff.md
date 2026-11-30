@@ -16,7 +16,7 @@ The entry page prioritizes paperwork for a property the user already owns.
 Saving through this entry opens a property-specific concierge checklist.
 The public and signed-in listing browsers share the same fictional inventory.
 Use the test
-credentials in the form and code `00000`. The local provider review desk
+credentials in the form and code `000000`. The local provider review desk
 simulates checks and makes approved captains and specialists selectable in
 Property Concierge. Sign-in gates the browser workspace and the loopback API
 continues to serve a single synthetic workspace.
@@ -50,6 +50,12 @@ Government process surfaces the next unfinished stage, checklist progress and
 official sources. Preflight separates its overall outcome from rule details.
 The tutorial presents one lesson at a time with numbered navigation and
 retains the selected lesson while the user opens a workspace tool.
+Listing previews place the image beside the price and key facts on desktop
+and stack the content on phones. Sign-in and review dialogs use the same
+visual treatment.
+Listing cards hold their grid width when filters reduce the result count.
+Source Explorer and Concierge stack supporting panels in a separate column on
+wide screens.
 
 The app bar keeps the state and district selectors visible on every screen.
 Andhra Pradesh and Telangana have separate official sources and checklists.

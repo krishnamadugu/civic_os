@@ -227,13 +227,7 @@ class _PropertyJourneyPage extends StatelessWidget {
           ],
           icon: Icons.tune_outlined,
         ),
-        if (canTrack && concierge) ...[
-          _booking(context),
-          _ResponsiveGrid(
-            minColumnWidth: 340,
-            children: [progress, _officialLinks()],
-          ),
-        ],
+        if (canTrack && concierge) _booking(context, progress),
         if (canTrack && !concierge)
           _WorkspaceSplit(
             primary: panel('Approval checklist', [
@@ -412,7 +406,7 @@ class _PropertyJourneyPage extends StatelessWidget {
         captain.id: captain.name,
   };
 
-  Widget _booking(BuildContext context) {
+  Widget _booking(BuildContext context, Widget progress) {
     final date = tracker.get('pickup-date');
     final captains = _captains;
     final captainId = tracker.get('pickup-captain');
@@ -426,107 +420,112 @@ class _PropertyJourneyPage extends StatelessWidget {
     final specialistId = tracker.get('pickup-specialist');
     final milestone = (int.tryParse(tracker.get('pickup-status') ?? '') ?? 0)
         .clamp(0, _serviceTimeline.length - 1);
-    return _ResponsiveGrid(
-      minColumnWidth: 370,
-      children: [
-        panel('Home document pickup', [
-          const Text(
-            '₹1,499 example coordination fee',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const Text(
-            'Illustrative pricing. Government, lender and professional fees would be separate.',
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'This local demo does not take payments, collect addresses or dispatch anyone. Owners may still need to sign or attend when required.',
+    return _WorkspaceSplit(
+      primaryFirst: true,
+      primary: panel('Home document pickup', [
+        const Text(
+          '₹1,499 example coordination fee',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const Text(
+          'Illustrative pricing. Government, lender and professional fees would be separate.',
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'This local demo does not take payments, collect addresses or dispatch anyone. Owners may still need to sign or attend when required.',
+        ),
+        const SizedBox(height: 12),
+        if (date == null) ...[
+          _statusField(
+            'Choose a captain',
+            captains,
+            captainId,
+            (value) => change({'pickup-captain': value}),
           ),
           const SizedBox(height: 12),
-          if (date == null) ...[
-            _statusField(
-              'Choose a captain',
-              captains,
-              captainId,
-              (value) => change({'pickup-captain': value}),
-            ),
-            const SizedBox(height: 12),
-            _statusField(
-              'Specialist support (optional)',
-              specialists,
-              specialistId,
-              (value) => change({'pickup-specialist': value}),
-            ),
-            TextButton(
-              onPressed: openDirectory,
-              child: const Text('Browse verified demo partners'),
-            ),
-            const SizedBox(height: 12),
-            _statusField(
-              'Preferred pickup window',
-              _pickupWindows,
-              tracker.get('pickup-window'),
-              (value) => change({'pickup-window': value}),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => _pickDate(context),
-              child: const Text('Choose date and save demo request'),
-            ),
-          ] else ...[
-            Text(
-              'Pickup preference · $date · ${_pickupWindows[tracker.get('pickup-window')] ?? _pickupWindows.values.first}',
-            ),
-            if (captainId != null)
-              Text('Captain · ${captains[captainId] ?? 'Demo captain'}'),
-            if (specialistId != null && specialistId != 'none')
-              Text(
-                'Specialist · ${specialists[specialistId] ?? 'Demo specialist'}',
-              ),
-            Text('Status · ${_serviceTimeline[milestone].$1}'),
-          ],
-        ]),
-        panel('Service progress', [
-          if (date == null)
-            const Text('Save a demo pickup request to start tracking.')
-          else ...[
-            for (final (index, step) in _serviceTimeline.indexed)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  index <= milestone
-                      ? Icons.check_circle_outline
-                      : Icons.circle_outlined,
-                ),
-                title: Text(step.$1),
-                subtitle: Text(step.$2),
-                selected: index == milestone,
-                selectedTileColor: const Color(0xffedf7f1),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            if (milestone + 1 < _serviceTimeline.length)
-              OutlinedButton(
-                onPressed: () => change({'pickup-status': '${milestone + 1}'}),
-                child: const Text('Simulate next service update'),
-              ),
-          ],
-        ]),
-        panel('Requested documents', [
-          for (final stage in stages)
-            for (final (index, document) in stage.documents.indexed)
-              if (tracker.get('${stage.id}/document/$index') == 'requested')
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(document),
-                  subtitle: Text(stage.title),
-                ),
-          TextButton(
-            onPressed: openRelatedPage,
-            child: const Text('Manage document checklist'),
+          _statusField(
+            'Specialist support (optional)',
+            specialists,
+            specialistId,
+            (value) => change({'pickup-specialist': value}),
           ),
-        ]),
-      ],
+          TextButton(
+            onPressed: openDirectory,
+            child: const Text('Browse verified demo partners'),
+          ),
+          const SizedBox(height: 12),
+          _statusField(
+            'Preferred pickup window',
+            _pickupWindows,
+            tracker.get('pickup-window'),
+            (value) => change({'pickup-window': value}),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => _pickDate(context),
+            child: const Text('Choose date and save demo request'),
+          ),
+        ] else ...[
+          Text(
+            'Pickup preference · $date · ${_pickupWindows[tracker.get('pickup-window')] ?? _pickupWindows.values.first}',
+          ),
+          if (captainId != null)
+            Text('Captain · ${captains[captainId] ?? 'Demo captain'}'),
+          if (specialistId != null && specialistId != 'none')
+            Text(
+              'Specialist · ${specialists[specialistId] ?? 'Demo specialist'}',
+            ),
+          Text('Status · ${_serviceTimeline[milestone].$1}'),
+        ],
+      ]),
+      aside: panel('Service progress', [
+        if (date == null)
+          const Text('Save a demo pickup request to start tracking.')
+        else ...[
+          for (final (index, step) in _serviceTimeline.indexed)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                index <= milestone
+                    ? Icons.check_circle_outline
+                    : Icons.circle_outlined,
+              ),
+              title: Text(step.$1),
+              subtitle: Text(step.$2),
+              selected: index == milestone,
+              selectedTileColor: const Color(0xffedf7f1),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          if (milestone + 1 < _serviceTimeline.length)
+            OutlinedButton(
+              onPressed: () => change({'pickup-status': '${milestone + 1}'}),
+              child: const Text('Simulate next service update'),
+            ),
+        ],
+      ]),
+      support: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          panel('Requested documents', [
+            for (final stage in stages)
+              for (final (index, document) in stage.documents.indexed)
+                if (tracker.get('${stage.id}/document/$index') == 'requested')
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(document),
+                    subtitle: Text(stage.title),
+                  ),
+            TextButton(
+              onPressed: openRelatedPage,
+              child: const Text('Manage document checklist'),
+            ),
+          ]),
+          progress,
+          _officialLinks(),
+        ],
+      ),
     );
   }
 

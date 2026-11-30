@@ -150,3 +150,12 @@ dashboard action and the link to Create property. It also checks that the
 CivicOS name appears once on the dashboard. All nine Flutter tests, analysis
 and the web build passed. The tutorial was visually checked in Chrome at
 1440 and 390 CSS pixels.
+
+The dialog refresh passed Flutter analysis, all nine widget tests and the
+web build. Tests exercise the public listing preview on a phone viewport,
+the signed-in preview on desktop, demo sign-in and partner review.
+
+The compact layout checks passed Flutter analysis, all nine widget tests
+and the web build. The tests reject the old five-digit code, accept the
+six-digit code and compare a listing card's dimensions before and after
+filtering to one result.

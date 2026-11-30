@@ -89,12 +89,12 @@ Future<void> finishDemoSignIn(
   await tester.pumpAndSettle();
   final code = find.widgetWithText(TextField, 'One-time code');
   if (checkWrongCode) {
-    await tester.enterText(code, '11111');
+    await tester.enterText(code, '00000');
     await tester.tap(find.text('Verify and continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Enter the five-digit demo code.'), findsOneWidget);
+    expect(find.text('Enter the six-digit demo code.'), findsOneWidget);
   }
-  await tester.enterText(code, '00000');
+  await tester.enterText(code, '000000');
   await tester.tap(find.text('Verify and continue'));
   await tester.pumpAndSettle();
 }
@@ -507,6 +507,11 @@ void main() {
     addTearDown(() => writeJourneyState(previous ?? '{}'));
     await openDemoWorkspace(tester, DemoApi());
     await openWorkspacePage(tester, 'Browse properties');
+    final plotCard = find.widgetWithText(Card, 'Garden Lane Plot');
+    final originalSize = tester.getSize(plotCard);
+    await tester.tap(find.text('Land'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(plotCard), originalSize);
     await tester.tap(find.text('View Garden Lane Plot'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Plan this property'));

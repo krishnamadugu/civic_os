@@ -2,7 +2,7 @@ part of 'main.dart';
 
 const _demoEmail = 'demo@civicos.test';
 const _demoPassword = 'CivicOS-demo-2026';
-const _demoOtp = '00000';
+const _demoOtp = '000000';
 const _heroPhoto = 'assets/properties/courtyard-home.jpg';
 
 class _SampleListing {
@@ -325,41 +325,9 @@ class _ListingBrowserState extends State<_ListingBrowser> {
   Future<void> showListing(_SampleListing listing) async {
     final start = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(listing.title),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _MarketplacePhoto(listing.photo, height: 200),
-              const SizedBox(height: 12),
-              Text(listing.location),
-              Text(listing.details),
-              Text('${listing.price} · example asking price'),
-              const SizedBox(height: 12),
-              const Text(
-                'Fictional listing. Open the matching checklist to explore documents, approvals and concierge support.',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              widget.signInRequired
-                  ? 'Sign in to plan this property'
-                  : 'Plan this property',
-            ),
-          ),
-        ],
+      builder: (_) => _ListingPreview(
+        listing: listing,
+        signInRequired: widget.signInRequired,
       ),
     );
     if (mounted && start == true) widget.onSelect(listing);
@@ -392,6 +360,7 @@ class _ListingBrowserState extends State<_ListingBrowser> {
       const SizedBox(height: 14),
       _ResponsiveGrid(
         minColumnWidth: 275,
+        columnSlots: 3,
         children: [
           for (final listing in _sampleListings)
             if (filter == null || filter == listing.journey)
@@ -448,6 +417,102 @@ class _ListingBrowserState extends State<_ListingBrowser> {
   );
 }
 
+class _ListingPreview extends StatelessWidget {
+  const _ListingPreview({required this.listing, required this.signInRequired});
+
+  final _SampleListing listing;
+  final bool signInRequired;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    final photo = _MarketplacePhoto(
+      listing.photo,
+      height: wide ? 290 : 170,
+      radius: 14,
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _StatusTag('Sample listing', tone: muted),
+        const SizedBox(height: 10),
+        Text(
+          listing.price,
+          style: const TextStyle(
+            color: teal,
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const Text('Example asking price', style: TextStyle(color: muted)),
+        const SizedBox(height: 14),
+        _listingFact(Icons.place_outlined, listing.location),
+        const SizedBox(height: 8),
+        _listingFact(Icons.home_work_outlined, listing.details),
+        const SizedBox(height: 16),
+        const _Notice(
+          icon: Icons.checklist_outlined,
+          text:
+              'Open the property checklist to review documents, approvals and captain support.',
+        ),
+      ],
+    );
+    return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      title: Row(
+        children: [
+          Expanded(child: Text(listing.title)),
+          IconButton(
+            tooltip: 'Close property preview',
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 780,
+
+        child: wide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 5, child: photo),
+                  const SizedBox(width: 20),
+                  Expanded(flex: 4, child: details),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [photo, const SizedBox(height: 16), details],
+              ),
+      ),
+      actions: [
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(context, true),
+          icon: const Icon(Icons.arrow_forward),
+          iconAlignment: IconAlignment.end,
+          label: Text(
+            signInRequired
+                ? 'Sign in to plan this property'
+                : 'Plan this property',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _listingFact(IconData icon, String text) => Row(
+    children: [
+      Icon(icon, size: 18, color: teal),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(text, style: const TextStyle(color: ink)),
+      ),
+    ],
+  );
+}
+
 class _MarketplacePhoto extends StatelessWidget {
   const _MarketplacePhoto(this.path, {required this.height, this.radius = 20});
   final String path;
@@ -486,7 +551,7 @@ class _DemoSignInState extends State<_DemoSignIn> {
       if (otp.text.trim() == _demoOtp) {
         Navigator.pop(context, true);
       } else {
-        setState(() => error = 'Enter the five-digit demo code.');
+        setState(() => error = 'Enter the six-digit demo code.');
       }
     } else if (email.text.trim().toLowerCase() == _demoEmail &&
         password.text == _demoPassword) {
@@ -511,7 +576,10 @@ class _DemoSignInState extends State<_DemoSignIn> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: Text(verify ? 'Verify demo sign-in' : 'Sign in to CivicOS'),
+    title: _DialogHeading(
+      verify ? 'Verify demo sign-in' : 'Sign in to CivicOS',
+      verify ? Icons.verified_user_outlined : Icons.lock_outline,
+    ),
     content: SizedBox(
       width: 400,
       child: Column(
@@ -519,15 +587,21 @@ class _DemoSignInState extends State<_DemoSignIn> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (verify) ...[
-            const Text('Use demo code 00000. No message is sent.'),
+            const Text('Use demo code $_demoOtp. No message is sent.'),
             const SizedBox(height: 12),
-            TextField(
-              controller: otp,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              maxLength: 5,
-              onSubmitted: (_) => submit(),
-              decoration: const InputDecoration(labelText: 'One-time code'),
+            SizedBox(
+              width: 180,
+              child: TextField(
+                controller: otp,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(_demoOtp.length),
+                ],
+                onSubmitted: (_) => submit(),
+                decoration: const InputDecoration(labelText: 'One-time code'),
+              ),
             ),
           ] else ...[
             const Text('Use this local test account.'),
@@ -554,7 +628,8 @@ class _DemoSignInState extends State<_DemoSignIn> {
               child: const Text('Use test credentials'),
             ),
           ],
-          if (error != null) Text(error!, style: const TextStyle(color: rust)),
+          if (error != null)
+            _Notice(icon: Icons.error_outline, text: error!, tone: rust),
         ],
       ),
     ),

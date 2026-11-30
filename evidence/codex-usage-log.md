@@ -106,3 +106,11 @@ reasoning effort, cost and commit unknown.
 Date 30 November 2026. Codex turned the tutorial into a six-step walkthrough
 and removed the repeated sidebar branding. Model, reasoning effort, cost and
 commit unknown.
+
+Date 30 November 2026. Codex redesigned the responsive listing preview and
+applied a shared dialog style to sign-in, partner intake and review. Model,
+reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex compacted the six-digit code field, stabilized
+listing card sizes during filtering and regrouped supporting panels. Model,
+reasoning effort, cost and commit unknown.

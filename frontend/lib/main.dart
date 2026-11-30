@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -83,6 +84,17 @@ class CivicOS extends StatelessWidget {
     title: 'CivicOS Property & Concierge',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        titleTextStyle: const TextStyle(
+          color: ink,
+          fontSize: 23,
+          fontWeight: FontWeight.w800,
+          height: 1.2,
+        ),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: ink,
@@ -1109,36 +1121,38 @@ class _WorkspaceState extends State<_Workspace> {
     }
   }
 
-  Widget sources(Json values) => _ResponsiveGrid(
-    minColumnWidth: 400,
-    children: [
-      if (journeyTracker.region == _Region.andhra)
-        panel('Synthetic archives', [
-          for (final archive in values['synthetic_archives'] as List)
-            _DetailDisclosure(
-              storageId: 'archive/${archive['checksum']}',
-              icon: Icons.inventory_2_outlined,
-              title: '${archive['title']} · version ${archive['version']}',
-              children: [
-                SelectableText('SHA-256 · ${archive['checksum']}'),
-                for (final page in archive['pages'] as List)
-                  Text(page as String),
-              ],
+  Widget sources(Json values) {
+    final district = _DistrictSources(
+      journeyTracker.region,
+      journeyTracker.district,
+    );
+    if (journeyTracker.region != _Region.andhra) return district;
+    return _WorkspaceSplit(
+      primary: district,
+      primaryFirst: true,
+      aside: panel('Synthetic archives', [
+        for (final archive in values['synthetic_archives'] as List)
+          _DetailDisclosure(
+            storageId: 'archive/${archive['checksum']}',
+            icon: Icons.inventory_2_outlined,
+            title: '${archive['title']} · version ${archive['version']}',
+            children: [
+              SelectableText('SHA-256 · ${archive['checksum']}'),
+              for (final page in archive['pages'] as List) Text(page as String),
+            ],
+          ),
+      ]),
+      support: panel('Official research sources', [
+        for (final source in values['official_research'] as List)
+          if (journeyTracker.district == 'guntur' ||
+              !(source['title'] as String).startsWith('Guntur'))
+            TextButton(
+              onPressed: () => launchUrl(Uri.parse(source['url'] as String)),
+              child: Text(source['title'] as String),
             ),
-        ]),
-      _DistrictSources(journeyTracker.region, journeyTracker.district),
-      if (journeyTracker.region == _Region.andhra)
-        panel('Official research sources', [
-          for (final source in values['official_research'] as List)
-            if (journeyTracker.district == 'guntur' ||
-                !(source['title'] as String).startsWith('Guntur'))
-              TextButton(
-                onPressed: () => launchUrl(Uri.parse(source['url'] as String)),
-                child: Text(source['title'] as String),
-              ),
-        ]),
-    ],
-  );
+      ]),
+    );
+  }
 }
 
 String label(Object? value) => (value ?? '').toString().replaceAll('_', ' ');
@@ -1194,7 +1208,10 @@ class _ReviewerDialogState extends State<ReviewerDialog> {
   String reviewer = '';
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Record synthetic review'),
+    title: const _DialogHeading(
+      'Record synthetic review',
+      Icons.rate_review_outlined,
+    ),
     content: TextField(
       autofocus: true,
       maxLength: 60,

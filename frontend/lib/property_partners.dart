@@ -194,7 +194,10 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Apply as a property partner'),
+    title: const _DialogHeading(
+      'Apply as a property partner',
+      Icons.badge_outlined,
+    ),
     scrollable: true,
     content: SizedBox(
       width: 400,
@@ -361,7 +364,10 @@ Future<_ReviewStatus?> _reviewPartner(BuildContext context, _Partner partner) {
     builder: (context) => StatefulBuilder(
       builder: (context, setState) => AlertDialog(
         scrollable: true,
-        title: Text('Review ${partner.name}'),
+        title: _DialogHeading(
+          'Review ${partner.name}',
+          Icons.fact_check_outlined,
+        ),
         content: SizedBox(
           width: 400,
           child: Column(

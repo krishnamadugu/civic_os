@@ -22,6 +22,21 @@ class _IconTile extends StatelessWidget {
   );
 }
 
+class _DialogHeading extends StatelessWidget {
+  const _DialogHeading(this.title, this.icon);
+  final String title;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      _IconTile(icon),
+      const SizedBox(width: 12),
+      Expanded(child: Text(title)),
+    ],
+  );
+}
+
 class _PageHeading extends StatelessWidget {
   const _PageHeading({
     required this.title,
@@ -160,10 +175,12 @@ class _WorkspaceSplit extends StatelessWidget {
     required this.primary,
     required this.aside,
     this.support,
+    this.primaryFirst = false,
   });
   final Widget primary;
   final Widget aside;
   final Widget? support;
+  final bool primaryFirst;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -183,7 +200,11 @@ class _WorkspaceSplit extends StatelessWidget {
           )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [aside, primary, ?support],
+            children: [
+              primaryFirst ? primary : aside,
+              primaryFirst ? aside : primary,
+              ?support,
+            ],
           ),
   );
 }
@@ -523,18 +544,20 @@ class _ResponsiveGrid extends StatelessWidget {
     required this.minColumnWidth,
     required this.children,
     this.gap = 16,
+    this.columnSlots,
   });
 
   final double minColumnWidth;
   final List<Widget> children;
   final double gap;
+  final int? columnSlots;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final columns = ((constraints.maxWidth + gap) / (minColumnWidth + gap))
           .floor()
-          .clamp(1, children.length.clamp(1, 3));
+          .clamp(1, (columnSlots ?? children.length).clamp(1, 3));
       final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
       return Wrap(
         spacing: gap,

@@ -37,7 +37,7 @@ upload fictional records or enter details, then choose a captain and track
 paperwork for that saved property. Sample plots, flats, houses and asking
 prices remain available on the homepage and under **Browse properties**
 after sign-in. Choose **Sign in**, use `demo@civicos.test` and `CivicOS-demo-2026`,
-then enter `00000`. The sign-in form can fill the test credentials. Signing
+then enter `000000`. The sign-in form can fill the test credentials. Signing
 in from a listing opens its matching property journey.
 
 For an already saved property, use **My properties** and choose its
