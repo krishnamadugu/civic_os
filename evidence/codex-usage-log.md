@@ -118,3 +118,8 @@ reasoning effort, cost and commit unknown.
 Date 30 November 2026. Codex refreshed sign-in and partner intake, added a
 rider animation and added fixed sample evidence and review checks. Model,
 reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex reviewed Rapido's official captain signup,
+replaced the rider animation with an original generated document-pickup
+photo and clarified the CivicOS application steps. Model, reasoning effort,
+cost and commit unknown.

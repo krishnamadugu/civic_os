@@ -178,7 +178,9 @@ void main() {
 
     await tester.pumpWidget(CivicOS(api: DemoApi()));
     await tester.pumpAndSettle();
-    await tapText('Become a partner');
+    expect(find.text('Become a partner'), findsOneWidget);
+    expect(find.text('Become a CivicOS partner'), findsOneWidget);
+    await tapText('Apply as a partner');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Fictional display name'),
       'Demo Harbor Desk',

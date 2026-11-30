@@ -163,3 +163,7 @@ filtering to one result.
 The partner intake refresh passed Flutter analysis, all nine widget tests and
 the web build. The partner test verifies evidence is required and a new
 provider cannot be approved before all checks, including prior work, pass.
+
+The photo-led partner section passed Flutter analysis, all nine widget tests
+and the web build. The application test starts from the section's CTA. The
+section was visually checked in local Chrome at 1440 and 390 CSS pixels.

@@ -22,6 +22,8 @@ Property Concierge. Sign-in gates the browser workspace and the loopback API
 continues to serve a single synthetic workspace.
 New partner applications select fixed identity, role credential and past-work
 fixtures. No real verification records or portfolio URLs are collected.
+The public partner section shows a fictional document pickup and links to
+the application, with a three-step overview of review.
 
 Resume with `make setup`, `make web`, then `make serve`. Run `make test`
 and `make benchmark`. Follow the [demonstration](../README.md) with the

@@ -311,92 +311,134 @@ class _PartnerBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(22),
     decoration: BoxDecoration(
-      color: const Color(0xffe4f0e9),
-      border: Border.all(color: const Color(0xffc9e2d7)),
-      borderRadius: BorderRadius.circular(20),
+      color: Colors.white,
+      border: Border.all(color: line),
+      borderRadius: BorderRadius.circular(22),
     ),
-    child: _ResponsiveGrid(
-      minColumnWidth: 320,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _IconTile(
-              Icons.badge_outlined,
-              foreground: Colors.white,
-              background: teal,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Work with CivicOS',
-              style: TextStyle(
-                color: ink,
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 730;
+            final pitch = Padding(
+              padding: EdgeInsets.all(wide ? 32 : 22),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Become a CivicOS partner',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: wide ? 34 : 28,
+                      height: 1.12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Help property owners get their paperwork in order. Apply as a captain, agent, engineer or lending partner.',
+                    style: TextStyle(color: Color(0xffd6e7de), height: 1.45),
+                  ),
+                  const SizedBox(height: 18),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xffd9efbe),
+                      foregroundColor: ink,
+                    ),
+                    onPressed: apply,
+                    icon: const Icon(Icons.badge_outlined),
+                    label: const Text('Apply as a partner'),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Apply as a captain, property intermediary, engineer, bank representative or loan facilitator. Preview the identity, credentials and past-work checks.',
-            ),
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: apply,
-              icon: const Icon(Icons.badge_outlined),
-              label: const Text('Apply as a partner'),
-            ),
-          ],
+            );
+            final photo = _MarketplacePhoto(
+              'assets/properties/captain-pickup.jpg',
+              height: wide ? 290 : 204,
+              radius: 0,
+              alignment: const Alignment(0, -0.65),
+            );
+            return ColoredBox(
+              color: ink,
+              child: wide
+                  ? IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: pitch),
+                          Expanded(child: photo),
+                        ],
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [pitch, photo],
+                    ),
+            );
+          },
         ),
-        const _RiderRoute(),
+        const Padding(
+          padding: EdgeInsets.all(20),
+          child: _ResponsiveGrid(
+            minColumnWidth: 230,
+            children: [
+              _PartnerStep(
+                '1',
+                'Choose your role',
+                'Pick your service and state.',
+              ),
+              _PartnerStep(
+                '2',
+                'Add sample evidence',
+                'Select identity, credentials and past work.',
+              ),
+              _PartnerStep(
+                '3',
+                'Review your status',
+                'See the demo decision in Property partners.',
+              ),
+            ],
+          ),
+        ),
       ],
     ),
   );
 }
 
-class _RiderRoute extends StatelessWidget {
-  const _RiderRoute();
+class _PartnerStep extends StatelessWidget {
+  const _PartnerStep(this.number, this.title, this.detail);
+  final String number;
+  final String title;
+  final String detail;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      height: 148,
-      decoration: BoxDecoration(
-        color: ink,
-        borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      CircleAvatar(
+        radius: 15,
+        foregroundColor: teal,
+        backgroundColor: const Color(0xffe0efe8),
+        child: Text(number),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Row(
-        children: [
-          const Icon(Icons.home_outlined, color: Colors.white),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: -1, end: 0.72),
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 950),
-              curve: Curves.easeOutCubic,
-              child: const _IconTile(
-                Icons.delivery_dining,
-                foreground: ink,
-                background: Color(0xffd9efbe),
-              ),
-              builder: (context, position, child) => Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Divider(color: Color(0xff7daca0), thickness: 2),
-                  Align(alignment: Alignment(position, 0), child: child),
-                ],
-              ),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(color: ink, fontWeight: FontWeight.w800),
             ),
-          ),
-          const SizedBox(width: 8),
-          const Icon(Icons.folder_open_outlined, color: Colors.white),
-        ],
+            Text(detail, style: const TextStyle(color: muted, height: 1.4)),
+          ],
+        ),
       ),
-    ),
+    ],
   );
 }
 
@@ -605,10 +647,16 @@ class _ListingPreview extends StatelessWidget {
 }
 
 class _MarketplacePhoto extends StatelessWidget {
-  const _MarketplacePhoto(this.path, {required this.height, this.radius = 20});
+  const _MarketplacePhoto(
+    this.path, {
+    required this.height,
+    this.radius = 20,
+    this.alignment = Alignment.center,
+  });
   final String path;
   final double height;
   final double radius;
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -618,6 +666,7 @@ class _MarketplacePhoto extends StatelessWidget {
       height: height,
       width: double.infinity,
       fit: BoxFit.cover,
+      alignment: alignment,
       excludeFromSemantics: true,
     ),
   );
