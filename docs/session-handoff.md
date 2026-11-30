@@ -23,6 +23,11 @@ PMAY-U eligibility remain disabled. The local build accepts fictional UTF-8
 records. Trusted fixture PDF extraction is CLI-only. Keep real property
 documents outside this release.
 
+The refreshed Flutter workspace supports creating a property from up to three
+fictional UTF-8 text records. The preview withholds conflicting values and
+requires confirmation before applying suggestions to the property form. The
+property is stored only when the user saves it.
+
 The next implementation task is to capture and checksum the permitted gazette
 source set and define a small independently checked coverage package with a
 qualified local reviewer. Validate Docker in an environment with Docker

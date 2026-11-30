@@ -298,3 +298,51 @@ def test_candidate_statuses_never_execute():
     for status in ("draft", "ai_extracted", "awaiting_review", "rejected", "withdrawn"):
         rule = package()[0].model_copy(update={"status": status})
         assert evaluate([rule], measurements(), DEMO_DATE, "guntur_demo") == []
+
+
+def test_property_document_preview_preserves_units_and_does_not_persist(client):
+    response = client.post(
+        "/api/properties/document-preview",
+        json={
+            "synthetic": True,
+            "documents": [
+                "property_reference: Demo plot\nplot_area: 120 yd2\nwidth: 30 ft\nfloors: 2",
+                "width: 9.144 m\nheight: 8 m\nsurvey_number: OMIT-ME",
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    preview = response.json()
+    assert preview["name"] == "Demo plot"
+    assert preview["facts"]["width"] == {"value": "30", "unit": "ft"}
+    assert preview["facts"]["plot_area"] == {"value": "120", "unit": "yd2"}
+    assert preview["facts"]["floors"] == {"value": "2", "unit": "count"}
+    assert not preview["warnings"]
+    assert "OMIT-ME" not in response.text
+    assert client.get("/api/properties").json() == []
+
+
+def test_property_document_preview_withholds_conflicting_values(client):
+    response = client.post(
+        "/api/properties/document-preview",
+        json={
+            "synthetic": True,
+            "documents": [
+                "plot_area: 120 yd2\nheight: 8 m\nheight: 9 m\nfloors: 2.5\nwidth: 10 m2",
+                "plot_area: 120 m2\ndepth: 10 m",
+            ],
+        },
+    )
+    assert response.status_code == 200, response.text
+    preview = response.json()
+    assert set(preview["warnings"]) == {"plot_area", "height", "floors", "width"}
+    assert set(preview["facts"]) == {"depth"}
+    assert (
+        client.post(
+            "/api/properties/document-preview",
+            json={
+                "documents": ["property_reference: Demo plot"],
+            },
+        ).status_code
+        == 422
+    )

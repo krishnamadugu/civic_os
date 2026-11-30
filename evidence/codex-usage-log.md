@@ -30,3 +30,24 @@ No user corrections or in-product calls occurred. Baseline commit
 | Competition preparation | Wrote a timed script and 20 judge answers based on code, recorded results and open review items. | docs/competition-demo.md |
 
 Changes are in the working tree at verification time.
+
+## Workspace UI refresh
+
+Date 29 November 2026. Reviewed the Flutter workspace and redesigned the
+dashboard, responsive navigation, property form and preflight feedback.
+Ran Flutter format, analysis, widget tests and build, Pytest and local
+Chrome viewport checks. Fixed a sidebar overflow found by the widget test.
+Model, reasoning effort and cost remain unknown. No in-product calls.
+
+## Document-first property creation
+
+Date 29 November 2026. Added a read-only synthetic text import preview,
+review-and-apply UI, and compact manual entry. Verified suggested fields,
+conflict withholding, provenance and an actual Chrome fixture upload.
+Model, reasoning effort and cost remain unknown. No in-product calls.
+
+## Commit verification
+
+Date 30 November 2026. Reran backend and frontend checks, the web build and
+the synthetic benchmark, and updated the roadmap and session handoff. Model,
+reasoning effort, cost and resulting commit hash unknown at log time.

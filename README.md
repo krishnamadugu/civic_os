@@ -22,6 +22,19 @@ If port 8000 is occupied, run `make serve PORT=18737` and open that port.
 Run `make test` and `make benchmark` to reproduce checks. The SQLite file is
 created in `backend` by default. Docker Compose is also configured for loopback.
 
+## Start a property from a document
+
+Open **Create property** and choose **Upload documents** or **Try a sample
+document**. The preview accepts up to three synthetic UTF-8 text files with
+labeled fields, such as `plot_area: 120 yd2` or `width: 30 ft`. You can use
+[deed.txt](examples/deed.txt) to try an upload. Choose **Use these details**
+after reviewing the suggestions, then save the property. Conflicting values
+stay blank. Files are processed for the preview and discarded. Importing
+files does not assign a jurisdiction or create a property until you save.
+
+Manual entry and **Fill the 120 sq yd example** are available on the same
+screen. PDFs, scans and unlabeled prose are outside this import flow.
+
 ## Try the demonstration
 
 1. Create a property and choose **Fill the 120 sq yd example**. Save the profile.

@@ -22,7 +22,7 @@ from .archive import compare, ingest
 from .compiler import compile_mock
 from .demo import AMENDMENT_DATE, benefit, package
 from .dependencies import suggested_graph
-from .documents import consistency, fields
+from .documents import consistency, fields, suggest_property
 from .property import Property, geometry
 from .rules import Contract, Fact, Outcome, Rule, evaluate
 
@@ -102,6 +102,20 @@ def require(kind: str, id_: str) -> dict:
 class SyntheticText(Contract):
     text: str = Field(min_length=1, max_length=256_000)
     synthetic: Literal[True]
+
+
+class PropertyPreview(Contract):
+    documents: list[str] = Field(min_length=1, max_length=3)
+    synthetic: Literal[True]
+
+
+@app.post("/api/properties/document-preview")
+def preview_property(payload: PropertyPreview):
+    try:
+        archives = [ingest(document.encode()) for document in payload.documents]
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return suggest_property(archives)
 
 
 class Approval(Contract):

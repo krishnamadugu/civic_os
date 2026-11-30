@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+part 'workspace_design.dart';
+
 void main() => runApp(const CivicOS());
 
 typedef Json = Map<String, dynamic>;
@@ -29,9 +31,11 @@ class CivicApi {
   }
 }
 
-const ink = Color(0xff123733);
-const paper = Color(0xfff4f6f1);
-const mint = Color(0xffdbebde);
+const ink = Color(0xff142f32);
+const paper = Color(0xfff4f6f5);
+const teal = Color(0xff155e54);
+const line = Color(0xffdce5e2);
+const muted = Color(0xff4c6462);
 const rust = Color(0xff8d422e);
 
 const destinations = <(String, IconData)>[
@@ -59,13 +63,31 @@ class CivicOS extends StatelessWidget {
     title: 'CivicOS Property Preflight Engine',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: ink, surface: paper),
+      colorScheme: ColorScheme.fromSeed(seedColor: teal, surface: Colors.white),
       scaffoldBackgroundColor: paper,
       useMaterial3: true,
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: teal,
+          foregroundColor: Colors.white,
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: line),
+        ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: const Color(0xfff8faf9),
       ),
     ),
     home: Workspace(api: api ?? CivicApi()),
@@ -117,6 +139,12 @@ class _WorkspaceState extends State<Workspace> {
   void go(int index) {
     setState(() {
       section = index;
+      if (index >= 3 &&
+          index <= 8 &&
+          propertyId == null &&
+          properties.length == 1) {
+        propertyId = properties.single['id'] as String;
+      }
       error = null;
       content = load();
     });
@@ -143,30 +171,41 @@ class _WorkspaceState extends State<Workspace> {
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         children: [
-          const ListTile(
-            leading: Icon(Icons.layers_outlined, color: Color(0xffbbdfac)),
-            title: Text(
-              'CivicOS',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
+          const _Brand(),
+          const SizedBox(height: 28),
+          for (final (index, destination) in destinations.indexed) ...[
+            if (index == 0 || index == 3 || index == 9)
+              Padding(
+                padding: EdgeInsets.fromLTRB(12, index == 0 ? 0 : 20, 0, 6),
+                child: Text(
+                  switch (index) {
+                    0 => 'WORKSPACE',
+                    3 => 'PROPERTY TOOLS',
+                    _ => 'REGULATIONS',
+                  },
+                  style: const TextStyle(
+                    color: Color(0xffa4c4bd),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.5,
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          for (final (index, destination) in destinations.indexed)
             ListTile(
               dense: true,
+              minLeadingWidth: 22,
+              horizontalTitleGap: 9,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              visualDensity: const VisualDensity(vertical: -1),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
               selected: section == index,
-              selectedTileColor: const Color(0xff315951),
+              selectedTileColor: const Color(0xff2c514e),
               textColor: Colors.white,
               iconColor: const Color(0xffc6ddd2),
               selectedColor: Colors.white,
-              leading: Icon(destination.$2),
+              leading: Icon(destination.$2, size: 19),
               title: Text(destination.$1),
               onTap: busy
                   ? null
@@ -175,6 +214,7 @@ class _WorkspaceState extends State<Workspace> {
                       go(index);
                     },
             ),
+          ],
         ],
       ),
     ),
@@ -185,39 +225,41 @@ class _WorkspaceState extends State<Workspace> {
     builder: (context, constraints) {
       final desktop = constraints.maxWidth >= 820;
       return Scaffold(
-        appBar: desktop ? null : AppBar(title: const Text('CivicOS')),
+        appBar: desktop
+            ? null
+            : AppBar(
+                title: const Text(
+                  'CivicOS',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                backgroundColor: paper,
+              ),
         drawer: desktop ? null : Drawer(child: navigation(true)),
         body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (desktop) SizedBox(width: 235, child: navigation(false)),
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.all(desktop ? 36 : 18),
-                child: Center(
+                key: PageStorageKey(section),
+                padding: EdgeInsets.fromLTRB(
+                  desktop ? 32 : 16,
+                  desktop ? 28 : 12,
+                  desktop ? 32 : 16,
+                  32,
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1060),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'GUNTUR  /  SYNTHETIC DEMONSTRATION',
-                          style: TextStyle(
-                            color: rust,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.2,
-                            fontSize: 12,
-                          ),
+                        _PageHeading(
+                          title: destinations[section].$1,
+                          icon: destinations[section].$2,
                         ),
-                        const SizedBox(height: 9),
-                        Text(
-                          destinations[section].$1,
-                          style: Theme.of(context).textTheme.headlineLarge
-                              ?.copyWith(
-                                color: ink,
-                                fontWeight: FontWeight.w800,
-                              ),
-                        ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 22),
                         if (section >= 3 &&
                             section <= 8 &&
                             properties.isNotEmpty)
@@ -226,6 +268,7 @@ class _WorkspaceState extends State<Workspace> {
                             child: DropdownButtonFormField<String>(
                               key: ValueKey(propertyId),
                               initialValue: propertyId,
+                              isExpanded: true,
                               decoration: const InputDecoration(
                                 labelText: 'Selected property',
                               ),
@@ -235,6 +278,7 @@ class _WorkspaceState extends State<Workspace> {
                                     value: item['id'] as String,
                                     child: Text(
                                       item['profile']['name'] as String,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                               ],
@@ -248,14 +292,23 @@ class _WorkspaceState extends State<Workspace> {
                           ),
                         if (busy) const LinearProgressIndicator(),
                         if (error != null)
-                          Text(error!, style: const TextStyle(color: rust)),
+                          _Notice(
+                            icon: Icons.error_outline,
+                            text: error!.replaceFirst('Exception: ', ''),
+                            tone: rust,
+                          ),
                         FutureBuilder<dynamic>(
                           future: content,
                           builder: (context, snapshot) {
                             if (snapshot.connectionState !=
                                 ConnectionState.done) {
-                              return const Center(
-                                child: CircularProgressIndicator(),
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 36),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    semanticsLabel: 'Loading workspace',
+                                  ),
+                                ),
                               );
                             }
                             if (snapshot.hasError) {
@@ -284,58 +337,10 @@ class _WorkspaceState extends State<Workspace> {
 
   Widget screen(dynamic data) {
     if (section == 0) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: ink,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Property Preflight Engine',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Check a residential project, reconcile property documents, and see what changes when a rule is amended.',
-                  style: TextStyle(color: Color(0xffdbeadf), fontSize: 16),
-                ),
-                const SizedBox(height: 22),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: mint,
-                    foregroundColor: ink,
-                  ),
-                  onPressed: () => go(2),
-                  child: const Text('Create a property'),
-                ),
-              ],
-            ),
-          ),
-          panel('Your workspace', [
-            Text(
-              '${properties.length} saved ${properties.length == 1 ? 'property' : 'properties'}',
-            ),
-            TextButton(
-              onPressed: () => go(1),
-              child: const Text('Open properties'),
-            ),
-          ]),
-          panel('Demonstration scope', [
-            const Text(
-              'Use invented property details and synthetic documents. CivicOS is an independent decision-support project. This release evaluates invented thresholds only.',
-            ),
-          ]),
-        ],
+      return _Dashboard(
+        properties: properties,
+        go: go,
+        openProperty: openProperty,
       );
     }
     if (section == 1) {
@@ -349,10 +354,7 @@ class _WorkspaceState extends State<Workspace> {
             title: Text(item['profile']['name'] as String),
             subtitle: Text(label(item['profile']['jurisdiction'])),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              propertyId = item['id'] as String;
-              go(3);
-            },
+            onTap: () => openProperty(item['id'] as String, 3),
           ),
         TextButton(
           onPressed: () => go(2),
@@ -362,20 +364,60 @@ class _WorkspaceState extends State<Workspace> {
     }
     if (section == 2) return propertyForm();
     if (section >= 3 && section <= 8 && propertyId == null) {
-      return panel('Choose a property', [
-        TextButton(
-          onPressed: () => go(1),
-          child: const Text('Open my properties'),
-        ),
-      ]);
+      return panel(
+        properties.isEmpty ? 'Create your first property' : 'Choose a property',
+        [
+          Text(
+            properties.isEmpty
+                ? 'Add a synthetic property to use this tool.'
+                : 'Select a saved property above to open this tool.',
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => go(properties.isEmpty ? 2 : 1),
+            child: Text(
+              properties.isEmpty ? 'Create a property' : 'Open my properties',
+            ),
+          ),
+        ],
+      );
     }
     final Json values = data as Json? ?? {};
     return switch (section) {
-      3 => propertyForm(
-        existing:
-            (properties.firstWhere((item) => item['id'] == propertyId)
-                    as Json)['profile']
-                as Json,
+      3 => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => go(8),
+                  icon: const Icon(Icons.summarize_outlined),
+                  label: const Text('Open preflight'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => go(4),
+                  icon: const Icon(Icons.square_foot_outlined),
+                  label: const Text('View envelope'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => go(5),
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: const Text('Review documents'),
+                ),
+              ],
+            ),
+          ),
+          propertyForm(
+            existing:
+                (properties.firstWhere((item) => item['id'] == propertyId)
+                        as Json)['profile']
+                    as Json,
+          ),
+        ],
       ),
       4 => construction(values['geometry'] as Json),
       5 => documentScreen(values),
@@ -389,10 +431,22 @@ class _WorkspaceState extends State<Workspace> {
     };
   }
 
+  void openProperty(String id, int destination) {
+    propertyId = id;
+    go(destination);
+  }
+
   Widget propertyForm({Json? existing}) => PropertyForm(
     key: ValueKey(propertyId ?? 'new'),
     existing: existing,
     busy: busy,
+    preview: (documents) async =>
+        await api.call(
+              'properties/document-preview',
+              method: 'POST',
+              body: {'documents': documents, 'synthetic': true},
+            )
+            as Json,
     save: (body) => mutate(() async {
       final item =
           await api.call(
@@ -413,11 +467,18 @@ class _WorkspaceState extends State<Workspace> {
     if (geometry['preflight_note'] case final String note) Text(note),
     if (geometry['status'] == 'calculated') ...[
       const SizedBox(height: 14),
-      SizedBox(
-        height: 270,
-        child: InteractiveViewer(
-          maxScale: 4,
-          child: CustomPaint(painter: PlotPainter(geometry)),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: double.infinity,
+          height: 270,
+          child: ColoredBox(
+            color: const Color(0xffedf4f1),
+            child: InteractiveViewer(
+              maxScale: 4,
+              child: CustomPaint(painter: PlotPainter(geometry)),
+            ),
+          ),
         ),
       ),
       const SizedBox(height: 12),
@@ -595,9 +656,18 @@ class _WorkspaceState extends State<Workspace> {
   Widget report(
     Json values,
   ) => panel('Synthetic preflight · ${values['property']}', [
-    Text(
-      'Outcome · ${label(values['overall'])}',
-      style: const TextStyle(fontWeight: FontWeight.bold),
+    _Notice(
+      icon: values['overall'] == 'satisfied'
+          ? Icons.check_circle_outline
+          : Icons.info_outline,
+      text: switch (values['overall']) {
+        'satisfied' => 'Synthetic checks satisfied',
+        'violated' => 'Preflight has blockers',
+        'professional_review_required' => 'Review required',
+        'unknown' => 'More information needed',
+        _ => label(values['overall']),
+      },
+      tone: values['overall'] == 'satisfied' ? teal : rust,
     ),
     Text('Fixture evaluation date · ${values['as_of']}'),
     if (values['geometry']['preflight_note'] case final String note) Text(note),
@@ -710,9 +780,10 @@ Widget panel(String title, List<Widget> children) => Card(
   margin: const EdgeInsets.only(bottom: 16),
   elevation: 0,
   color: Colors.white,
+  clipBehavior: Clip.antiAlias,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(16),
-    side: const BorderSide(color: Color(0xffdbe5dc)),
+    side: const BorderSide(color: line),
   ),
   child: Padding(
     padding: const EdgeInsets.all(20),
@@ -788,10 +859,12 @@ class PropertyForm extends StatefulWidget {
     this.existing,
     required this.busy,
     required this.save,
+    required this.preview,
   });
   final Json? existing;
   final bool busy;
   final ValueChanged<Json> save;
+  final Future<Json> Function(List<String>) preview;
 
   @override
   State<PropertyForm> createState() => _PropertyFormState();
@@ -802,12 +875,18 @@ class _PropertyFormState extends State<PropertyForm> {
   late final TextEditingController name;
   late final Map<String, TextEditingController> values;
   late bool jurisdiction, irregular, residential, prior, pending;
+  late bool showForm;
+  bool reading = false;
+  Json? suggestions;
+  String? previewError;
+  final imported = <String, Json>{};
 
   @override
   void initState() {
     super.initState();
     final existing = widget.existing;
     name = TextEditingController(text: existing?['name'] as String? ?? '');
+    showForm = existing != null;
     jurisdiction = existing?['jurisdiction'] == 'guntur_demo';
     irregular = existing?['shape'] == 'irregular';
     residential = existing?['category'] != 'other';
@@ -849,7 +928,207 @@ class _PropertyFormState extends State<PropertyForm> {
     for (final (index, key) in inputs.keys.indexed) {
       values[key]!.text = example[index];
     }
-    setState(() => jurisdiction = true);
+    setState(() {
+      jurisdiction = true;
+      showForm = true;
+    });
+  }
+
+  Future<void> previewDocuments({bool example = false}) async {
+    setState(() {
+      reading = true;
+      previewError = null;
+    });
+    try {
+      final documents = <String>[];
+      if (example) {
+        documents.add(
+          'property_reference: Example residential plot\n'
+          'plot_area: 120 yd2\nwidth: 9 m\ndepth: 11.15 m',
+        );
+      } else {
+        final files = await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['txt'],
+        );
+        if (files.isEmpty) return;
+        if (files.length > 3) {
+          throw const FormatException('Choose up to three files.');
+        }
+        var bytesRead = 0;
+        for (final file in files) {
+          final size = await file.length();
+          if (size == null || size > 100000) {
+            throw const FormatException('Choose text files under 100 KB each.');
+          }
+          final bytes = await file.readAsBytes();
+          bytesRead += bytes.length;
+          if (bytes.length > 100000 || bytesRead > 300000) {
+            throw const FormatException('Choose text files under 100 KB each.');
+          }
+          documents.add(utf8.decode(bytes));
+        }
+      }
+      final result = await widget.preview(documents);
+      if (mounted) setState(() => suggestions = result);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => previewError = error is FormatException
+              ? error.message
+              : 'We could not preview these files. Check the format or enter details manually.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => reading = false);
+    }
+  }
+
+  void useSuggestions() {
+    final preview = suggestions!;
+    name.text = preview['name'] as String? ?? '';
+    final facts = preview['facts'] as Json;
+    imported.clear();
+    for (final entry in facts.entries) {
+      final fact = entry.value as Json;
+      imported[entry.key] = fact;
+      values[entry.key]!.text = fact['value'].toString();
+    }
+    setState(() => showForm = true);
+  }
+
+  String fieldUnit(String key) =>
+      (imported[key]?['unit'] ??
+              widget.existing?['facts']?[key]?['unit'] ??
+              inputs[key]!.$2)
+          as String;
+
+  Json savedFact(String key) {
+    final value = values[key]!.text.trim();
+    final prior = widget.existing?['facts']?[key] as Json?;
+    var provenance = 'user_declared';
+    if (imported[key]?['value'].toString() == value) {
+      provenance = 'user_confirmed';
+    } else if (prior != null && prior['value'].toString() == value) {
+      provenance = prior['provenance'] as String? ?? 'user_declared';
+    }
+    return {'value': value, 'unit': fieldUnit(key), 'provenance': provenance};
+  }
+
+  Widget importStep() {
+    final preview = suggestions;
+    final facts = preview?['facts'] as Json? ?? {};
+    final warnings = preview?['warnings'] as Json? ?? {};
+    final title = preview?['name'] as String?;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        panel('Start with your documents', [
+          const _IconTile(Icons.upload_file_outlined),
+          const SizedBox(height: 12),
+          const Text(
+            'Upload up to three synthetic .txt files with labeled fields, such as plot_area: 120 yd2. Review the extracted details before saving.',
+            style: TextStyle(color: muted, height: 1.45),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: reading ? null : () => previewDocuments(),
+                icon: const Icon(Icons.folder_open_outlined),
+                label: Text(
+                  preview == null
+                      ? 'Upload documents'
+                      : 'Choose other documents',
+                ),
+              ),
+              OutlinedButton(
+                onPressed: reading
+                    ? null
+                    : () => previewDocuments(example: true),
+                child: const Text('Try a sample document'),
+              ),
+            ],
+          ),
+          if (reading)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: LinearProgressIndicator(
+                semanticsLabel: 'Reading documents',
+              ),
+            ),
+          if (previewError case final String message)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: _Notice(
+                icon: Icons.error_outline,
+                text: message,
+                tone: rust,
+              ),
+            ),
+        ]),
+        if (preview != null)
+          panel('Review suggested details', [
+            if (title == null && facts.isEmpty)
+              const Text(
+                'No supported values were found. You can enter your details manually.',
+              )
+            else ...[
+              const Text(
+                'Check these values against your records before using them. Missing details will stay blank.',
+                style: TextStyle(color: muted),
+              ),
+              if (title != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Property label'),
+                  subtitle: Text(title),
+                ),
+              for (final entry in facts.entries)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(inputs[entry.key]!.$1),
+                  trailing: Text(
+                    '${entry.value['value']} ${displayUnit(entry.value['unit'] as String)}'
+                        .trim(),
+                  ),
+                ),
+            ],
+            for (final warning in warnings.entries)
+              _Notice(
+                icon: Icons.info_outline,
+                text:
+                    '${inputs[warning.key]?.$1 ?? 'Property label'} · ${warning.value}',
+                tone: rust,
+              ),
+            if (title != null || facts.isNotEmpty)
+              FilledButton(
+                onPressed: reading ? null : useSuggestions,
+                child: const Text('Use these details'),
+              ),
+          ]),
+        panel('Other ways to start', [
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: reading
+                    ? null
+                    : () => setState(() => showForm = true),
+                child: const Text('Enter details manually'),
+              ),
+              TextButton(
+                onPressed: reading ? null : fillExample,
+                child: const Text('Fill the 120 sq yd example'),
+              ),
+            ],
+          ),
+        ]),
+      ],
+    );
   }
 
   void submit() {
@@ -863,106 +1142,185 @@ class _PropertyFormState extends State<PropertyForm> {
       'pending_application': pending,
       'special_cases': widget.existing?['special_cases'] ?? [],
       'facts': {
+        for (final entry in (widget.existing?['facts'] as Json? ?? {}).entries)
+          if (!inputs.containsKey(entry.key)) entry.key: entry.value,
         for (final entry in inputs.entries)
           if (values[entry.key]!.text.trim().isNotEmpty)
-            entry.key: {
-              'value': values[entry.key]!.text.trim(),
-              'unit': entry.value.$2,
-              'provenance': 'user_declared',
-            },
+            entry.key: savedFact(entry.key),
       },
     });
   }
 
-  @override
-  Widget build(BuildContext context) => Form(
-    key: form,
-    child: panel('Property inputs', [
-      if (widget.existing == null)
-        TextButton(
-          onPressed: fillExample,
-          child: const Text('Fill the 120 sq yd example'),
-        ),
-      TextFormField(
-        controller: name,
-        maxLength: 60,
-        decoration: const InputDecoration(labelText: 'Property label'),
-        validator: (value) => value == null || value.trim().isEmpty
-            ? 'Enter a property label'
-            : null,
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        value: jurisdiction,
-        title: const Text('Use the synthetic Guntur jurisdiction'),
-        onChanged: (value) => setState(() => jurisdiction = value!),
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        value: residential,
-        title: const Text('Residential property'),
-        onChanged: (value) => setState(() => residential = value!),
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        value: irregular,
-        title: const Text('Irregular plot'),
-        onChanged: (value) => setState(() => irregular = value!),
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        value: prior,
-        title: const Text('Existing approval'),
-        onChanged: (value) => setState(() => prior = value!),
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        value: pending,
-        title: const Text('Pending application'),
-        onChanged: (value) => setState(() => pending = value!),
-      ),
-      const Text(
-        'Measurements are recorded as user-declared. Blank entries remain unknown.',
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final entry in inputs.entries)
-            SizedBox(
-              width: 205,
-              child: TextFormField(
-                controller: values[entry.key],
-                decoration: InputDecoration(
-                  labelText: entry.value.$1,
-                  suffixText: entry.value.$2,
+  Widget dimensions(String title, List<String> fields) => panel(title, [
+    LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 12.0;
+        final columns = constraints.maxWidth >= 680
+            ? 4
+            : constraints.maxWidth >= 380
+            ? 2
+            : 1;
+        final fieldWidth =
+            (constraints.maxWidth - (columns - 1) * gap) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final key in fields)
+              SizedBox(
+                width: fieldWidth,
+                child: TextFormField(
+                  controller: values[key],
+                  decoration: InputDecoration(
+                    labelText: inputs[key]!.$1,
+                    suffixText: displayUnit(fieldUnit(key)),
+                    helperText: imported.containsKey(key)
+                        ? 'From document'
+                        : null,
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (text) {
+                    if (text == null || text.trim().isEmpty) return null;
+                    final number = double.tryParse(text);
+                    if (number == null || !number.isFinite || number < 0) {
+                      return 'Enter a nonnegative number';
+                    }
+                    if (key == 'floors' && number != number.truncate()) {
+                      return 'Enter a whole number';
+                    }
+                    return null;
+                  },
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                validator: (text) {
-                  if (text == null || text.trim().isEmpty) return null;
-                  final number = double.tryParse(text);
-                  if (number == null || !number.isFinite || number < 0) {
-                    return 'Enter a nonnegative number';
-                  }
-                  if (entry.key == 'floors' && number != number.truncate()) {
-                    return 'Enter a whole number';
-                  }
-                  return null;
-                },
               ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      FilledButton(
-        onPressed: widget.busy ? null : submit,
-        child: const Text('Save property'),
-      ),
+          ],
+        );
+      },
+    ),
+  ]);
+
+  List<Widget> measurementSections() => [
+    dimensions('Plot dimensions', [
+      'plot_area',
+      'width',
+      'depth',
+      'road_width',
     ]),
-  );
+    dimensions('Proposed setbacks', ['front', 'rear', 'left', 'right']),
+    dimensions('Building proposal', [
+      'height',
+      'floors',
+      'footprint',
+      'floor_area',
+    ]),
+  ];
+
+  String displayUnit(String unit) => switch (unit) {
+    'm2' => 'm²',
+    'yd2' => 'yd²',
+    'count' => '',
+    _ => unit,
+  };
+
+  @override
+  Widget build(BuildContext context) => !showForm
+      ? importStep()
+      : Form(
+          key: form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (widget.existing == null && imported.isNotEmpty)
+                const _Notice(
+                  icon: Icons.check_circle_outline,
+                  text:
+                      'Document details added. You can edit them or save now and complete the proposal later.',
+                ),
+              if (showForm &&
+                  (suggestions?['warnings'] as Json? ?? {}).isNotEmpty)
+                const _Notice(
+                  icon: Icons.info_outline,
+                  text: 'Values that needed review were left blank.',
+                  tone: rust,
+                ),
+              panel('Property details', [
+                TextFormField(
+                  controller: name,
+                  maxLength: 60,
+                  decoration: const InputDecoration(
+                    labelText: 'Property label',
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Enter a property label'
+                      : null,
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: jurisdiction,
+                  title: const Text('Use the synthetic Guntur jurisdiction'),
+                  onChanged: (value) => setState(() => jurisdiction = value!),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: residential,
+                  title: const Text('Residential property'),
+                  onChanged: (value) => setState(() => residential = value!),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: irregular,
+                  title: const Text('Irregular plot'),
+                  onChanged: (value) => setState(() => irregular = value!),
+                ),
+                ExpansionTile(
+                  initiallyExpanded: prior || pending,
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Approval history'),
+                  children: [
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: prior,
+                      title: const Text('Existing approval'),
+                      onChanged: (value) => setState(() => prior = value!),
+                    ),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: pending,
+                      title: const Text('Pending application'),
+                      onChanged: (value) => setState(() => pending = value!),
+                    ),
+                  ],
+                ),
+              ]),
+              if (widget.existing == null)
+                panel('Measurements and proposal', [
+                  ExpansionTile(
+                    maintainState: true,
+                    tilePadding: EdgeInsets.zero,
+                    title: const Text('Review or add measurements'),
+                    subtitle: const Text('Optional when you first save'),
+                    children: measurementSections(),
+                  ),
+                ])
+              else
+                ...measurementSections(),
+              const Text(
+                'Blank entries stay unknown. You can add missing details later.',
+                style: TextStyle(color: muted),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  onPressed: widget.busy ? null : submit,
+                  icon: const Icon(Icons.check),
+                  label: const Text('Save property'),
+                ),
+              ),
+            ],
+          ),
+        );
 }
 
 class PlotPainter extends CustomPainter {
@@ -979,7 +1337,11 @@ class PlotPainter extends CustomPainter {
       (size.height - 24) / depth,
     );
     if (!scale.isFinite || scale <= 0) return;
-    final plot = Rect.fromLTWH(12, 12, width * scale, depth * scale);
+    final plot = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: width * scale,
+      height: depth * scale,
+    );
     final envelope = Rect.fromLTWH(
       plot.left + number('left_m') * scale,
       plot.top + number('front_m') * scale,

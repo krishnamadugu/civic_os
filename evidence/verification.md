@@ -46,3 +46,25 @@ compiled root and synthetic workflow through FastAPI TestClient. The
 separate loopback server was checked for HTTP 200 and empty property and
 approval state. The rehearsal is API evidence. It does not assert a live
 browser click-through or independently timed presentation.
+
+## Workspace UI refresh, 29 November 2026
+
+Flutter analysis, both widget tests and the web build passed. The widget tests
+exercise desktop example creation and the single-property report shortcut at
+360 px. Chrome rendered the dashboard at desktop and mobile widths. The
+backend suite still passed all 30 cases.
+
+## Document-first property creation, 29 November 2026
+
+All 32 backend cases and all three Flutter widget tests passed. Ruff, mypy,
+Flutter analysis and the Flutter Web build passed. In Chrome, the native
+file picker submitted the two synthetic fixture files. The preview showed
+their conflicting plot area and the property list stayed empty. The Flutter
+test also verifies that accepting a suggestion and saving preserves the unit
+and records the value as user-confirmed.
+
+The 30 November 2026 commit verification passed 32 backend tests, Ruff
+lint and format checks, mypy, Dart formatting, Flutter analysis, three
+widget tests and the Flutter Web build. The synthetic benchmark matched all
+256 expected evaluations and all 256 repeat evaluations, with zero false
+satisfied rule results.
