@@ -184,6 +184,9 @@ void main() {
       'Demo Harbor Desk',
     );
     await tapText('Submit demo application');
+    expect(find.text('Choose sample evidence'), findsNWidgets(3));
+    await tapText('Use sample evidence');
+    await tapText('Submit demo application');
     await tapText('Sign in');
     await finishDemoSignIn(tester);
     await openWorkspacePage(tester, 'Property partners');
@@ -193,6 +196,8 @@ void main() {
     expect(tester.widget<FilledButton>(approve).onPressed, isNull);
     await tapText('Identity reviewed');
     await tapText('Service references reviewed');
+    expect(tester.widget<FilledButton>(approve).onPressed, isNull);
+    await tapText('Previous work reviewed');
     await tapText('Approve demo provider');
     expect(find.text('Demo Harbor Desk'), findsNWidgets(2));
     await openWorkspacePage(tester, 'Property Concierge');

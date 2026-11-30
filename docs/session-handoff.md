@@ -20,6 +20,8 @@ credentials in the form and code `000000`. The local provider review desk
 simulates checks and makes approved captains and specialists selectable in
 Property Concierge. Sign-in gates the browser workspace and the loopback API
 continues to serve a single synthetic workspace.
+New partner applications select fixed identity, role credential and past-work
+fixtures. No real verification records or portfolio URLs are collected.
 
 Resume with `make setup`, `make web`, then `make serve`. Run `make test`
 and `make benchmark`. Follow the [demonstration](../README.md) with the

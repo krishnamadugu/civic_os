@@ -156,7 +156,11 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             icon: const Icon(Icons.badge_outlined),
           )
         else
-          TextButton(onPressed: apply, child: const Text('Become a partner')),
+          OutlinedButton.icon(
+            onPressed: apply,
+            icon: const Icon(Icons.badge_outlined),
+            label: const Text('Become a partner'),
+          ),
         Padding(
           padding: const EdgeInsets.only(right: 12, left: 4),
           child: FilledButton(
@@ -211,15 +215,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                 onSelect: (listing) => widget.signIn(selected: listing),
               ),
               const SizedBox(height: 24),
-              panel('Work with CivicOS', [
-                const Text(
-                  'Captains, property intermediaries, engineers, bank representatives and loan facilitators can try the provider application and review flow.',
-                ),
-                TextButton(
-                  onPressed: apply,
-                  child: const Text('Apply as a partner'),
-                ),
-              ]),
+              _PartnerBanner(apply: apply),
             ],
           ),
         ),
@@ -307,6 +303,101 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         const SizedBox(height: 10),
         Text(details, style: const TextStyle(height: 1.45, color: muted)),
       ]);
+}
+
+class _PartnerBanner extends StatelessWidget {
+  const _PartnerBanner({required this.apply});
+  final VoidCallback apply;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      color: const Color(0xffe4f0e9),
+      border: Border.all(color: const Color(0xffc9e2d7)),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: _ResponsiveGrid(
+      minColumnWidth: 320,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _IconTile(
+              Icons.badge_outlined,
+              foreground: Colors.white,
+              background: teal,
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Work with CivicOS',
+              style: TextStyle(
+                color: ink,
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Apply as a captain, property intermediary, engineer, bank representative or loan facilitator. Preview the identity, credentials and past-work checks.',
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: apply,
+              icon: const Icon(Icons.badge_outlined),
+              label: const Text('Apply as a partner'),
+            ),
+          ],
+        ),
+        const _RiderRoute(),
+      ],
+    ),
+  );
+}
+
+class _RiderRoute extends StatelessWidget {
+  const _RiderRoute();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      height: 148,
+      decoration: BoxDecoration(
+        color: ink,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Row(
+        children: [
+          const Icon(Icons.home_outlined, color: Colors.white),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: -1, end: 0.72),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 950),
+              curve: Curves.easeOutCubic,
+              child: const _IconTile(
+                Icons.delivery_dining,
+                foreground: ink,
+                background: Color(0xffd9efbe),
+              ),
+              builder: (context, position, child) => Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Divider(color: Color(0xff7daca0), thickness: 2),
+                  Align(alignment: Alignment(position, 0), child: child),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(Icons.folder_open_outlined, color: Colors.white),
+        ],
+      ),
+    ),
+  );
 }
 
 class _ListingBrowser extends StatefulWidget {
@@ -587,7 +678,12 @@ class _DemoSignInState extends State<_DemoSignIn> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (verify) ...[
-            const Text('Use demo code $_demoOtp. No message is sent.'),
+            const _StatusTag(
+              'Step 2 of 2 · Verification',
+              icon: Icons.verified_user_outlined,
+            ),
+            const SizedBox(height: 10),
+            const Text('Use demo code $_demoOtp.'),
             const SizedBox(height: 12),
             SizedBox(
               width: 180,
@@ -604,7 +700,10 @@ class _DemoSignInState extends State<_DemoSignIn> {
               ),
             ),
           ] else ...[
-            const Text('Use this local test account.'),
+            const _StatusTag(
+              'Step 1 of 2 · Demo account',
+              icon: Icons.key_outlined,
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: email,
@@ -619,13 +718,26 @@ class _DemoSignInState extends State<_DemoSignIn> {
               decoration: const InputDecoration(labelText: 'Demo password'),
             ),
             const SizedBox(height: 8),
-            const Text('$_demoEmail\n$_demoPassword'),
-            TextButton(
-              onPressed: () {
-                email.text = _demoEmail;
-                password.text = _demoPassword;
-              },
-              child: const Text('Use test credentials'),
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+              decoration: BoxDecoration(
+                color: const Color(0xffedf7f1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SelectableText('$_demoEmail\n$_demoPassword'),
+                  TextButton.icon(
+                    onPressed: () {
+                      email.text = _demoEmail;
+                      password.text = _demoPassword;
+                    },
+                    icon: const Icon(Icons.edit_note_outlined),
+                    label: const Text('Use test credentials'),
+                  ),
+                ],
+              ),
             ),
           ],
           if (error != null)

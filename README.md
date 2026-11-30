@@ -51,6 +51,11 @@ role-specific mock checks in **Property partners**. An approved captain
 appears in the **Property Concierge** picker for their service state, and
 approved specialists can be added to a pickup request.
 
+Applications require sample identity evidence, a role-specific sample
+credential, and a sample portfolio or previous-work reference. Use the
+provided sample options. The review desk displays them and includes a
+previous-work check for new applications.
+
 The fixed test code and sign-in are a browser demonstration. The loopback
 API has no account authentication. The review flow collects fictional display
 names only and performs no real identity or credential checks.

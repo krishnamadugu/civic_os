@@ -22,6 +22,14 @@ enum _PartnerRole {
   const _PartnerRole(this.title, this.checks);
   final String title;
   final List<String> checks;
+
+  String get credential => switch (this) {
+    captain => 'Employment or service ID',
+    intermediary => 'Agent registration',
+    engineer => 'Professional registration',
+    banker => 'Bank employee ID',
+    facilitator => 'Lender authorization',
+  };
 }
 
 enum _ReviewStatus {
@@ -33,13 +41,39 @@ enum _ReviewStatus {
   final String title;
 }
 
+enum _DemoIdentity {
+  aadhaar('Sample Aadhaar'),
+  governmentId('Sample government ID');
+
+  const _DemoIdentity(this.title);
+  final String title;
+}
+
+enum _DemoWork {
+  portfolio('Sample portfolio'),
+  reference('Sample previous-work reference');
+
+  const _DemoWork(this.title);
+  final String title;
+}
+
 class _Partner {
-  const _Partner(this.id, this.name, this.role, this.region, this.status);
+  const _Partner(
+    this.id,
+    this.name,
+    this.role,
+    this.region,
+    this.status, {
+    this.identity,
+    this.work,
+  });
   final String id;
   final String name;
   final _PartnerRole role;
   final _Region region;
   final _ReviewStatus status;
+  final _DemoIdentity? identity;
+  final _DemoWork? work;
 
   Json toJson() => {
     'id': id,
@@ -47,6 +81,8 @@ class _Partner {
     'role': role.name,
     'region': region.name,
     'status': status.name,
+    if (identity != null) 'identity': identity!.name,
+    if (work != null) 'work': work!.name,
   };
 
   factory _Partner.fromJson(Json data) => _Partner(
@@ -55,6 +91,12 @@ class _Partner {
     _PartnerRole.values.byName(data['role'] as String),
     _Region.values.byName(data['region'] as String),
     _ReviewStatus.values.byName(data['status'] as String),
+    identity: _DemoIdentity.values
+        .where((item) => item.name == data['identity'])
+        .firstOrNull,
+    work: _DemoWork.values
+        .where((item) => item.name == data['work'])
+        .firstOrNull,
   );
 }
 
@@ -128,7 +170,13 @@ class _ProviderRegistry {
     ...applications,
   ].where((partner) => partner.status == _ReviewStatus.verified);
 
-  void apply(String name, _PartnerRole role, _Region region) {
+  void apply(
+    String name,
+    _PartnerRole role,
+    _Region region,
+    _DemoIdentity identity,
+    _DemoWork work,
+  ) {
     applications.add(
       _Partner(
         'application-${DateTime.now().microsecondsSinceEpoch}-${applications.length}',
@@ -136,6 +184,8 @@ class _ProviderRegistry {
         role,
         region,
         _ReviewStatus.pending,
+        identity: identity,
+        work: work,
       ),
     );
     _save();
@@ -152,6 +202,8 @@ class _ProviderRegistry {
       partner.role,
       partner.region,
       status,
+      identity: partner.identity,
+      work: partner.work,
     );
     _save();
   }
@@ -185,6 +237,9 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
   final name = TextEditingController();
   var role = _PartnerRole.captain;
   var region = _Region.andhra;
+  _DemoIdentity? identity;
+  _DemoWork? work;
+  bool credentialAdded = false;
 
   @override
   void dispose() {
@@ -208,7 +263,7 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Use a fictional display name. Applications start in review. This demo does not collect IDs, contact details or credentials.',
+              'Use a fictional name and select sample evidence. Real IDs, uploads and portfolio URLs are outside this demo.',
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -242,6 +297,47 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
               ],
               onChanged: (value) => setState(() => region = value!),
             ),
+            const SizedBox(height: 12),
+            const Divider(),
+            const SizedBox(height: 10),
+            const Text(
+              'Verification evidence',
+              style: TextStyle(
+                color: ink,
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _sampleField(
+              'Identity document',
+              identity,
+              {for (final sample in _DemoIdentity.values) sample: sample.title},
+              (value) => setState(() => identity = value),
+            ),
+            const SizedBox(height: 12),
+            _sampleField(
+              role.credential,
+              credentialAdded ? true : null,
+              {true: 'Sample ${role.credential.toLowerCase()}'},
+              (value) => setState(() => credentialAdded = value),
+            ),
+            const SizedBox(height: 12),
+            _sampleField(
+              'Previous work or portfolio',
+              work,
+              {for (final sample in _DemoWork.values) sample: sample.title},
+              (value) => setState(() => work = value),
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() {
+                identity = _DemoIdentity.aadhaar;
+                work = _DemoWork.portfolio;
+                credentialAdded = true;
+              }),
+              icon: const Icon(Icons.playlist_add_check_outlined),
+              label: const Text('Use sample evidence'),
+            ),
           ],
         ),
       ),
@@ -254,12 +350,41 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
       FilledButton(
         onPressed: () {
           if (!form.currentState!.validate()) return;
-          widget.registry.apply(name.text.trim(), role, region);
+          widget.registry.apply(
+            name.text.trim(),
+            role,
+            region,
+            identity!,
+            work!,
+          );
           Navigator.pop(context, true);
         },
         child: const Text('Submit demo application'),
       ),
     ],
+  );
+
+  Widget _sampleField<T>(
+    String label,
+    T? selected,
+    Map<T, String> samples,
+    ValueChanged<T> onChanged,
+  ) => DropdownButtonFormField<T>(
+    key: ValueKey((label, selected)),
+    initialValue: selected,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: label),
+    items: [
+      for (final sample in samples.entries)
+        DropdownMenuItem(
+          value: sample.key,
+          child: Text(sample.value, overflow: TextOverflow.ellipsis),
+        ),
+    ],
+    validator: (value) => value == null ? 'Choose sample evidence' : null,
+    onChanged: (value) {
+      if (value != null) onChanged(value);
+    },
   );
 }
 
@@ -359,6 +484,10 @@ class _PartnerDirectoryState extends State<_PartnerDirectory> {
 
 Future<_ReviewStatus?> _reviewPartner(BuildContext context, _Partner partner) {
   final checked = <String>{};
+  final checks = [
+    ...partner.role.checks,
+    if (partner.work != null) 'Previous work reviewed',
+  ];
   return showDialog<_ReviewStatus>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -376,7 +505,17 @@ Future<_ReviewStatus?> _reviewPartner(BuildContext context, _Partner partner) {
               const Text(
                 'Simulate each check before approving this fictional provider.',
               ),
-              for (final check in partner.role.checks)
+              if (partner.identity case final identity?) ...[
+                const SizedBox(height: 12),
+                _StatusTag(identity.title, icon: Icons.badge_outlined),
+                _StatusTag(
+                  'Sample ${partner.role.credential.toLowerCase()}',
+                  icon: Icons.work_outline,
+                ),
+              ],
+              if (partner.work case final work?)
+                _StatusTag(work.title, icon: Icons.folder_outlined),
+              for (final check in checks)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: checked.contains(check),
@@ -402,7 +541,7 @@ Future<_ReviewStatus?> _reviewPartner(BuildContext context, _Partner partner) {
             child: const Text('Decline'),
           ),
           FilledButton(
-            onPressed: checked.length == partner.role.checks.length
+            onPressed: checked.length == checks.length
                 ? () => Navigator.pop(context, _ReviewStatus.verified)
                 : null,
             child: const Text('Approve demo provider'),

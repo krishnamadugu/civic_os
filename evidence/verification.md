@@ -159,3 +159,7 @@ The compact layout checks passed Flutter analysis, all nine widget tests
 and the web build. The tests reject the old five-digit code, accept the
 six-digit code and compare a listing card's dimensions before and after
 filtering to one result.
+
+The partner intake refresh passed Flutter analysis, all nine widget tests and
+the web build. The partner test verifies evidence is required and a new
+provider cannot be approved before all checks, including prior work, pass.

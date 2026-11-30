@@ -114,3 +114,7 @@ reasoning effort, cost and commit unknown.
 Date 30 November 2026. Codex compacted the six-digit code field, stabilized
 listing card sizes during filtering and regrouped supporting panels. Model,
 reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex refreshed sign-in and partner intake, added a
+rider animation and added fixed sample evidence and review checks. Model,
+reasoning effort, cost and commit unknown.
