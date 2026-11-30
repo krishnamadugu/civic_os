@@ -15,6 +15,9 @@ Resume with `make setup`, `make web`, then `make serve`. Run `make test`
 and `make benchmark`. Follow the [demonstration](../README.md) with the
 120-square-yard profile and both fictional documents. The default database is
 `backend/civicos.sqlite`. The preview uses a fixed fixture date.
+Backend setup installs CivicOS in editable mode so the project interpreter
+can import it from an IDE or the repository root. The default SQLite path
+resolves relative to the backend package.
 
 Guntur Municipal Corporation is the research entry point. The parcel-specific
 planning authority, sanctioned land use, operative gazette chain and

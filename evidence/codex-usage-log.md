@@ -51,3 +51,11 @@ Model, reasoning effort and cost remain unknown. No in-product calls.
 Date 30 November 2026. Reran backend and frontend checks, the web build and
 the synthetic benchmark, and updated the roadmap and session handoff. Model,
 reasoning effort, cost and resulting commit hash unknown at log time.
+
+Date 30 November 2026. Codex reproduced a working-directory import failure,
+made the serve target resolve the backend directory, and verified startup
+and loopback requests. Model, reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex configured an editable backend install, anchored
+the default database path, and verified direct Uvicorn from the repository
+root. Model, reasoning effort, cost and commit unknown.

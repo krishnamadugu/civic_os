@@ -19,6 +19,14 @@ make serve
 
 Open [CivicOS](http://127.0.0.1:8000/) or the [API explorer](http://127.0.0.1:8000/docs).
 If port 8000 is occupied, run `make serve PORT=18737` and open that port.
+For a direct Uvicorn launch from the repository root, sync the backend environment
+to install CivicOS, then use that environment’s Python interpreter.
+
+```sh
+uv sync --project backend --locked
+backend/.venv/bin/python -m uvicorn civicos.api:app --host 127.0.0.1 --no-access-log
+```
+
 Run `make test` and `make benchmark` to reproduce checks. The SQLite file is
 created in `backend` by default. Docker Compose is also configured for loopback.
 

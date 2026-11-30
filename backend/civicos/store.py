@@ -1,6 +1,7 @@
 """SQLite storage for a single local demonstration workspace."""
 
 import os
+from pathlib import Path
 
 from sqlalchemy import (
     JSON,
@@ -15,7 +16,8 @@ from sqlalchemy import (
     update,
 )
 
-engine = create_engine(os.environ.get("CIVICOS_DATABASE", "sqlite:///civicos.sqlite"))
+DEFAULT_DB = Path(__file__).resolve().parents[1] / "civicos.sqlite"
+engine = create_engine(os.environ.get("CIVICOS_DATABASE", f"sqlite:///{DEFAULT_DB}"))
 metadata = MetaData()
 records = Table(
     "records",

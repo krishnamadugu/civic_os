@@ -68,3 +68,14 @@ lint and format checks, mypy, Dart formatting, Flutter analysis, three
 widget tests and the Flutter Web build. The synthetic benchmark matched all
 256 expected evaluations and all 256 repeat evaluations, with zero false
 satisfied rule results.
+
+## Uvicorn startup, 30 November 2026
+
+Reproduced the `civicos` import failure with the backend interpreter from
+the repository root. After correcting the Makefile launch path, started the
+server using the Makefile from `/tmp`. Both `/` and `/api/properties`
+returned HTTP 200 on loopback, and all 32 backend tests passed.
+
+After installing CivicOS with `uv sync --project backend --locked --offline`,
+direct Uvicorn startup from the repository root returned HTTP 200 for
+`/api/properties`. All 32 backend tests, Ruff and mypy passed again.

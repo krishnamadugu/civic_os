@@ -10,8 +10,8 @@ FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --locked --no-dev
 COPY backend/civicos ./civicos
+RUN uv sync --locked --no-dev
 COPY --from=web /app/frontend/build/web /app/frontend/build/web
 RUN mkdir /data && chown 65532:65532 /data
 USER 65532:65532
