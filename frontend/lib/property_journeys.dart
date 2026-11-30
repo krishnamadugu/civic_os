@@ -133,113 +133,193 @@ class _PropertyJourneyPage extends StatelessWidget {
         ? tracker.ownedProperty
         : null;
     final canTrack = !owned || selected != null;
-    final resolved = stages.where((stage) {
+    final pending = stages.where((stage) {
       final status = tracker.get(stage.id);
-      return status == 'complete' || status == 'skip';
-    }).length;
+      return status != 'complete' && status != 'skip';
+    }).toList();
+    final resolved = stages.length - pending.length;
+    final next = pending.firstOrNull;
+    final progress = _progress(resolved, next);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        panel(concierge ? 'Property Concierge' : 'Plan your property journey', [
-          DropdownButtonFormField<_Journey>(
-            key: ValueKey(tracker.journey),
-            initialValue: tracker.journey,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Property journey'),
-            items: [
-              for (final journey in _Journey.values)
-                DropdownMenuItem(
-                  value: journey,
-                  child: Text(journey.title, overflow: TextOverflow.ellipsis),
+        panel(
+          concierge ? 'Your concierge request' : 'Plan your property journey',
+          [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: _ResponsiveGrid(
+                  minColumnWidth: 310,
+                  children: [
+                    DropdownButtonFormField<_Journey>(
+                      key: ValueKey(tracker.journey),
+                      initialValue: tracker.journey,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Property journey',
+                      ),
+                      items: [
+                        for (final journey in _Journey.values)
+                          DropdownMenuItem(
+                            value: journey,
+                            child: Text(
+                              journey.title,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (journey) => selectJourney(journey!),
+                    ),
+                    if (owned && ownedProperties.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        initialValue: selected,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Saved property',
+                        ),
+                        items: [
+                          for (final entry in ownedProperties.entries)
+                            DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(entry.value),
+                            ),
+                        ],
+                        onChanged: (id) => selectOwnedProperty(id!),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (owned) ...[
+              if (!canTrack)
+                TextButton(
+                  onPressed: addOwnedProperty,
+                  child: const Text('Add an existing property'),
+                ),
+              if (selected != null)
+                TextButton(
+                  onPressed: () => openOwnedDocuments(selected),
+                  child: const Text('Manage property documents'),
                 ),
             ],
-            onChanged: (journey) => selectJourney(journey!),
-          ),
-          if (owned) ...[
             const SizedBox(height: 12),
-            if (ownedProperties.isNotEmpty)
-              DropdownButtonFormField<String>(
-                initialValue: selected,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Saved property'),
-                items: [
-                  for (final entry in ownedProperties.entries)
-                    DropdownMenuItem(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    ),
-                ],
-                onChanged: (id) => selectOwnedProperty(id!),
+            Text(
+              concierge
+                  ? 'Request a fictional home pickup and follow the demo through document return.'
+                  : 'Use this planning checklist for $district, ${tracker.region.title}. Confirm the authority, order and document requirements for your parcel.',
+            ),
+            TextButton(
+              onPressed: openRelatedPage,
+              child: Text(
+                concierge
+                    ? 'Open Government process'
+                    : 'Open Property Concierge',
               ),
-            if (!canTrack)
-              TextButton(
-                onPressed: addOwnedProperty,
-                child: const Text('Add an existing property'),
-              ),
-            if (selected != null)
-              TextButton(
-                onPressed: () => openOwnedDocuments(selected),
-                child: const Text('Manage property documents'),
+            ),
+            if (!tracker.savedLocally)
+              const _Notice(
+                icon: Icons.info_outline,
+                text:
+                    'Browser storage is unavailable. Progress is saved for this session.',
               ),
           ],
-          const SizedBox(height: 12),
-          Text(
-            concierge
-                ? 'Request a fictional home pickup and follow the demo through document return.'
-                : 'Use this planning checklist for $district, ${tracker.region.title}. Confirm the authority, order and document requirements for your parcel.',
+          icon: Icons.tune_outlined,
+        ),
+        if (canTrack && concierge) ...[
+          _booking(context),
+          _ResponsiveGrid(
+            minColumnWidth: 340,
+            children: [progress, _officialLinks()],
           ),
-          TextButton(
-            onPressed: openRelatedPage,
-            child: Text(
-              concierge ? 'Open Government process' : 'Open Property Concierge',
-            ),
+        ],
+        if (canTrack && !concierge)
+          _WorkspaceSplit(
+            primary: panel('Approval checklist', [
+              for (final (index, stage) in stages.indexed)
+                _stage(index, stage, next?.id == stage.id),
+            ], icon: Icons.checklist_outlined),
+            aside: progress,
+            support: _officialLinks(),
           ),
-          if (!tracker.savedLocally)
-            const _Notice(
-              icon: Icons.info_outline,
-              text:
-                  'Browser storage is unavailable. Progress is saved for this session.',
-            ),
-        ]),
-        if (canTrack && concierge) _booking(context),
-        if (canTrack)
-          panel('Journey progress', [
-            Text('$resolved of ${stages.length} stages resolved'),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: resolved / stages.length,
-              semanticsLabel: 'Journey progress',
-            ),
-            const SizedBox(height: 8),
-            _guideLink(
-              '$district district portal',
-              tracker.region.districtPortal(tracker.district),
-            ),
-            if (tracker.isGuntur)
-              _guideLink(
-                'Guntur municipal services',
-                'https://guntur.cdma.ap.gov.in/services',
-              ),
-            if (tracker.region == _Region.telangana &&
-                tracker.district == 'hyderabad')
-              _guideLink('GHMC services', 'https://www.ghmc.gov.in/'),
-            if (!concierge)
-              for (final (index, stage) in stages.indexed) _stage(index, stage),
-          ]),
       ],
     );
   }
 
-  Widget _stage(int index, _Stage stage) {
-    final status = tracker.get(stage.id);
-    return ExpansionTile(
-      key: PageStorageKey(
-        '${tracker.district}/${tracker.journey.name}/${stage.id}',
+  Widget _progress(int resolved, _Stage? next) => panel('Journey progress', [
+    Row(
+      children: [
+        SizedBox.square(
+          dimension: 46,
+          child: CircularProgressIndicator(
+            value: resolved / stages.length,
+            strokeWidth: 5,
+            strokeCap: StrokeCap.round,
+            backgroundColor: const Color(0xffdcebe3),
+            semanticsLabel: 'Journey progress',
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(
+            '$resolved of ${stages.length} stages resolved',
+            style: const TextStyle(
+              color: ink,
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
+            ),
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 14),
+    _StatusTag(
+      next == null ? 'Checklist resolved' : 'Next step',
+      icon: next == null ? Icons.check_circle_outline : Icons.arrow_forward,
+    ),
+    if (next != null)
+      Padding(
+        padding: const EdgeInsets.only(top: 7),
+        child: Text(
+          next.title,
+          style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
+        ),
       ),
-      tilePadding: EdgeInsets.zero,
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      title: Text('${index + 1}. ${stage.title}'),
-      subtitle: Text(_stageStatuses[status] ?? 'To do'),
+  ], icon: Icons.donut_large_outlined);
+
+  Widget _officialLinks() => panel('Official sources', [
+    _guideLink(
+      '$district district portal',
+      tracker.region.districtPortal(tracker.district),
+    ),
+    if (tracker.isGuntur)
+      _guideLink(
+        'Guntur municipal services',
+        'https://guntur.cdma.ap.gov.in/services',
+      ),
+    if (tracker.region == _Region.telangana && tracker.district == 'hyderabad')
+      _guideLink('GHMC services', 'https://www.ghmc.gov.in/'),
+  ], icon: Icons.account_balance_outlined);
+
+  Widget _stage(int index, _Stage stage, bool next) {
+    final status = tracker.get(stage.id);
+    final (tone, icon) = switch (status) {
+      'complete' => (teal, Icons.check_circle_outline),
+      'skip' => (muted, Icons.remove_circle_outline),
+      'working' => (const Color(0xff714717), Icons.timelapse_outlined),
+      _ => (muted, Icons.circle_outlined),
+    };
+    return _DetailDisclosure(
+      storageId:
+          '${tracker.district}/${tracker.journey.name}/${tracker.ownedProperty}/${stage.id}',
+      highlighted: next,
+      icon: icon,
+      title: '${index + 1}. ${stage.title}',
+      subtitle: Align(
+        alignment: Alignment.centerLeft,
+        child: _StatusTag(_stageStatuses[status] ?? 'To do', tone: tone),
+      ),
       children: [
         Text(stage.detail),
         if (stage.portal case (final title, final url)) _guideLink(title, url),
@@ -270,25 +350,35 @@ class _PropertyJourneyPage extends StatelessWidget {
 
   Widget _document(String stage, int index, String document) {
     final id = '$stage/document/$index';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(document),
-        const SizedBox(height: 4),
-        _statusField(
-          'Document status',
-          _documentStatuses,
-          tracker.get(id),
-          (value) => change({id: value}),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: line),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(document, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            _statusField(
+              'Document status',
+              _documentStatuses,
+              tracker.get(id),
+              (value) => change({id: value}),
+            ),
+            if (tracker.get(id) == 'requested')
+              const Text('Added to your local concierge checklist.')
+            else if (tracker.get(id) != 'ready' && tracker.get(id) != 'skip')
+              TextButton(
+                onPressed: () => change({id: 'requested'}),
+                child: const Text('Request help obtaining it'),
+              ),
+          ],
         ),
-        if (tracker.get(id) == 'requested')
-          const Text('Added to your local concierge checklist.')
-        else if (tracker.get(id) != 'ready' && tracker.get(id) != 'skip')
-          TextButton(
-            onPressed: () => change({id: 'requested'}),
-            child: const Text('Request help obtaining it'),
-          ),
-      ],
+      ),
     );
   }
 
@@ -410,6 +500,10 @@ class _PropertyJourneyPage extends StatelessWidget {
                 title: Text(step.$1),
                 subtitle: Text(step.$2),
                 selected: index == milestone,
+                selectedTileColor: const Color(0xffedf7f1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             if (milestone + 1 < _serviceTimeline.length)
               OutlinedButton(

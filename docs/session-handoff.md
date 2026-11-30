@@ -45,6 +45,12 @@ All workspace pages fill the available width. Closing desktop navigation
 expands the current page and retains unsaved form input. Card and measurement
 layouts reflow according to the space available inside the page.
 
+Workspace pages share a page header, panel hierarchy and status styling.
+Government process surfaces the next unfinished stage, checklist progress and
+official sources. Preflight separates its overall outcome from rule details.
+The tutorial presents one lesson at a time with numbered navigation and
+retains the selected lesson while the user opens a workspace tool.
+
 The app bar keeps the state and district selectors visible on every screen.
 Andhra Pradesh and Telangana have separate official sources and checklists.
 Government process, Current rules, Source explorer and Property Concierge

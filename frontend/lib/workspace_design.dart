@@ -1,34 +1,5 @@
 part of 'main.dart';
 
-class _Brand extends StatelessWidget {
-  const _Brand();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(horizontal: 8),
-    child: Row(
-      children: [
-        _IconTile(
-          Icons.layers_outlined,
-          foreground: Color(0xffb7ebcb),
-          background: Color(0xff31534e),
-        ),
-        SizedBox(width: 11),
-        Expanded(
-          child: Text(
-            'CivicOS',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 class _IconTile extends StatelessWidget {
   const _IconTile(
     this.icon, {
@@ -62,45 +33,158 @@ class _PageHeading extends StatelessWidget {
   final String scope;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    alignment: WrapAlignment.spaceBetween,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: 12,
-    runSpacing: 10,
-    children: [
-      Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: teal, size: 22),
-          const SizedBox(width: 9),
-          Flexible(
-            child: Text(
-              title,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: ink,
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xffdef0e7), Color(0xfff8fbf8)],
+      ),
+      border: Border.all(color: const Color(0xffc9e2d7)),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 16,
+      runSpacing: 10,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _IconTile(icon, foreground: Colors.white, background: teal),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 25,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                  color: ink,
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: const Color(0xfff5ebdb),
-          borderRadius: BorderRadius.circular(40),
+          ],
         ),
-        child: Text(
+        _StatusTag(
           scope,
-          style: const TextStyle(
-            color: Color(0xff714717),
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
+          tone: const Color(0xff714717),
+          icon: Icons.place_outlined,
+        ),
+      ],
+    ),
+  );
+}
+
+class _StatusTag extends StatelessWidget {
+  const _StatusTag(this.text, {this.tone = teal, this.icon});
+  final String text;
+  final Color tone;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(
+      color: tone.withValues(alpha: .09),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, color: tone, size: 15),
+          const SizedBox(width: 5),
+        ],
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: tone,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
+      ],
+    ),
+  );
+}
+
+class _DetailDisclosure extends StatelessWidget {
+  const _DetailDisclosure({
+    required this.storageId,
+    required this.title,
+    required this.children,
+    this.subtitle,
+    this.icon,
+    this.highlighted = false,
+  });
+
+  final String storageId;
+  final String title;
+  final List<Widget> children;
+  final Widget? subtitle;
+  final IconData? icon;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    decoration: BoxDecoration(
+      color: highlighted ? const Color(0xffedf7f1) : const Color(0xfff8faf9),
+      border: Border.all(color: highlighted ? const Color(0xffa9ccba) : line),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: ExpansionTile(
+      key: PageStorageKey(storageId),
+      shape: const Border(),
+      collapsedShape: const Border(),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+      childrenPadding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      expandedAlignment: Alignment.centerLeft,
+      leading: icon == null ? null : Icon(icon, color: teal, size: 20),
+      title: Text(
+        title,
+        style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
       ),
-    ],
+      subtitle: subtitle,
+      children: children,
+    ),
+  );
+}
+
+class _WorkspaceSplit extends StatelessWidget {
+  const _WorkspaceSplit({
+    required this.primary,
+    required this.aside,
+    this.support,
+  });
+  final Widget primary;
+  final Widget aside;
+  final Widget? support;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => constraints.maxWidth >= 900
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 2, child: primary),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [aside, ?support],
+                ),
+              ),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [aside, primary, ?support],
+          ),
   );
 }
 

@@ -83,6 +83,21 @@ class CivicOS extends StatelessWidget {
     title: 'CivicOS Property & Concierge',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        foregroundColor: ink,
+        surfaceTintColor: Colors.transparent,
+      ),
+      listTileTheme: const ListTileThemeData(
+        titleTextStyle: TextStyle(
+          color: ink,
+          fontWeight: FontWeight.w600,
+          fontSize: 15,
+        ),
+        subtitleTextStyle: TextStyle(color: muted, fontSize: 13, height: 1.35),
+      ),
+      dividerTheme: const DividerThemeData(color: line),
+
       colorScheme: ColorScheme.fromSeed(seedColor: teal, surface: Colors.white),
       scaffoldBackgroundColor: paper,
       useMaterial3: true,
@@ -134,6 +149,7 @@ class _Workspace extends StatefulWidget {
 
 class _WorkspaceState extends State<_Workspace> {
   int section = 0;
+  int tutorialStep = 0;
   String? propertyId;
   String? error;
   bool busy = false;
@@ -282,24 +298,22 @@ class _WorkspaceState extends State<_Workspace> {
     child: SafeArea(
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-            child: Row(
-              children: [
-                const Expanded(child: _Brand()),
-                IconButton(
-                  tooltip: 'Close navigation',
-                  color: Colors.white,
-                  icon: const Icon(Icons.close, size: 20),
-                  onPressed: () {
-                    if (drawer) {
-                      Navigator.pop(context);
-                    } else {
-                      setState(() => sidebarOpen = false);
-                    }
-                  },
-                ),
-              ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+              child: IconButton(
+                tooltip: 'Close navigation',
+                color: Colors.white,
+                icon: const Icon(Icons.close, size: 20),
+                onPressed: () {
+                  if (drawer) {
+                    Navigator.pop(context);
+                  } else {
+                    setState(() => sidebarOpen = false);
+                  }
+                },
+              ),
             ),
           ),
           Expanded(
@@ -400,11 +414,14 @@ class _WorkspaceState extends State<_Workspace> {
                   onPressed: () => setState(() => sidebarOpen = true),
                 )
               : null,
-          title: const Text(
+          titleSpacing: constraints.maxWidth < 430 ? 6 : null,
+          title: Text(
             'CivicOS',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: constraints.maxWidth < 430 ? 18 : null,
+            ),
           ),
-          backgroundColor: paper,
           actions: [
             SizedBox(
               width: (constraints.maxWidth * 0.25).clamp(76.0, 174.0),
@@ -578,7 +595,13 @@ class _WorkspaceState extends State<_Workspace> {
             go(section == concierge ? governmentProcess : concierge),
       );
     }
-    if (section == tutorial) return _Tutorial(go);
+    if (section == tutorial) {
+      return _Tutorial(
+        index: tutorialStep,
+        select: (step) => setState(() => tutorialStep = step),
+        go: go,
+      );
+    }
     if (section == 0) {
       return _Dashboard(
         properties: properties,
@@ -804,14 +827,16 @@ class _WorkspaceState extends State<_Workspace> {
             }),
     ),
     for (final doc in values['documents'] as List)
-      ExpansionTile(
-        title: Text('Record ${(doc['id'] as String).substring(0, 8)}'),
+      _DetailDisclosure(
+        storageId: 'record/${doc['id']}',
+        icon: Icons.description_outlined,
+        title: 'Record ${(doc['id'] as String).substring(0, 8)}',
         children: [
           for (final entry in (doc['fields'] as Json).entries)
             ListTile(
               title: Text('${label(entry.key)} · ${entry.value}'),
               trailing: (doc['confirmed'] as List).contains(entry.key)
-                  ? const Text('Confirmed')
+                  ? const _StatusTag('Confirmed')
                   : TextButton(
                       onPressed: busy
                           ? null
@@ -929,56 +954,114 @@ class _WorkspaceState extends State<_Workspace> {
     ],
   );
 
-  Widget report(
-    Json values,
-  ) => panel('Synthetic preflight · ${values['property']}', [
-    _Notice(
-      icon: values['overall'] == 'satisfied'
-          ? Icons.check_circle_outline
-          : Icons.info_outline,
-      text: switch (values['overall']) {
-        'satisfied' => 'Synthetic checks satisfied',
-        'violated' => 'Preflight has blockers',
-        'professional_review_required' => 'Review required',
-        'unknown' => 'More information needed',
-        _ => label(values['overall']),
-      },
-      tone: values['overall'] == 'satisfied' ? teal : rust,
-    ),
-    Text('Fixture evaluation date · ${values['as_of']}'),
-    if (values['geometry']['preflight_note'] case final String note) Text(note),
-    if ((values['results'] as List).isEmpty)
-      const Text('The property falls outside the supported scenario.'),
-    for (final result in values['results'] as List)
-      ExpansionTile(
-        title: Text(result['title'] as String),
-        subtitle: Text('${label(result['status'])} · ${result['reason']}'),
-        children: [
-          Text(
-            '${result['source']['source_id']} · v${result['source']['version']} · page ${result['source']['page']} · ${result['source']['clause']}',
+  Widget report(Json values) {
+    final results = values['results'] as List;
+    return _WorkspaceSplit(
+      primary: panel('Rule results', [
+        if (results.isEmpty)
+          const Text('The property falls outside the supported scenario.'),
+        for (final result in results)
+          _DetailDisclosure(
+            storageId: 'result/${result['rule_id']}',
+            title: result['title'] as String,
+            icon: result['status'] == 'satisfied'
+                ? Icons.check_circle_outline
+                : Icons.info_outline,
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _StatusTag(
+                    label(result['status']),
+                    tone: result['status'] == 'satisfied' ? teal : rust,
+                  ),
+                  Text(result['reason'] as String),
+                ],
+              ),
+            ),
+            children: [
+              Text(
+                '${result['source']['source_id']} · v${result['source']['version']} · page ${result['source']['page']} · ${result['source']['clause']}',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Text(result['source']['excerpt'] as String),
+            ],
           ),
-          Text(result['source']['excerpt'] as String),
+      ], icon: Icons.rule_outlined),
+      aside: panel(
+        'Synthetic preflight · ${values['property']}',
+        [
+          _Notice(
+            icon: values['overall'] == 'satisfied'
+                ? Icons.check_circle_outline
+                : Icons.info_outline,
+            text: switch (values['overall']) {
+              'satisfied' => 'Synthetic checks satisfied',
+              'violated' => 'Preflight has blockers',
+              'professional_review_required' => 'Review required',
+              'unknown' => 'More information needed',
+              _ => label(values['overall']),
+            },
+            tone: values['overall'] == 'satisfied' ? teal : rust,
+          ),
+          Text('Fixture evaluation date · ${values['as_of']}'),
+          if (values['geometry']['preflight_note'] case final String note)
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(note)),
+          Wrap(
+            children: [
+              TextButton(
+                onPressed: () => go(4),
+                child: const Text('View geometry'),
+              ),
+              TextButton(
+                onPressed: () => go(5),
+                child: const Text('Review documents'),
+              ),
+            ],
+          ),
         ],
+        icon: Icons.summarize_outlined,
       ),
-    TextButton(onPressed: () => go(4), child: const Text('View geometry')),
-    TextButton(onPressed: () => go(5), child: const Text('Review documents')),
-  ]);
+    );
+  }
 
   Widget amendment(Json values) => panel('Synthetic front-setback amendment', [
     Text('Fixture effective date · ${values['effective_from']}'),
-    Text(
-      values['approval'] != null
-          ? 'Approved for synthetic execution'
-          : values['candidate'] != null
-          ? 'Awaiting demo review'
-          : 'Archived fixture available to import',
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: _StatusTag(
+        values['approval'] != null
+            ? 'Approved for synthetic execution'
+            : values['candidate'] != null
+            ? 'Awaiting demo review'
+            : 'Archived fixture available to import',
+        icon: values['approval'] != null
+            ? Icons.verified_outlined
+            : Icons.history_outlined,
+      ),
     ),
     for (final change in values['changes'] as List)
-      ListTile(
-        title: Text('${label(change['change'])} · ${change['clause']}'),
-        subtitle: Text(
-          '${change['before']?['text'] ?? 'Absent'}\n${change['after']?['text'] ?? 'Absent'}',
-        ),
+      _DetailDisclosure(
+        storageId: 'amendment/${change['clause']}',
+        title: '${label(change['change'])} · ${change['clause']}',
+        icon: Icons.difference_outlined,
+        children: [
+          _ResponsiveGrid(
+            minColumnWidth: 260,
+            children: [
+              panel('Earlier clause', [
+                Text('${change['before']?['text'] ?? 'Absent'}'),
+              ]),
+              panel('Updated clause', [
+                Text('${change['after']?['text'] ?? 'Absent'}'),
+              ]),
+            ],
+          ),
+        ],
       ),
     if (section == 9) ...[
       const Text(
@@ -1032,10 +1115,10 @@ class _WorkspaceState extends State<_Workspace> {
       if (journeyTracker.region == _Region.andhra)
         panel('Synthetic archives', [
           for (final archive in values['synthetic_archives'] as List)
-            ExpansionTile(
-              title: Text(
-                '${archive['title']} · version ${archive['version']}',
-              ),
+            _DetailDisclosure(
+              storageId: 'archive/${archive['checksum']}',
+              icon: Icons.inventory_2_outlined,
+              title: '${archive['title']} · version ${archive['version']}',
               children: [
                 SelectableText('SHA-256 · ${archive['checksum']}'),
                 for (final page in archive['pages'] as List)
@@ -1060,7 +1143,7 @@ class _WorkspaceState extends State<_Workspace> {
 
 String label(Object? value) => (value ?? '').toString().replaceAll('_', ' ');
 
-Widget panel(String title, List<Widget> children) => Card(
+Widget panel(String title, List<Widget> children, {IconData? icon}) => Card(
   margin: const EdgeInsets.only(bottom: 16),
   elevation: 0,
   color: Colors.white,
@@ -1074,15 +1157,26 @@ Widget panel(String title, List<Widget> children) => Card(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: ink,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-          ),
+        Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, color: teal, size: 20),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: ink,
+                  fontSize: 19,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
+        const Divider(height: 24),
         ...children,
       ],
     ),

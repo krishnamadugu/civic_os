@@ -98,3 +98,11 @@ homepage and dashboard, connected saved properties to concierge tracking,
 and reused the listing browser in the signed-in workspace. Verified Flutter
 tests and production build and inspected Chrome at two widths. Model,
 reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex refreshed the shared workspace styles, rebuilt
+the Government process layout and grouped report and amendment details. Model,
+reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex turned the tutorial into a six-step walkthrough
+and removed the repeated sidebar branding. Model, reasoning effort, cost and
+commit unknown.

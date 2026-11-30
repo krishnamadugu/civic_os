@@ -135,3 +135,18 @@ All nine Flutter widget tests, Flutter analysis and the web build passed. The
 tests cover the homepage upload entry, the saved property's captain and
 document screens, and listing browsing without signing in again. The updated
 homepage was visually checked at 1440 and 390 CSS pixels in Chrome.
+
+## Workspace visual refresh
+
+All nine Flutter widget tests, analysis and the web build passed. The stage
+test verifies that marking a stage complete updates the count and moves
+the next-step summary forward. All 19 workspace destinations were exercised
+at 1600, 820 and 360 logical pixels. The signed-in Government process page
+was visually checked in Chrome at 1440 and 390 CSS pixels. All 32 backend
+tests passed and the benchmark matched all 256 expected evaluations.
+
+The tutorial test verifies Next step, direct step selection, the final
+dashboard action and the link to Create property. It also checks that the
+CivicOS name appears once on the dashboard. All nine Flutter tests, analysis
+and the web build passed. The tutorial was visually checked in Chrome at
+1440 and 390 CSS pixels.

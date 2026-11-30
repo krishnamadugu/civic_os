@@ -238,6 +238,16 @@ void main() {
     expect(find.text('Kakinada regulations and services'), findsOneWidget);
     expect(find.text('Active CivicOS rules'), findsNothing);
     await openWorkspacePage(tester, 'Government process');
+    expect(find.text('0 of 9 stages resolved'), findsOneWidget);
+    expect(find.text('Land visit'), findsOneWidget);
+    await tap(find.text('1. Land visit'));
+    await tap(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Stage progress'),
+    );
+    await tap(find.text('Complete').last);
+    expect(find.text('1 of 9 stages resolved'), findsOneWidget);
+    expect(find.text('Sale deed and title checks'), findsOneWidget);
+    await tap(find.text('1. Land visit'));
     await tap(find.text('2. Sale deed and title checks'));
     await tap(find.text('Request help obtaining it').first);
     expect(
@@ -351,6 +361,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await openDemoWorkspace(tester, DemoApi());
     await tester.pumpAndSettle();
+    expect(find.text('CivicOS'), findsOneWidget);
     final dashboard = find.widgetWithText(Card, 'Saved properties');
     final openWidth = tester.getSize(dashboard).width;
     await tester.tap(find.byTooltip('Close navigation'));
@@ -363,7 +374,7 @@ void main() {
     for (final (tab, heading) in [
       ('Current rules', 'Active CivicOS rules'),
       ('Government process', 'Plan your property journey'),
-      ('CivicOS tutorial', '1. Create the demo property'),
+      ('CivicOS tutorial', 'Step 1 of 6'),
     ]) {
       final tile = find.widgetWithText(ListTile, tab);
       await tester.ensureVisible(tile);
@@ -371,6 +382,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(heading), findsOneWidget);
     }
+    await tester.tap(find.text('Next step'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 6'), findsOneWidget);
+    expect(find.text('Open Digital twin'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, 'Explore a rule change'));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 6 of 6'), findsOneWidget);
+    expect(find.text('Back to dashboard'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, 'Create the demo property'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Open Create property'));
     await tester.pumpAndSettle();
     expect(find.text('Fill the 120 sq yd example'), findsOneWidget);
