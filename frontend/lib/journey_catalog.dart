@@ -109,12 +109,14 @@ const _rera = 'https://rera.ap.gov.in/';
 enum _Journey {
   build('Buy land / self-construction'),
   flat('Buy a flat'),
-  house('Buy a completed house');
+  house('Buy a completed house'),
+  owned('Paperwork for an existing property');
 
   const _Journey(this.title);
   final String title;
 
   List<_Stage> get stages => switch (this) {
+    owned => [_ownedRecords, _municipalWork, _plan, _occupancy],
     build => [
       _landVisit,
       _title,
@@ -155,6 +157,17 @@ class _Stage {
   final List<String> documents;
   final (String, String)? portal;
 }
+
+const _ownedRecords = _Stage(
+  'owned-records',
+  'Gather existing property records',
+  'Identify the paperwork or approval you need. Compare the records for the property and ask the captain to help identify missing documents.',
+  [
+    'Existing deed or ownership record',
+    'Property tax or VLT record',
+    'Existing plan or approval where applicable',
+  ],
+);
 
 const _landVisit = _Stage(
   'land-visit',

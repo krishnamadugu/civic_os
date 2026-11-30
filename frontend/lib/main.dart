@@ -50,6 +50,7 @@ const governmentProcess = 14;
 const tutorial = 15;
 const concierge = 16;
 const partners = 17;
+const browseProperties = 18;
 
 const destinations = <(String, IconData)>[
   ('Dashboard', Icons.space_dashboard_outlined),
@@ -70,6 +71,7 @@ const destinations = <(String, IconData)>[
   ('CivicOS tutorial', Icons.school_outlined),
   ('Property Concierge', Icons.support_agent_outlined),
   ('Property partners', Icons.badge_outlined),
+  ('Browse properties', Icons.travel_explore_outlined),
 ];
 
 class CivicOS extends StatelessWidget {
@@ -118,11 +120,13 @@ class _Workspace extends StatefulWidget {
     required this.registry,
     required this.onSignOut,
     this.listing,
+    this.addOwnedProperty = false,
   });
   final CivicApi api;
   final _ProviderRegistry registry;
   final VoidCallback onSignOut;
   final _SampleListing? listing;
+  final bool addOwnedProperty;
 
   @override
   State<_Workspace> createState() => _WorkspaceState();
@@ -134,6 +138,7 @@ class _WorkspaceState extends State<_Workspace> {
   String? error;
   bool busy = false;
   bool sidebarOpen = true;
+  bool addingOwned = false;
   List<dynamic> properties = [];
   late Future<dynamic> content;
   final journeyTracker = _JourneyTracker();
@@ -183,16 +188,36 @@ class _WorkspaceState extends State<_Workspace> {
   @override
   void initState() {
     super.initState();
-    if (widget.listing case final listing?) {
+    if (widget.addOwnedProperty) {
+      addingOwned = true;
+      section = 2;
+    } else if (widget.listing case final listing?) {
       section = governmentProcess;
-      journeyTracker.update({
-        'state': listing.region.name,
-        listing.region == _Region.andhra ? 'district' : 'tg-district':
-            listing.district,
-        'journey': listing.journey.name,
-      });
+      selectListing(listing);
     }
     content = load();
+  }
+
+  void selectListing(_SampleListing listing) {
+    journeyTracker.update({
+      'state': listing.region.name,
+      listing.region == _Region.andhra ? 'district' : 'tg-district':
+          listing.district,
+      'journey': listing.journey.name,
+    });
+  }
+
+  void addOwnedProperty() {
+    addingOwned = true;
+    go(2);
+  }
+
+  void openOwnedProperty(String id) {
+    journeyTracker.update({
+      'journey': _Journey.owned.name,
+      'owned-property': id,
+    });
+    go(concierge);
   }
 
   Future<dynamic> load() async {
@@ -201,10 +226,9 @@ class _WorkspaceState extends State<_Workspace> {
       return journeyTracker.isGuntur ? api.call('rules') : null;
     }
     if ((destination == 11 && journeyTracker.region == _Region.telangana) ||
-        destination == governmentProcess ||
         destination == tutorial ||
-        destination == concierge ||
-        destination == partners) {
+        destination == partners ||
+        destination == browseProperties) {
       return null;
     }
     final selected = propertyId;
@@ -226,6 +250,7 @@ class _WorkspaceState extends State<_Workspace> {
   void go(int index) {
     setState(() {
       section = index;
+      if (index != 2) addingOwned = false;
       if (index >= 3 &&
           index <= 8 &&
           propertyId == null &&
@@ -281,7 +306,13 @@ class _WorkspaceState extends State<_Workspace> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
               children: [
-                for (final (index, destination) in destinations.indexed) ...[
+                for (final index in [
+                  0,
+                  1,
+                  2,
+                  browseProperties,
+                  for (var index = 3; index < browseProperties; index++) index,
+                ]) ...[
                   if (index == 0 ||
                       index == 3 ||
                       index == 9 ||
@@ -322,8 +353,8 @@ class _WorkspaceState extends State<_Workspace> {
                     textColor: Colors.white,
                     iconColor: const Color(0xffc6ddd2),
                     selectedColor: Colors.white,
-                    leading: Icon(destination.$2, size: 19),
-                    title: Text(destination.$1),
+                    leading: Icon(destinations[index].$2, size: 19),
+                    title: Text(destinations[index].$1),
                     onTap: busy
                         ? null
                         : () {
@@ -499,6 +530,14 @@ class _WorkspaceState extends State<_Workspace> {
   );
 
   Widget screen(dynamic data) {
+    if (section == browseProperties) {
+      return _ListingBrowser(
+        onSelect: (listing) {
+          selectListing(listing);
+          go(governmentProcess);
+        },
+      );
+    }
     if (section == partners) {
       return _PartnerDirectory(
         registry: widget.registry,
@@ -518,9 +557,18 @@ class _WorkspaceState extends State<_Workspace> {
           journeyTracker.region,
           journeyTracker.district,
           journeyTracker.journey,
+          journeyTracker.ownedProperty,
         )),
         tracker: journeyTracker,
         registry: widget.registry,
+        ownedProperties: {
+          for (final item in properties)
+            item['id'] as String: item['profile']['name'] as String,
+        },
+        addOwnedProperty: addOwnedProperty,
+        openOwnedDocuments: (id) => openProperty(id, 5),
+        selectOwnedProperty: (id) =>
+            setState(() => journeyTracker.update({'owned-property': id})),
         openDirectory: () => go(partners),
         selectJourney: (journey) =>
             setState(() => journeyTracker.update({'journey': journey.name})),
@@ -536,6 +584,7 @@ class _WorkspaceState extends State<_Workspace> {
         properties: properties,
         go: go,
         openProperty: openProperty,
+        addOwnedProperty: addOwnedProperty,
       );
     }
     if (section == 1) {
@@ -548,16 +597,33 @@ class _WorkspaceState extends State<_Workspace> {
             leading: const Icon(Icons.domain),
             title: Text(item['profile']['name'] as String),
             subtitle: Text(label(item['profile']['jurisdiction'])),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: IconButton(
+              tooltip: 'Track paperwork',
+              icon: const Icon(Icons.support_agent_outlined),
+              onPressed: () => openOwnedProperty(item['id'] as String),
+            ),
             onTap: () => openProperty(item['id'] as String, 3),
           ),
         TextButton(
-          onPressed: () => go(2),
-          child: const Text('Create property'),
+          onPressed: addOwnedProperty,
+          child: const Text('Add an existing property'),
         ),
       ]);
     }
-    if (section == 2) return propertyForm();
+    if (section == 2) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (addingOwned)
+            const _Notice(
+              icon: Icons.upload_file_outlined,
+              text:
+                  'Add an existing property using fictional text records or manual details, then choose a captain and track its paperwork.',
+            ),
+          propertyForm(),
+        ],
+      );
+    }
     if (section >= 3 && section <= 8 && propertyId == null) {
       return panel(
         properties.isEmpty ? 'Create your first property' : 'Choose a property',
@@ -589,6 +655,11 @@ class _WorkspaceState extends State<_Workspace> {
               runSpacing: 8,
               children: [
                 FilledButton.icon(
+                  onPressed: () => openOwnedProperty(propertyId!),
+                  icon: const Icon(Icons.support_agent_outlined),
+                  label: const Text('Track paperwork with a captain'),
+                ),
+                OutlinedButton.icon(
                   onPressed: () => go(8),
                   icon: const Icon(Icons.summarize_outlined),
                   label: const Text('Open preflight'),
@@ -652,7 +723,11 @@ class _WorkspaceState extends State<_Workspace> {
               as Json;
       if (mounted) {
         propertyId = item['id'] as String;
-        go(3);
+        if (addingOwned) {
+          openOwnedProperty(propertyId!);
+        } else {
+          go(3);
+        }
       }
     }),
   );
@@ -700,6 +775,10 @@ class _WorkspaceState extends State<_Workspace> {
   Widget documentScreen(Json values) => panel('Synthetic property records', [
     const Text(
       'Upload UTF-8 text with one field per line, such as plot_area: 120 yd2 or survey_number: DEMO-12.',
+    ),
+    TextButton(
+      onPressed: busy ? null : () => openOwnedProperty(propertyId!),
+      child: const Text('Track paperwork with a captain'),
     ),
     TextButton.icon(
       icon: const Icon(Icons.upload_file),
@@ -1477,6 +1556,7 @@ class _PropertyFormState extends State<PropertyForm> {
                   onChanged: (value) => setState(() => irregular = value!),
                 ),
                 ExpansionTile(
+                  key: const PageStorageKey('property-approval-history'),
                   initiallyExpanded: prior || pending,
                   tilePadding: EdgeInsets.zero,
                   title: const Text('Approval history'),
@@ -1499,6 +1579,7 @@ class _PropertyFormState extends State<PropertyForm> {
               if (widget.existing == null)
                 panel('Measurements and proposal', [
                   ExpansionTile(
+                    key: const PageStorageKey('property-measurements'),
                     maintainState: true,
                     tilePadding: EdgeInsets.zero,
                     title: const Text('Review or add measurements'),

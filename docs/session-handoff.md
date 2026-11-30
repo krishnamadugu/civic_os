@@ -12,7 +12,10 @@ competitor findings are documented under `docs` and `regulatory-data`.
 Git contains local implementation history.
 Read the [verification record](../evidence/verification.md) for the tested paths.
 
-The entry page includes fictional listings and a demo sign-in. Use the test
+The entry page prioritizes paperwork for a property the user already owns.
+Saving through this entry opens a property-specific concierge checklist.
+The public and signed-in listing browsers share the same fictional inventory.
+Use the test
 credentials in the form and code `00000`. The local provider review desk
 simulates checks and makes approved captains and specialists selectable in
 Property Concierge. Sign-in gates the browser workspace and the loopback API

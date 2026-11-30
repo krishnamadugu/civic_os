@@ -69,8 +69,9 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
   final registry = _ProviderRegistry();
   bool signedIn = false;
   _SampleListing? listing;
+  bool addOwnedProperty = false;
 
-  Future<void> signIn([_SampleListing? selected]) async {
+  Future<void> signIn({_SampleListing? selected, bool owned = false}) async {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (_) => const _DemoSignIn(),
@@ -78,6 +79,7 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
     if (mounted && accepted == true) {
       setState(() {
         listing = selected;
+        addOwnedProperty = owned;
         signedIn = true;
       });
     }
@@ -89,9 +91,11 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
           api: widget.api,
           registry: registry,
           listing: listing,
+          addOwnedProperty: addOwnedProperty,
           onSignOut: () => setState(() {
             signedIn = false;
             listing = null;
+            addOwnedProperty = false;
           }),
         )
       : _MarketplaceHome(registry: registry, signIn: signIn);
@@ -100,7 +104,7 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
 class _MarketplaceHome extends StatefulWidget {
   const _MarketplaceHome({required this.registry, required this.signIn});
   final _ProviderRegistry registry;
-  final Future<void> Function([_SampleListing?]) signIn;
+  final Future<void> Function({_SampleListing? selected, bool owned}) signIn;
 
   @override
   State<_MarketplaceHome> createState() => _MarketplaceHomeState();
@@ -108,7 +112,6 @@ class _MarketplaceHome extends StatefulWidget {
 
 class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final listings = GlobalKey();
-  _Journey? filter;
 
   void browse() {
     final context = listings.currentContext;
@@ -133,45 +136,6 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         ),
       );
     }
-  }
-
-  Future<void> showListing(_SampleListing listing) async {
-    final start = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(listing.title),
-        content: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _MarketplacePhoto(listing.photo, height: 200),
-              const SizedBox(height: 12),
-              Text(listing.location),
-              Text(listing.details),
-              Text('${listing.price} · example asking price'),
-              const SizedBox(height: 12),
-              const Text(
-                'Fictional listing. Open the matching checklist to explore documents, approvals and concierge support.',
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sign in to plan this property'),
-          ),
-        ],
-      ),
-    );
-    if (mounted && start == true) await widget.signIn(listing);
   }
 
   @override
@@ -216,9 +180,9 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                 minColumnWidth: 260,
                 children: [
                   _homeService(
-                    Icons.search_outlined,
-                    'Find a property',
-                    'Explore sample listings and start a checklist for land, a flat or a completed home.',
+                    Icons.upload_file_outlined,
+                    'Upload your property records',
+                    'Start with a property you already own. Use fictional text records or enter the details manually in this demo.',
                   ),
                   _homeService(
                     Icons.support_agent_outlined,
@@ -227,8 +191,8 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                   ),
                   _homeService(
                     Icons.fact_check_outlined,
-                    'Plan records and approvals',
-                    'Follow state and district guidance, keep a document checklist and browse demo professionals.',
+                    'Track paperwork and approvals',
+                    'See the document checklist, approval steps and captain updates in one place.',
                   ),
                 ],
               ),
@@ -242,36 +206,9 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                   color: ink,
                 ),
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Fictional listings and prices for the local demonstration.',
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                children: [
-                  for (final (title, journey) in const [
-                    ('All properties', null),
-                    ('Land', _Journey.build),
-                    ('Flats', _Journey.flat),
-                    ('Houses', _Journey.house),
-                  ])
-                    ChoiceChip(
-                      label: Text(title),
-                      selected: filter == journey,
-                      onSelected: (_) => setState(() => filter = journey),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _ResponsiveGrid(
-                minColumnWidth: 275,
-                children: [
-                  for (final listing in _sampleListings)
-                    if (filter == null || filter == listing.journey)
-                      _listingCard(listing),
-                ],
+              _ListingBrowser(
+                signInRequired: true,
+                onSelect: (listing) => widget.signIn(selected: listing),
               ),
               const SizedBox(height: 24),
               panel('Work with CivicOS', [
@@ -304,7 +241,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Explore property. Get help with the paperwork.',
+              'Get help with the paperwork for a property you own.',
               style: TextStyle(
                 fontSize: wide ? 43 : 34,
                 height: 1.06,
@@ -314,7 +251,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Browse sample plots, flats and homes. Choose a property captain, plan the next steps and follow your documents from pickup to return.',
+              'Add your existing property and upload its records. Choose a CivicOS Captain to coordinate the approval process and track each step from document pickup to return.',
               style: TextStyle(
                 fontSize: 16,
                 height: 1.45,
@@ -331,13 +268,13 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                     backgroundColor: const Color(0xffd9efbe),
                     foregroundColor: ink,
                   ),
-                  onPressed: browse,
-                  child: const Text('Browse demo listings'),
+                  onPressed: () => widget.signIn(owned: true),
+                  child: const Text('Add an existing property'),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  onPressed: () => widget.signIn(),
-                  child: const Text('Open your workspace'),
+                  onPressed: browse,
+                  child: const Text('Browse demo listings'),
                 ),
               ],
             ),
@@ -370,6 +307,99 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         const SizedBox(height: 10),
         Text(details, style: const TextStyle(height: 1.45, color: muted)),
       ]);
+}
+
+class _ListingBrowser extends StatefulWidget {
+  const _ListingBrowser({required this.onSelect, this.signInRequired = false});
+
+  final ValueChanged<_SampleListing> onSelect;
+  final bool signInRequired;
+
+  @override
+  State<_ListingBrowser> createState() => _ListingBrowserState();
+}
+
+class _ListingBrowserState extends State<_ListingBrowser> {
+  _Journey? filter;
+
+  Future<void> showListing(_SampleListing listing) async {
+    final start = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(listing.title),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _MarketplacePhoto(listing.photo, height: 200),
+              const SizedBox(height: 12),
+              Text(listing.location),
+              Text(listing.details),
+              Text('${listing.price} · example asking price'),
+              const SizedBox(height: 12),
+              const Text(
+                'Fictional listing. Open the matching checklist to explore documents, approvals and concierge support.',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              widget.signInRequired
+                  ? 'Sign in to plan this property'
+                  : 'Plan this property',
+            ),
+          ),
+        ],
+      ),
+    );
+    if (mounted && start == true) widget.onSelect(listing);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 4),
+      const Text('Fictional listings and prices for the local demonstration.'),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final (title, journey) in const [
+            ('All properties', null),
+            ('Land', _Journey.build),
+            ('Flats', _Journey.flat),
+            ('Houses', _Journey.house),
+          ])
+            ChoiceChip(
+              label: Text(title),
+              selected: filter == journey,
+              onSelected: (_) => setState(() => filter = journey),
+            ),
+        ],
+      ),
+      const SizedBox(height: 14),
+      _ResponsiveGrid(
+        minColumnWidth: 275,
+        children: [
+          for (final listing in _sampleListings)
+            if (filter == null || filter == listing.journey)
+              _listingCard(listing),
+        ],
+      ),
+    ],
+  );
 
   Widget _listingCard(_SampleListing listing) => Card(
     color: Colors.white,

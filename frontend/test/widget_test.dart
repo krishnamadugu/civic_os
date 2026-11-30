@@ -355,7 +355,7 @@ void main() {
     final openWidth = tester.getSize(dashboard).width;
     await tester.tap(find.byTooltip('Close navigation'));
     await tester.pumpAndSettle();
-    expect(find.text('My properties'), findsNothing);
+    expect(find.widgetWithText(ListTile, 'My properties'), findsNothing);
     expect(tester.getSize(dashboard).width, greaterThan(1500));
     expect(tester.getSize(dashboard).width, greaterThan(openWidth + 200));
     await tester.tap(find.byTooltip('Open navigation'));
@@ -394,8 +394,7 @@ void main() {
     final api = DemoApi();
     await openDemoWorkspace(tester, api);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create a property'));
-    await tester.pumpAndSettle();
+    await openWorkspacePage(tester, 'Create property');
     await tester.tap(find.text('Fill the 120 sq yd example'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Save property'));
@@ -428,7 +427,7 @@ void main() {
     expect(find.text('Example plot'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('reviews document suggestions before saving confirmed fields', (
+  testWidgets('starts owned-property paperwork with a document upload', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 900);
@@ -436,10 +435,13 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final api = DemoApi();
-    await openDemoWorkspace(tester, api);
+    final previous = readJourneyState();
+    addTearDown(() => writeJourneyState(previous ?? '{}'));
+    await tester.pumpWidget(CivicOS(api: api));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Create a property'));
+    await tester.tap(find.text('Add an existing property'));
     await tester.pumpAndSettle();
+    await finishDemoSignIn(tester);
     expect(find.text('Upload documents'), findsOneWidget);
     await tester.tap(find.text('Try a sample document'));
     await tester.pumpAndSettle();
@@ -462,5 +464,33 @@ void main() {
         'provenance': 'user_confirmed',
       },
     });
+    expect(find.text('Paperwork for an existing property'), findsOneWidget);
+    expect(find.text('Document plot'), findsOneWidget);
+    expect(find.text('Choose a captain'), findsOneWidget);
+    await tester.tap(find.text('Manage property documents'));
+    await tester.pumpAndSettle();
+    expect(find.text('Upload synthetic text'), findsOneWidget);
+    await tester.tap(find.text('Track paperwork with a captain'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a captain'), findsOneWidget);
+  });
+
+  testWidgets('signed-in users can browse and plan sample properties', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final previous = readJourneyState();
+    addTearDown(() => writeJourneyState(previous ?? '{}'));
+    await openDemoWorkspace(tester, DemoApi());
+    await openWorkspacePage(tester, 'Browse properties');
+    await tester.tap(find.text('View Garden Lane Plot'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plan this property'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. Land visit'), findsOneWidget);
+    expect(find.text('Sign in to CivicOS'), findsNothing);
   });
 }

@@ -139,16 +139,22 @@ class _Dashboard extends StatelessWidget {
     required this.properties,
     required this.go,
     required this.openProperty,
+    required this.addOwnedProperty,
   });
   final List<dynamic> properties;
   final ValueChanged<int> go;
   final void Function(String, int) openProperty;
+  final VoidCallback addOwnedProperty;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _DashboardHero(onCreate: () => go(2), onBrowse: () => go(1)),
+      _DashboardHero(
+        onCreate: addOwnedProperty,
+        onMyProperties: () => go(1),
+        onBrowse: () => go(browseProperties),
+      ),
       const SizedBox(height: 25),
       const Text(
         'Workspace tools',
@@ -186,7 +192,7 @@ class _Dashboard extends StatelessWidget {
             ),
             (
               'Property Concierge',
-              'Try a home pickup request and follow its progress.',
+              'Choose a captain and follow paperwork from pickup to return.',
               Icons.support_agent_outlined,
               concierge,
             ),
@@ -216,7 +222,7 @@ class _Dashboard extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(
-              'Start with the 120 sq yd example in the property form.',
+              'Upload fictional records or enter details for a property you already own.',
             ),
           ),
         for (final item in properties.take(3))
@@ -246,9 +252,14 @@ class _Dashboard extends StatelessWidget {
 }
 
 class _DashboardHero extends StatelessWidget {
-  const _DashboardHero({required this.onCreate, required this.onBrowse});
+  const _DashboardHero({
+    required this.onCreate,
+    required this.onMyProperties,
+    required this.onBrowse,
+  });
   final VoidCallback onCreate;
   final VoidCallback onBrowse;
+  final VoidCallback onMyProperties;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -267,7 +278,7 @@ class _DashboardHero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Review before you build.',
+                'Get your property paperwork moving.',
                 style: TextStyle(
                   fontSize: wide ? 48 : 36,
                   fontWeight: FontWeight.w800,
@@ -278,7 +289,7 @@ class _DashboardHero extends StatelessWidget {
               ),
               const SizedBox(height: 15),
               const Text(
-                'Check a proposed layout, compare property records, and see how a rule change affects your project.',
+                'Upload records for a property you already own, choose a captain and track document pickup, approval steps and return.',
                 style: TextStyle(fontSize: 16, color: muted, height: 1.48),
               ),
               const SizedBox(height: 20),
@@ -289,30 +300,22 @@ class _DashboardHero extends StatelessWidget {
                 children: [
                   FilledButton(
                     onPressed: onCreate,
-                    child: const Text('Create a property'),
+                    child: const Text('Add an existing property'),
+                  ),
+                  TextButton(
+                    onPressed: onMyProperties,
+                    child: const Text('My properties'),
                   ),
                   TextButton(
                     onPressed: onBrowse,
-                    child: const Text('Open properties'),
+                    child: const Text('Browse sample properties'),
                   ),
                 ],
               ),
             ],
           ),
         );
-        final diagram = Semantics(
-          image: true,
-          label:
-              'Illustrative site plan showing an envelope within the plot boundary',
-          child: SizedBox(
-            width: double.infinity,
-            height: wide ? 258 : 186,
-            child: const ColoredBox(
-              color: Color(0xff163a3b),
-              child: CustomPaint(painter: _BlueprintPainter()),
-            ),
-          ),
-        );
+        const diagram = _PaperworkSteps();
         return wide
             ? IntrinsicHeight(
                 child: Row(
@@ -332,83 +335,48 @@ class _DashboardHero extends StatelessWidget {
   );
 }
 
-class _BlueprintPainter extends CustomPainter {
-  const _BlueprintPainter();
+class _PaperworkSteps extends StatelessWidget {
+  const _PaperworkSteps();
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = const Color(0xff255051);
-    for (var x = 0.0; x < size.width; x += 18) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (var y = 0.0; y < size.height; y += 18) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-
-    final scale = math.min(size.width / 310, size.height / 240);
-    canvas.translate(
-      (size.width - 310 * scale) / 2,
-      (size.height - 240 * scale) / 2,
-    );
-    canvas.scale(scale);
-
-    const site = Rect.fromLTWH(64, 43, 182, 150);
-    const envelope = Rect.fromLTWH(86, 79, 138, 94);
-    final boundary = Paint()
-      ..color = const Color(0xffa6d9ca)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final setback = Paint()
-      ..color = const Color(0xff66c5a7)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    canvas.drawRect(site, Paint()..color = const Color(0xff1f4948));
-    canvas.drawRect(site, boundary);
-    canvas.drawRect(envelope, Paint()..color = const Color(0xff37695e));
-    canvas.drawRect(envelope, setback);
-    canvas.drawLine(const Offset(155, 79), const Offset(155, 104), setback);
-    canvas.drawLine(const Offset(155, 145), const Offset(155, 173), setback);
-    canvas.drawLine(const Offset(86, 125), const Offset(103, 125), setback);
-    canvas.drawLine(const Offset(207, 125), const Offset(224, 125), setback);
-
-    canvas.drawLine(const Offset(64, 33), const Offset(246, 33), boundary);
-    canvas.drawLine(const Offset(64, 28), const Offset(64, 38), boundary);
-    canvas.drawLine(const Offset(246, 28), const Offset(246, 38), boundary);
-    canvas.drawLine(const Offset(255, 43), const Offset(255, 193), boundary);
-    canvas.drawLine(const Offset(250, 43), const Offset(260, 43), boundary);
-    canvas.drawLine(const Offset(250, 193), const Offset(260, 193), boundary);
-
-    void caption(
-      String text,
-      Offset center, {
-      double fontSize = 10,
-      double tracking = 1.2,
-    }) {
-      final label = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: TextStyle(
-            color: const Color(0xffdaeee6),
-            fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-            letterSpacing: tracking,
-            fontFamily: "Roboto",
+  Widget build(BuildContext context) => Container(
+    color: ink,
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (icon, title) in const [
+          (Icons.upload_file_outlined, 'Add property records'),
+          (Icons.support_agent_outlined, 'Choose a captain'),
+          (Icons.assignment_outlined, 'Track paperwork and approvals'),
+        ])
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              children: [
+                _IconTile(
+                  icon,
+                  foreground: const Color(0xffd9efbe),
+                  background: const Color(0xff31534e),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      label.paint(canvas, center - Offset(label.width / 2, label.height / 2));
-      label.dispose();
-    }
-
-    caption('PLOT BOUNDARY', const Offset(155, 20));
-    caption('BUILDABLE', const Offset(155, 117), fontSize: 11);
-    caption('ENVELOPE', const Offset(155, 135), fontSize: 11);
-    caption('ILLUSTRATIVE SITE PLAN', const Offset(155, 214), fontSize: 9);
-  }
-
-  @override
-  bool shouldRepaint(_BlueprintPainter oldDelegate) => false;
+      ],
+    ),
+  );
 }
 
 class _ToolCard extends StatelessWidget {

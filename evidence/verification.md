@@ -128,3 +128,10 @@ analysis and the production web build passed. The homepage was served on
 loopback, with all three JPEG assets available, and visually checked in Chrome
 at 1440 and 390 CSS pixels. All 32 backend tests, Ruff, mypy and all 256
 synthetic benchmark evaluations also passed.
+
+## Owned-property paperwork entry
+
+All nine Flutter widget tests, Flutter analysis and the web build passed. The
+tests cover the homepage upload entry, the saved property's captain and
+document screens, and listing browsing without signing in again. The updated
+homepage was visually checked at 1440 and 390 CSS pixels in Chrome.

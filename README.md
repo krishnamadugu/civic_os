@@ -32,10 +32,18 @@ created in `backend` by default. Docker Compose is also configured for loopback.
 
 ## Browse listings and sign in
 
-The public homepage shows fictional plots, flats, homes and example asking
-prices. Choose **Sign in**, use `demo@civicos.test` and `CivicOS-demo-2026`,
+The public homepage starts with **Add an existing property**. Sign in and
+upload fictional records or enter details, then choose a captain and track
+paperwork for that saved property. Sample plots, flats, houses and asking
+prices remain available on the homepage and under **Browse properties**
+after sign-in. Choose **Sign in**, use `demo@civicos.test` and `CivicOS-demo-2026`,
 then enter `00000`. The sign-in form can fill the test credentials. Signing
 in from a listing opens its matching property journey.
+
+For an already saved property, use **My properties** and choose its
+**Track paperwork** action. **Manage property documents** opens that
+property’s document screen. The initial upload previews and extracts fields,
+and the document screen can attach synthetic text records to the property.
 
 Choose **Become a partner** to apply as a fictional captain, property
 intermediary, engineer, bank representative or loan facilitator. Review the

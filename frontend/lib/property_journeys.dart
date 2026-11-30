@@ -28,9 +28,15 @@ class _JourneyTracker {
 
   String get districtName => region.districts[district]!;
   bool get isGuntur => region == _Region.andhra && district == 'guntur';
-  String get _journeyKey => region == _Region.andhra
-      ? '$district/${journey.name}'
-      : '${region.name}/$district/${journey.name}';
+  String? get ownedProperty => values['owned-property'];
+
+  String get _journeyKey {
+    final regionPrefix = region == _Region.andhra ? '' : '${region.name}/';
+    final propertySuffix = journey == _Journey.owned
+        ? '/${ownedProperty ?? ""}'
+        : '';
+    return '$regionPrefix$district/${journey.name}$propertySuffix';
+  }
 
   _Journey get journey => _Journey.values.firstWhere(
     (item) => item.name == values['journey'],
@@ -94,6 +100,10 @@ class _PropertyJourneyPage extends StatelessWidget {
     super.key,
     required this.tracker,
     required this.registry,
+    required this.ownedProperties,
+    required this.addOwnedProperty,
+    required this.openOwnedDocuments,
+    required this.selectOwnedProperty,
     required this.openDirectory,
     required this.change,
     required this.selectJourney,
@@ -103,6 +113,10 @@ class _PropertyJourneyPage extends StatelessWidget {
 
   final _JourneyTracker tracker;
   final _ProviderRegistry registry;
+  final Map<String, String> ownedProperties;
+  final VoidCallback addOwnedProperty;
+  final ValueChanged<String> openOwnedDocuments;
+  final ValueChanged<String> selectOwnedProperty;
   final VoidCallback openDirectory;
   final void Function(Map<String, String>) change;
   final ValueChanged<_Journey> selectJourney;
@@ -114,6 +128,11 @@ class _PropertyJourneyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final owned = tracker.journey == _Journey.owned;
+    final selected = ownedProperties.containsKey(tracker.ownedProperty)
+        ? tracker.ownedProperty
+        : null;
+    final canTrack = !owned || selected != null;
     final resolved = stages.where((stage) {
       final status = tracker.get(stage.id);
       return status == 'complete' || status == 'skip';
@@ -136,6 +155,33 @@ class _PropertyJourneyPage extends StatelessWidget {
             ],
             onChanged: (journey) => selectJourney(journey!),
           ),
+          if (owned) ...[
+            const SizedBox(height: 12),
+            if (ownedProperties.isNotEmpty)
+              DropdownButtonFormField<String>(
+                initialValue: selected,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Saved property'),
+                items: [
+                  for (final entry in ownedProperties.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+                ],
+                onChanged: (id) => selectOwnedProperty(id!),
+              ),
+            if (!canTrack)
+              TextButton(
+                onPressed: addOwnedProperty,
+                child: const Text('Add an existing property'),
+              ),
+            if (selected != null)
+              TextButton(
+                onPressed: () => openOwnedDocuments(selected),
+                child: const Text('Manage property documents'),
+              ),
+          ],
           const SizedBox(height: 12),
           Text(
             concierge
@@ -155,30 +201,31 @@ class _PropertyJourneyPage extends StatelessWidget {
                   'Browser storage is unavailable. Progress is saved for this session.',
             ),
         ]),
-        if (concierge) _booking(context),
-        panel('Journey progress', [
-          Text('$resolved of ${stages.length} stages resolved'),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(
-            value: resolved / stages.length,
-            semanticsLabel: 'Journey progress',
-          ),
-          const SizedBox(height: 8),
-          _guideLink(
-            '$district district portal',
-            tracker.region.districtPortal(tracker.district),
-          ),
-          if (tracker.isGuntur)
-            _guideLink(
-              'Guntur municipal services',
-              'https://guntur.cdma.ap.gov.in/services',
+        if (canTrack && concierge) _booking(context),
+        if (canTrack)
+          panel('Journey progress', [
+            Text('$resolved of ${stages.length} stages resolved'),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: resolved / stages.length,
+              semanticsLabel: 'Journey progress',
             ),
-          if (tracker.region == _Region.telangana &&
-              tracker.district == 'hyderabad')
-            _guideLink('GHMC services', 'https://www.ghmc.gov.in/'),
-          if (!concierge)
-            for (final (index, stage) in stages.indexed) _stage(index, stage),
-        ]),
+            const SizedBox(height: 8),
+            _guideLink(
+              '$district district portal',
+              tracker.region.districtPortal(tracker.district),
+            ),
+            if (tracker.isGuntur)
+              _guideLink(
+                'Guntur municipal services',
+                'https://guntur.cdma.ap.gov.in/services',
+              ),
+            if (tracker.region == _Region.telangana &&
+                tracker.district == 'hyderabad')
+              _guideLink('GHMC services', 'https://www.ghmc.gov.in/'),
+            if (!concierge)
+              for (final (index, stage) in stages.indexed) _stage(index, stage),
+          ]),
       ],
     );
   }
