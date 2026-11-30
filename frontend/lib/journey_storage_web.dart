@@ -10,17 +10,17 @@ extension type _Storage(JSObject _) implements JSObject {
 
 const _key = 'civicos.property-journeys.v1';
 
-String? readJourneyState() {
+String? readJourneyState({String key = _key}) {
   try {
-    return _storage.getItem(_key.toJS)?.toDart;
+    return _storage.getItem(key.toJS)?.toDart;
   } catch (_) {
     return null;
   }
 }
 
-bool writeJourneyState(String value) {
+bool writeJourneyState(String value, {String key = _key}) {
   try {
-    _storage.setItem(_key.toJS, value.toJS);
+    _storage.setItem(key.toJS, value.toJS);
     return true;
   } catch (_) {
     return false;

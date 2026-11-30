@@ -17,3 +17,7 @@
   packages are pending.
 - The local service is a single synthetic workspace. Public hosting, real data
   processing, and independently verified legal benchmarks remain gated.
+- The homepage, listings, fixed-code sign-in, provider approval and
+  concierge booking are demonstrations. Browser sign-in gates the UI.
+  The loopback API has no user authentication or separate accounts. Provider
+  applications stay in browser storage and receive no live verification.

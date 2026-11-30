@@ -12,6 +12,12 @@ competitor findings are documented under `docs` and `regulatory-data`.
 Git contains local implementation history.
 Read the [verification record](../evidence/verification.md) for the tested paths.
 
+The entry page includes fictional listings and a demo sign-in. Use the test
+credentials in the form and code `00000`. The local provider review desk
+simulates checks and makes approved captains and specialists selectable in
+Property Concierge. Sign-in gates the browser workspace and the loopback API
+continues to serve a single synthetic workspace.
+
 Resume with `make setup`, `make web`, then `make serve`. Run `make test`
 and `make benchmark`. Follow the [demonstration](../README.md) with the
 120-square-yard profile and both fictional documents. The default database is
@@ -36,11 +42,13 @@ All workspace pages fill the available width. Closing desktop navigation
 expands the current page and retains unsaved form input. Card and measurement
 layouts reflow according to the space available inside the page.
 
+The app bar keeps the state and district selectors visible on every screen.
+Andhra Pradesh and Telangana have separate official sources and checklists.
 Government process, Current rules, Source explorer and Property Concierge
-share an Andhra Pradesh district selector. Government process tracks land
+use that selection. Government process tracks land
 purchase and self-construction, flat purchase and completed-house purchase.
 Stage and document statuses, preferred pickup date and simulated service
-milestones live in browser storage by district and journey. District sources
+milestones live in browser storage by state, district and journey. District sources
 are research entry points. The Guntur fixture remains the only rule execution
 scope, and concierge operations and payments are simulated.
 

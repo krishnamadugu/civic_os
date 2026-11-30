@@ -1,15 +1,16 @@
 part of 'main.dart';
 
 class _CurrentRules extends StatelessWidget {
-  const _CurrentRules(this.data, this.district);
+  const _CurrentRules(this.data, this.region, this.district);
   final Json data;
+  final _Region region;
   final String district;
 
   @override
   Widget build(BuildContext context) => _ResponsiveGrid(
     minColumnWidth: 430,
     children: [
-      if (district == 'guntur')
+      if (region == _Region.andhra && district == 'guntur')
         panel('Active CivicOS rules', [
           Text(
             'Fictional thresholds used by the Guntur demonstration on '
@@ -34,26 +35,27 @@ class _CurrentRules extends StatelessWidget {
               ],
             ),
         ]),
-      _DistrictSources(district),
+      _DistrictSources(region, district),
     ],
   );
 }
 
 class _DistrictSources extends StatelessWidget {
-  const _DistrictSources(this.district);
+  const _DistrictSources(this.region, this.district);
+  final _Region region;
   final String district;
 
   @override
   Widget build(BuildContext context) {
-    final name = _districts[district]!;
+    final name = region.districts[district]!;
     return panel('$name regulations and services', [
       Text(
-        'District research for $name. CivicOS has no verified parcel-specific '
+        'District research for $name, ${region.title}. CivicOS has no verified parcel-specific '
         'rule package for this district. Use the district portal to identify '
         'the responsible office, then confirm applicable rules and amendments.',
       ),
-      _guideLink('$name district portal', _districtPortal(district)),
-      if (district == 'guntur') ...[
+      _guideLink('$name district portal', region.districtPortal(district)),
+      if (region == _Region.andhra && district == 'guntur') ...[
         _guideLink(
           'Guntur municipal services',
           'https://guntur.cdma.ap.gov.in/services',
@@ -67,11 +69,29 @@ class _DistrictSources extends StatelessWidget {
           'https://crda.ap.gov.in/APCRDAV2/Views/DynamicHorizantalGovTab.aspx',
         ),
       ],
-      _guideLink('Andhra Pradesh Gazette', 'https://apegazette.cgg.gov.in/'),
-      _guideLink('AP Registration and Stamps', _registration),
-      _guideLink('CDMA municipal and VLT services', _municipal),
-      _guideLink('APDPMS building permissions', _permits),
-      _guideLink('Andhra Pradesh RERA', _rera),
+      if (region == _Region.andhra) ...[
+        _guideLink('Andhra Pradesh Gazette', 'https://apegazette.cgg.gov.in/'),
+        _guideLink('AP Registration and Stamps', _registration),
+        _guideLink('CDMA municipal and VLT services', _municipal),
+        _guideLink('APDPMS building permissions', _permits),
+        _guideLink('Andhra Pradesh RERA', _rera),
+      ] else ...[
+        _guideLink('Telangana eGazette', 'https://tggazette.cgg.gov.in/'),
+        _guideLink(
+          'Telangana Government Orders',
+          'https://goir.telangana.gov.in/',
+        ),
+        for (final (title, url) in [
+          _tgRegistration,
+          _tgLand,
+          _tgMunicipal,
+          _tgPermit,
+          _tgRera,
+        ])
+          _guideLink(title, url),
+        if (district == 'hyderabad')
+          _guideLink('GHMC services', 'https://www.ghmc.gov.in/'),
+      ],
       _guideLink(
         'PMAY-U 2.0 guidelines',
         'https://pmay-urban.gov.in/guideline',

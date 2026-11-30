@@ -190,6 +190,12 @@ class _Dashboard extends StatelessWidget {
               Icons.support_agent_outlined,
               concierge,
             ),
+            (
+              'Property partners',
+              'Browse demo captains and specialists or review applications.',
+              Icons.badge_outlined,
+              partners,
+            ),
           ])
             _ToolCard(
               title: title,

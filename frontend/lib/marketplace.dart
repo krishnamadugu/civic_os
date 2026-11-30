@@ -1,0 +1,544 @@
+part of 'main.dart';
+
+const _demoEmail = 'demo@civicos.test';
+const _demoPassword = 'CivicOS-demo-2026';
+const _demoOtp = '00000';
+const _heroPhoto = 'assets/properties/courtyard-home.jpg';
+
+class _SampleListing {
+  const _SampleListing(
+    this.title,
+    this.region,
+    this.district,
+    this.journey,
+    this.details,
+    this.price,
+    this.photo,
+  );
+
+  final String title;
+  final _Region region;
+  final String district;
+  final _Journey journey;
+  final String details;
+  final String price;
+  final String photo;
+
+  String get location => '${region.districts[district]}, ${region.title}';
+}
+
+const _sampleListings = [
+  _SampleListing(
+    'Garden Lane Plot',
+    _Region.andhra,
+    'guntur',
+    _Journey.build,
+    '120 sq yd residential plot',
+    '₹24 lakh',
+    'assets/properties/garden-plot.jpg',
+  ),
+  _SampleListing(
+    'Deccan Terrace Flat',
+    _Region.telangana,
+    'hyderabad',
+    _Journey.flat,
+    '2 bedrooms · 1,180 sq ft',
+    '₹68 lakh',
+    'assets/properties/deccan-flat.jpg',
+  ),
+  _SampleListing(
+    'Courtyard House',
+    _Region.andhra,
+    'guntur',
+    _Journey.house,
+    '3 bedrooms · 1,750 sq ft',
+    '₹92 lakh',
+    _heroPhoto,
+  ),
+];
+
+class _MarketplaceShell extends StatefulWidget {
+  const _MarketplaceShell({required this.api});
+  final CivicApi api;
+
+  @override
+  State<_MarketplaceShell> createState() => _MarketplaceShellState();
+}
+
+class _MarketplaceShellState extends State<_MarketplaceShell> {
+  final registry = _ProviderRegistry();
+  bool signedIn = false;
+  _SampleListing? listing;
+
+  Future<void> signIn([_SampleListing? selected]) async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DemoSignIn(),
+    );
+    if (mounted && accepted == true) {
+      setState(() {
+        listing = selected;
+        signedIn = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => signedIn
+      ? _Workspace(
+          api: widget.api,
+          registry: registry,
+          listing: listing,
+          onSignOut: () => setState(() {
+            signedIn = false;
+            listing = null;
+          }),
+        )
+      : _MarketplaceHome(registry: registry, signIn: signIn);
+}
+
+class _MarketplaceHome extends StatefulWidget {
+  const _MarketplaceHome({required this.registry, required this.signIn});
+  final _ProviderRegistry registry;
+  final Future<void> Function([_SampleListing?]) signIn;
+
+  @override
+  State<_MarketplaceHome> createState() => _MarketplaceHomeState();
+}
+
+class _MarketplaceHomeState extends State<_MarketplaceHome> {
+  final listings = GlobalKey();
+  _Journey? filter;
+
+  void browse() {
+    final context = listings.currentContext;
+    if (context != null) {
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 350),
+      );
+    }
+  }
+
+  Future<void> apply() async {
+    final saved = await _applyAsPartner(context, widget.registry);
+    if (mounted && saved == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.registry.savedLocally
+                ? 'Demo application saved and awaiting review.'
+                : 'Demo application is awaiting review for this session.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> showListing(_SampleListing listing) async {
+    final start = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(listing.title),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _MarketplacePhoto(listing.photo, height: 200),
+              const SizedBox(height: 12),
+              Text(listing.location),
+              Text(listing.details),
+              Text('${listing.price} · example asking price'),
+              const SizedBox(height: 12),
+              const Text(
+                'Fictional listing. Open the matching checklist to explore documents, approvals and concierge support.',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign in to plan this property'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && start == true) await widget.signIn(listing);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xfff8f6f0),
+    appBar: AppBar(
+      backgroundColor: const Color(0xfff8f6f0),
+      titleSpacing: 16,
+      title: const Text(
+        'CivicOS',
+        style: TextStyle(fontWeight: FontWeight.w900, color: ink),
+      ),
+      actions: [
+        if (MediaQuery.sizeOf(context).width < 480)
+          IconButton(
+            tooltip: 'Become a partner',
+            onPressed: apply,
+            icon: const Icon(Icons.badge_outlined),
+          )
+        else
+          TextButton(onPressed: apply, child: const Text('Become a partner')),
+        Padding(
+          padding: const EdgeInsets.only(right: 12, left: 4),
+          child: FilledButton(
+            onPressed: () => widget.signIn(),
+            child: const Text('Sign in'),
+          ),
+        ),
+      ],
+    ),
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1300),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _hero(),
+              const SizedBox(height: 28),
+              _ResponsiveGrid(
+                minColumnWidth: 260,
+                children: [
+                  _homeService(
+                    Icons.search_outlined,
+                    'Find a property',
+                    'Explore sample listings and start a checklist for land, a flat or a completed home.',
+                  ),
+                  _homeService(
+                    Icons.support_agent_outlined,
+                    'Choose a property captain',
+                    'Compare demo captains, choose a pickup window and track the work through document return.',
+                  ),
+                  _homeService(
+                    Icons.fact_check_outlined,
+                    'Plan records and approvals',
+                    'Follow state and district guidance, keep a document checklist and browse demo professionals.',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Sample properties',
+                key: listings,
+                style: const TextStyle(
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                  color: ink,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Fictional listings and prices for the local demonstration.',
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final (title, journey) in const [
+                    ('All properties', null),
+                    ('Land', _Journey.build),
+                    ('Flats', _Journey.flat),
+                    ('Houses', _Journey.house),
+                  ])
+                    ChoiceChip(
+                      label: Text(title),
+                      selected: filter == journey,
+                      onSelected: (_) => setState(() => filter = journey),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _ResponsiveGrid(
+                minColumnWidth: 275,
+                children: [
+                  for (final listing in _sampleListings)
+                    if (filter == null || filter == listing.journey)
+                      _listingCard(listing),
+                ],
+              ),
+              const SizedBox(height: 24),
+              panel('Work with CivicOS', [
+                const Text(
+                  'Captains, property intermediaries, engineers, bank representatives and loan facilitators can try the provider application and review flow.',
+                ),
+                TextButton(
+                  onPressed: apply,
+                  child: const Text('Apply as a partner'),
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _hero() => LayoutBuilder(
+    builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 830;
+      final copy = Container(
+        padding: const EdgeInsets.all(26),
+        decoration: BoxDecoration(
+          color: ink,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Explore property. Get help with the paperwork.',
+              style: TextStyle(
+                fontSize: wide ? 43 : 34,
+                height: 1.06,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Browse sample plots, flats and homes. Choose a property captain, plan the next steps and follow your documents from pickup to return.',
+              style: TextStyle(
+                fontSize: 16,
+                height: 1.45,
+                color: Color(0xffd6e7de),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xffd9efbe),
+                    foregroundColor: ink,
+                  ),
+                  onPressed: browse,
+                  child: const Text('Browse demo listings'),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white),
+                  onPressed: () => widget.signIn(),
+                  child: const Text('Open your workspace'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+      final photo = _MarketplacePhoto(_heroPhoto, height: wide ? 350 : 230);
+      if (wide) {
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: copy),
+              const SizedBox(width: 16),
+              Expanded(child: photo),
+            ],
+          ),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [copy, const SizedBox(height: 16), photo],
+      );
+    },
+  );
+
+  Widget _homeService(IconData icon, String title, String details) =>
+      panel(title, [
+        _IconTile(icon),
+        const SizedBox(height: 10),
+        Text(details, style: const TextStyle(height: 1.45, color: muted)),
+      ]);
+
+  Widget _listingCard(_SampleListing listing) => Card(
+    color: Colors.white,
+    margin: EdgeInsets.zero,
+    clipBehavior: Clip.antiAlias,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: const BorderSide(color: line),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _MarketplacePhoto(listing.photo, height: 170, radius: 0),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                listing.title,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(listing.location),
+              Text(listing.details),
+              const SizedBox(height: 8),
+              Text(
+                listing.price,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: teal,
+                ),
+              ),
+              TextButton(
+                onPressed: () => showListing(listing),
+                child: Text('View ${listing.title}'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _MarketplacePhoto extends StatelessWidget {
+  const _MarketplacePhoto(this.path, {required this.height, this.radius = 20});
+  final String path;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: Image.asset(
+      path,
+      height: height,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+    ),
+  );
+}
+
+class _DemoSignIn extends StatefulWidget {
+  const _DemoSignIn();
+
+  @override
+  State<_DemoSignIn> createState() => _DemoSignInState();
+}
+
+class _DemoSignInState extends State<_DemoSignIn> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final otp = TextEditingController();
+  bool verify = false;
+  String? error;
+
+  void submit() {
+    if (verify) {
+      if (otp.text.trim() == _demoOtp) {
+        Navigator.pop(context, true);
+      } else {
+        setState(() => error = 'Enter the five-digit demo code.');
+      }
+    } else if (email.text.trim().toLowerCase() == _demoEmail &&
+        password.text == _demoPassword) {
+      password.clear();
+      setState(() {
+        verify = true;
+        error = null;
+      });
+    } else {
+      setState(() => error = 'Use the test email and password shown below.');
+    }
+  }
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    otp.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(verify ? 'Verify demo sign-in' : 'Sign in to CivicOS'),
+    content: SizedBox(
+      width: 400,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (verify) ...[
+            const Text('Use demo code 00000. No message is sent.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: otp,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              maxLength: 5,
+              onSubmitted: (_) => submit(),
+              decoration: const InputDecoration(labelText: 'One-time code'),
+            ),
+          ] else ...[
+            const Text('Use this local test account.'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Demo email'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: password,
+              obscureText: true,
+              onSubmitted: (_) => submit(),
+              decoration: const InputDecoration(labelText: 'Demo password'),
+            ),
+            const SizedBox(height: 8),
+            const Text('$_demoEmail\n$_demoPassword'),
+            TextButton(
+              onPressed: () {
+                email.text = _demoEmail;
+                password.text = _demoPassword;
+              },
+              child: const Text('Use test credentials'),
+            ),
+          ],
+          if (error != null) Text(error!, style: const TextStyle(color: rust)),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: submit,
+        child: Text(
+          verify ? 'Verify and continue' : 'Continue to verification',
+        ),
+      ),
+    ],
+  );
+}

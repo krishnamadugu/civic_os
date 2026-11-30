@@ -15,6 +15,19 @@ does not establish the competent authority or the rules for a parcel.
 [CDMA online services](https://cdma.ap.gov.in/services/online-services/) ·
 [APDPMS 2.0](https://portal.apdpms.ap.gov.in/)
 
+## Telangana guidance
+
+The Telangana state portal lists 33 district portals. The journey references
+Bhu Bharati for applicable land records, BuildNow for building and layout
+guidance, and the state directory for registration and municipal entry points.
+The checklist keeps the parcel's applicable authority and application category
+open for confirmation.
+
+[Telangana district directory](https://www.telangana.gov.in/about/districts/) ·
+[State web directory](https://www.telangana.gov.in/state-web-directory/) ·
+[Bhu Bharati](https://bhubharati.telangana.gov.in/homePage?lang=en) ·
+[BuildNow checklist](https://buildnow.telangana.gov.in/checklist/)
+
 ## Guntur sources
 
 Initial research on 29 November 2026 identified Guntur Municipal Corporation as

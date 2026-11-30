@@ -10,6 +10,8 @@ import 'journey_storage.dart'
     if (dart.library.js_interop) 'journey_storage_web.dart';
 
 part 'journey_catalog.dart';
+part 'marketplace.dart';
+part 'property_partners.dart';
 part 'property_journeys.dart';
 part 'workspace_design.dart';
 part 'workspace_guides.dart';
@@ -47,6 +49,7 @@ const currentRules = 13;
 const governmentProcess = 14;
 const tutorial = 15;
 const concierge = 16;
+const partners = 17;
 
 const destinations = <(String, IconData)>[
   ('Dashboard', Icons.space_dashboard_outlined),
@@ -66,6 +69,7 @@ const destinations = <(String, IconData)>[
   ('Government process', Icons.account_balance_outlined),
   ('CivicOS tutorial', Icons.school_outlined),
   ('Property Concierge', Icons.support_agent_outlined),
+  ('Property partners', Icons.badge_outlined),
 ];
 
 class CivicOS extends StatelessWidget {
@@ -74,7 +78,7 @@ class CivicOS extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'CivicOS Property Preflight Engine',
+    title: 'CivicOS Property & Concierge',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: teal, surface: Colors.white),
@@ -104,19 +108,27 @@ class CivicOS extends StatelessWidget {
         fillColor: const Color(0xfff8faf9),
       ),
     ),
-    home: Workspace(api: api ?? CivicApi()),
+    home: _MarketplaceShell(api: api ?? CivicApi()),
   );
 }
 
-class Workspace extends StatefulWidget {
-  const Workspace({super.key, required this.api});
+class _Workspace extends StatefulWidget {
+  const _Workspace({
+    required this.api,
+    required this.registry,
+    required this.onSignOut,
+    this.listing,
+  });
   final CivicApi api;
+  final _ProviderRegistry registry;
+  final VoidCallback onSignOut;
+  final _SampleListing? listing;
 
   @override
-  State<Workspace> createState() => _WorkspaceState();
+  State<_Workspace> createState() => _WorkspaceState();
 }
 
-class _WorkspaceState extends State<Workspace> {
+class _WorkspaceState extends State<_Workspace> {
   int section = 0;
   String? propertyId;
   String? error;
@@ -127,27 +139,43 @@ class _WorkspaceState extends State<Workspace> {
   final journeyTracker = _JourneyTracker();
 
   bool get districtPage =>
+      section == 0 ||
       section == 11 ||
       section == currentRules ||
       section == governmentProcess ||
       section == concierge;
 
-  Widget districtPicker() => DropdownButtonFormField<String>(
-    key: ValueKey(journeyTracker.district),
-    initialValue: journeyTracker.district,
-    isExpanded: true,
-    decoration: const InputDecoration(labelText: 'Andhra Pradesh district'),
-    items: [
-      for (final district in _districts.entries)
-        DropdownMenuItem(
-          value: district.key,
-          child: Text(district.value, overflow: TextOverflow.ellipsis),
-        ),
-    ],
-    onChanged: (district) => setState(() {
-      journeyTracker.update({'district': district!});
-      if (section == currentRules) content = load();
-    }),
+  Widget locationPicker(
+    String label,
+    String selection,
+    Map<String, String> options,
+    String storageKey,
+  ) => InputDecorator(
+    decoration: InputDecoration(
+      labelText: label,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        value: selection,
+        isDense: true,
+        isExpanded: true,
+        menuWidth: 250,
+        items: [
+          for (final option in options.entries)
+            DropdownMenuItem(
+              value: option.key,
+              child: Text(option.value, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (value) => setState(() {
+          journeyTracker.update({storageKey: value!});
+          if (section == currentRules || section == 11) content = load();
+        }),
+      ),
+    ),
   );
 
   CivicApi get api => widget.api;
@@ -155,17 +183,28 @@ class _WorkspaceState extends State<Workspace> {
   @override
   void initState() {
     super.initState();
+    if (widget.listing case final listing?) {
+      section = governmentProcess;
+      journeyTracker.update({
+        'state': listing.region.name,
+        listing.region == _Region.andhra ? 'district' : 'tg-district':
+            listing.district,
+        'journey': listing.journey.name,
+      });
+    }
     content = load();
   }
 
   Future<dynamic> load() async {
     final destination = section;
     if (destination == currentRules) {
-      return journeyTracker.district == 'guntur' ? api.call('rules') : null;
+      return journeyTracker.isGuntur ? api.call('rules') : null;
     }
-    if (destination == governmentProcess ||
+    if ((destination == 11 && journeyTracker.region == _Region.telangana) ||
+        destination == governmentProcess ||
         destination == tutorial ||
-        destination == concierge) {
+        destination == concierge ||
+        destination == partners) {
       return null;
     }
     final selected = propertyId;
@@ -293,6 +332,19 @@ class _WorkspaceState extends State<Workspace> {
                           },
                   ),
                 ],
+                ListTile(
+                  leading: const Icon(Icons.logout, color: Colors.white),
+                  title: const Text(
+                    'Sign out',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  onTap: busy
+                      ? null
+                      : () {
+                          if (drawer) Navigator.pop(context);
+                          widget.onSignOut();
+                        },
+                ),
               ],
             ),
           ),
@@ -309,24 +361,47 @@ class _WorkspaceState extends State<Workspace> {
       final pageWidth = constraints.maxWidth - (showSidebar ? 235 : 0);
       final gutter = (pageWidth * 0.025).clamp(12.0, 32.0);
       return Scaffold(
-        appBar: desktop
-            ? (sidebarOpen
-                  ? null
-                  : AppBar(
-                      leading: IconButton(
-                        tooltip: 'Open navigation',
-                        icon: const Icon(Icons.menu),
-                        onPressed: () => setState(() => sidebarOpen = true),
-                      ),
-                      title: const Text('CivicOS'),
-                    ))
-            : AppBar(
-                title: const Text(
-                  'CivicOS',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+        appBar: AppBar(
+          leading: desktop && !showSidebar
+              ? IconButton(
+                  tooltip: 'Open navigation',
+                  icon: const Icon(Icons.menu),
+                  onPressed: () => setState(() => sidebarOpen = true),
+                )
+              : null,
+          title: const Text(
+            'CivicOS',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          backgroundColor: paper,
+          actions: [
+            SizedBox(
+              width: (constraints.maxWidth * 0.25).clamp(76.0, 174.0),
+              child: locationPicker('State', journeyTracker.region.name, {
+                for (final region in _Region.values) region.name: region.title,
+              }, 'state'),
+            ),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: SizedBox(
+                width: (constraints.maxWidth * 0.29).clamp(80.0, 210.0),
+                child: locationPicker(
+                  'District',
+                  journeyTracker.district,
+                  journeyTracker.region.districts,
+                  journeyTracker.districtKey,
                 ),
-                backgroundColor: paper,
               ),
+            ),
+            if (desktop)
+              IconButton(
+                tooltip: 'Sign out',
+                onPressed: busy ? null : widget.onSignOut,
+                icon: const Icon(Icons.logout),
+              ),
+          ],
+        ),
         drawer: desktop ? null : Drawer(child: navigation(true)),
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -349,21 +424,10 @@ class _WorkspaceState extends State<Workspace> {
                       title: destinations[section].$1,
                       icon: destinations[section].$2,
                       scope: districtPage
-                          ? '${_districts[journeyTracker.district]} · District guidance'
+                          ? '${journeyTracker.districtName} · District guidance'
                           : 'Guntur · Synthetic demonstration',
                     ),
                     const SizedBox(height: 22),
-                    if (districtPage)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 420),
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: districtPicker(),
-                          ),
-                        ),
-                      ),
                     if (section >= 3 && section <= 8 && properties.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 18),
@@ -435,13 +499,29 @@ class _WorkspaceState extends State<Workspace> {
   );
 
   Widget screen(dynamic data) {
+    if (section == partners) {
+      return _PartnerDirectory(
+        registry: widget.registry,
+        region: journeyTracker.region,
+      );
+    }
     if (section == currentRules) {
-      return _CurrentRules(data as Json? ?? {}, journeyTracker.district);
+      return _CurrentRules(
+        data as Json? ?? {},
+        journeyTracker.region,
+        journeyTracker.district,
+      );
     }
     if (section == governmentProcess || section == concierge) {
       return _PropertyJourneyPage(
-        key: ValueKey((journeyTracker.district, journeyTracker.journey)),
+        key: ValueKey((
+          journeyTracker.region,
+          journeyTracker.district,
+          journeyTracker.journey,
+        )),
         tracker: journeyTracker,
+        registry: widget.registry,
+        openDirectory: () => go(partners),
         selectJourney: (journey) =>
             setState(() => journeyTracker.update({'journey': journey.name})),
         change: (changes) => setState(() => journeyTracker.record(changes)),
@@ -870,26 +950,31 @@ class _WorkspaceState extends State<Workspace> {
   Widget sources(Json values) => _ResponsiveGrid(
     minColumnWidth: 400,
     children: [
-      panel('Synthetic archives', [
-        for (final archive in values['synthetic_archives'] as List)
-          ExpansionTile(
-            title: Text('${archive['title']} · version ${archive['version']}'),
-            children: [
-              SelectableText('SHA-256 · ${archive['checksum']}'),
-              for (final page in archive['pages'] as List) Text(page as String),
-            ],
-          ),
-      ]),
-      _DistrictSources(journeyTracker.district),
-      panel('Official research sources', [
-        for (final source in values['official_research'] as List)
-          if (journeyTracker.district == 'guntur' ||
-              !(source['title'] as String).startsWith('Guntur'))
-            TextButton(
-              onPressed: () => launchUrl(Uri.parse(source['url'] as String)),
-              child: Text(source['title'] as String),
+      if (journeyTracker.region == _Region.andhra)
+        panel('Synthetic archives', [
+          for (final archive in values['synthetic_archives'] as List)
+            ExpansionTile(
+              title: Text(
+                '${archive['title']} · version ${archive['version']}',
+              ),
+              children: [
+                SelectableText('SHA-256 · ${archive['checksum']}'),
+                for (final page in archive['pages'] as List)
+                  Text(page as String),
+              ],
             ),
-      ]),
+        ]),
+      _DistrictSources(journeyTracker.region, journeyTracker.district),
+      if (journeyTracker.region == _Region.andhra)
+        panel('Official research sources', [
+          for (final source in values['official_research'] as List)
+            if (journeyTracker.district == 'guntur' ||
+                !(source['title'] as String).startsWith('Guntur'))
+              TextButton(
+                onPressed: () => launchUrl(Uri.parse(source['url'] as String)),
+                child: Text(source['title'] as String),
+              ),
+        ]),
     ],
   );
 }

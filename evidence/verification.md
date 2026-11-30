@@ -104,3 +104,27 @@ milestone survive recreating the app from browser storage. The viewport test
 covered all 17 destinations. All 32 backend tests, Ruff, mypy and 256 synthetic
 benchmark evaluations passed. District guidance and service tracking were
 verified as software behavior only.
+
+The dashboard selector was verified with navigation closed. The selected
+district carried through to Government process and Current rules. Flutter
+analysis, all six widget tests and the web build passed.
+
+The shared app-bar selector was verified on all 17 screens at 1600, 820 and
+360 logical pixels. All six widget tests, Flutter analysis and the web build
+passed again.
+
+The state selector test switched from Andhra Pradesh to Telangana, changed
+district, checked Telangana-specific land-record and permit stages and the
+eGazette link, then restored Andhra Pradesh concierge progress. Both selectors
+were exercised across 17 screens at three widths. All six widget tests,
+Flutter analysis and the web build passed.
+
+## Public homepage and provider intake
+
+All eight Flutter widget tests passed on the VM and in Chrome. The tests
+cover rejected demo credentials and code, listing-to-journey handoff, provider
+approval gates, captain choice on a pickup request and sign-out. Flutter
+analysis and the production web build passed. The homepage was served on
+loopback, with all three JPEG assets available, and visually checked in Chrome
+at 1440 and 390 CSS pixels. All 32 backend tests, Ruff, mypy and all 256
+synthetic benchmark evaluations also passed.

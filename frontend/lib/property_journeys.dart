@@ -15,16 +15,29 @@ class _JourneyTracker {
   final values = <String, String>{};
   bool savedLocally = true;
 
-  String get district => _districts.containsKey(values['district'])
-      ? values['district']!
-      : 'guntur';
+  _Region get region => values['state'] == _Region.telangana.name
+      ? _Region.telangana
+      : _Region.andhra;
+
+  // Keep the existing Andhra Pradesh key and journey records.
+  String get districtKey =>
+      region == _Region.andhra ? 'district' : 'tg-district';
+  String get district => region.districts.containsKey(values[districtKey])
+      ? values[districtKey]!
+      : region.defaultDistrict;
+
+  String get districtName => region.districts[district]!;
+  bool get isGuntur => region == _Region.andhra && district == 'guntur';
+  String get _journeyKey => region == _Region.andhra
+      ? '$district/${journey.name}'
+      : '${region.name}/$district/${journey.name}';
 
   _Journey get journey => _Journey.values.firstWhere(
     (item) => item.name == values['journey'],
     orElse: () => _Journey.build,
   );
 
-  String? get(String key) => values['$district/${journey.name}/$key'];
+  String? get(String key) => values['$_journeyKey/$key'];
 
   void update(Map<String, String> changes) {
     values.addAll(changes);
@@ -33,7 +46,7 @@ class _JourneyTracker {
 
   void record(Map<String, String> changes) => update({
     for (final entry in changes.entries)
-      '$district/${journey.name}/${entry.key}': entry.value,
+      '$_journeyKey/${entry.key}': entry.value,
   });
 }
 
@@ -80,6 +93,8 @@ class _PropertyJourneyPage extends StatelessWidget {
   const _PropertyJourneyPage({
     super.key,
     required this.tracker,
+    required this.registry,
+    required this.openDirectory,
     required this.change,
     required this.selectJourney,
     required this.openRelatedPage,
@@ -87,13 +102,15 @@ class _PropertyJourneyPage extends StatelessWidget {
   });
 
   final _JourneyTracker tracker;
+  final _ProviderRegistry registry;
+  final VoidCallback openDirectory;
   final void Function(Map<String, String>) change;
   final ValueChanged<_Journey> selectJourney;
   final VoidCallback openRelatedPage;
   final bool concierge;
 
-  String get district => _districts[tracker.district]!;
-  List<_Stage> get stages => tracker.journey.stages;
+  String get district => tracker.districtName;
+  List<_Stage> get stages => _stagesFor(tracker.region, tracker.journey);
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +140,7 @@ class _PropertyJourneyPage extends StatelessWidget {
           Text(
             concierge
                 ? 'Request a fictional home pickup and follow the demo through document return.'
-                : 'Use this planning checklist for $district. Confirm the authority, order and document requirements for your parcel.',
+                : 'Use this planning checklist for $district, ${tracker.region.title}. Confirm the authority, order and document requirements for your parcel.',
           ),
           TextButton(
             onPressed: openRelatedPage,
@@ -149,13 +166,16 @@ class _PropertyJourneyPage extends StatelessWidget {
           const SizedBox(height: 8),
           _guideLink(
             '$district district portal',
-            _districtPortal(tracker.district),
+            tracker.region.districtPortal(tracker.district),
           ),
-          if (tracker.district == 'guntur')
+          if (tracker.isGuntur)
             _guideLink(
               'Guntur municipal services',
               'https://guntur.cdma.ap.gov.in/services',
             ),
+          if (tracker.region == _Region.telangana &&
+              tracker.district == 'hyderabad')
+            _guideLink('GHMC services', 'https://www.ghmc.gov.in/'),
           if (!concierge)
             for (final (index, stage) in stages.indexed) _stage(index, stage),
         ]),
@@ -248,8 +268,25 @@ class _PropertyJourneyPage extends StatelessWidget {
     );
   }
 
+  Map<String, String> get _captains => {
+    for (final captain in registry.verified)
+      if (captain.region == tracker.region &&
+          captain.role == _PartnerRole.captain)
+        captain.id: captain.name,
+  };
+
   Widget _booking(BuildContext context) {
     final date = tracker.get('pickup-date');
+    final captains = _captains;
+    final captainId = tracker.get('pickup-captain');
+    final specialists = {
+      'none': 'No specialist',
+      for (final partner in registry.verified)
+        if (partner.region == tracker.region &&
+            partner.role != _PartnerRole.captain)
+          partner.id: '${partner.name} · ${partner.role.title}',
+    };
+    final specialistId = tracker.get('pickup-specialist');
     final milestone = (int.tryParse(tracker.get('pickup-status') ?? '') ?? 0)
         .clamp(0, _serviceTimeline.length - 1);
     return _ResponsiveGrid(
@@ -270,6 +307,24 @@ class _PropertyJourneyPage extends StatelessWidget {
           const SizedBox(height: 12),
           if (date == null) ...[
             _statusField(
+              'Choose a captain',
+              captains,
+              captainId,
+              (value) => change({'pickup-captain': value}),
+            ),
+            const SizedBox(height: 12),
+            _statusField(
+              'Specialist support (optional)',
+              specialists,
+              specialistId,
+              (value) => change({'pickup-specialist': value}),
+            ),
+            TextButton(
+              onPressed: openDirectory,
+              child: const Text('Browse verified demo partners'),
+            ),
+            const SizedBox(height: 12),
+            _statusField(
               'Preferred pickup window',
               _pickupWindows,
               tracker.get('pickup-window'),
@@ -284,6 +339,12 @@ class _PropertyJourneyPage extends StatelessWidget {
             Text(
               'Pickup preference · $date · ${_pickupWindows[tracker.get('pickup-window')] ?? _pickupWindows.values.first}',
             ),
+            if (captainId != null)
+              Text('Captain · ${captains[captainId] ?? 'Demo captain'}'),
+            if (specialistId != null && specialistId != 'none')
+              Text(
+                'Specialist · ${specialists[specialistId] ?? 'Demo specialist'}',
+              ),
             Text('Status · ${_serviceTimeline[milestone].$1}'),
           ],
         ]),
@@ -329,6 +390,7 @@ class _PropertyJourneyPage extends StatelessWidget {
   }
 
   Future<void> _pickDate(BuildContext context) async {
+    final region = tracker.region;
     final district = tracker.district;
     final journey = tracker.journey;
     final today = DateUtils.dateOnly(DateTime.now());
@@ -341,11 +403,17 @@ class _PropertyJourneyPage extends StatelessWidget {
     );
     if (date == null ||
         !context.mounted ||
+        tracker.region != region ||
         tracker.district != district ||
         tracker.journey != journey) {
       return;
     }
+    final captains = _captains;
+    final chosen = tracker.get('pickup-captain');
     change({
+      'pickup-captain': captains.containsKey(chosen)
+          ? chosen!
+          : captains.keys.first,
       'pickup-date': date.toIso8601String().split('T').first,
       'pickup-window':
           tracker.get('pickup-window') ?? _pickupWindows.keys.first,

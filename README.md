@@ -30,6 +30,23 @@ backend/.venv/bin/python -m uvicorn civicos.api:app --host 127.0.0.1 --no-access
 Run `make test` and `make benchmark` to reproduce checks. The SQLite file is
 created in `backend` by default. Docker Compose is also configured for loopback.
 
+## Browse listings and sign in
+
+The public homepage shows fictional plots, flats, homes and example asking
+prices. Choose **Sign in**, use `demo@civicos.test` and `CivicOS-demo-2026`,
+then enter `00000`. The sign-in form can fill the test credentials. Signing
+in from a listing opens its matching property journey.
+
+Choose **Become a partner** to apply as a fictional captain, property
+intermediary, engineer, bank representative or loan facilitator. Review the
+role-specific mock checks in **Property partners**. An approved captain
+appears in the **Property Concierge** picker for their service state, and
+approved specialists can be added to a pickup request.
+
+The fixed test code and sign-in are a browser demonstration. The loopback
+API has no account authentication. The review flow collects fictional display
+names only and performs no real identity or credential checks.
+
 ## Start a property from a document
 
 Open **Create property** and choose **Upload documents** or **Try a sample
@@ -52,9 +69,11 @@ button hides the navigation so the active page can use the full workspace
 width. The menu button reopens it. On smaller screens, navigation opens as
 a drawer and cards stack as space becomes limited.
 
-## Plan a property journey in Andhra Pradesh
+## Plan a property journey
 
-Open **Government process** to select one of 28 districts and choose land
+Use **State** and then **District** at the top right of any screen. The guide
+covers Andhra Pradesh (28 districts) and Telangana (33 districts). Open
+**Government process** to choose land
 purchase or self-construction, flat purchase, or completed-house purchase.
 Expand a stage to see what to verify, open official sources and track records
 you have or want help obtaining. **Current rules** and **Source explorer**

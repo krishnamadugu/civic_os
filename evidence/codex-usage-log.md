@@ -74,3 +74,21 @@ Date 30 November 2026. Codex checked government district and service portals,
 implemented the district selector, three journey checklists and a simulated
 concierge pickup, and rebuilt and tested the local app. Model, reasoning
 effort, cost and commit unknown.
+
+Date 30 November 2026. Codex moved district selection onto the dashboard and
+verified the shared selection with desktop navigation closed. Model, reasoning
+effort, cost and commit unknown.
+
+Date 30 November 2026. Codex moved the district selector to the shared app
+bar and exercised it across all workspace pages. Model, reasoning effort,
+cost and commit unknown.
+
+Date 30 November 2026. Codex added state and district selection, checked
+Telangana district and service sources, and tested separate guidance and
+progress across both states. Model, reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex built the public marketplace homepage, added the
+fixed-code sign-in and role-based provider review, and connected verified demo
+providers to concierge booking. Generated three fictional listing photos using
+the built-in image tool. Ran widget, Chrome, build and backend checks. Model,
+reasoning effort, cost and commit unknown.

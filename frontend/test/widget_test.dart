@@ -79,7 +79,133 @@ Future<void> openWorkspacePage(WidgetTester tester, String title) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> finishDemoSignIn(
+  WidgetTester tester, {
+  bool checkWrongCode = false,
+}) async {
+  await tester.tap(find.text('Use test credentials'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continue to verification'));
+  await tester.pumpAndSettle();
+  final code = find.widgetWithText(TextField, 'One-time code');
+  if (checkWrongCode) {
+    await tester.enterText(code, '11111');
+    await tester.tap(find.text('Verify and continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the five-digit demo code.'), findsOneWidget);
+  }
+  await tester.enterText(code, '00000');
+  await tester.tap(find.text('Verify and continue'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> openDemoWorkspace(WidgetTester tester, DemoApi api) async {
+  await tester.pumpWidget(CivicOS(api: api));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Sign in'));
+  await tester.pumpAndSettle();
+  await finishDemoSignIn(tester);
+}
+
 void main() {
+  testWidgets(
+    'public home requires credentials and code to open a listing journey',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 840);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final previous = readJourneyState();
+      addTearDown(() => writeJourneyState(previous ?? '{}'));
+      await tester.pumpWidget(CivicOS(api: DemoApi()));
+      await tester.pumpAndSettle();
+      expect(find.text('Dashboard'), findsNothing);
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue to verification'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Use the test email and password shown below.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Browse demo listings'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Flats'));
+      await tester.tap(find.text('Flats'));
+      await tester.pumpAndSettle();
+      expect(find.text('Garden Lane Plot'), findsNothing);
+      final listing = find.text('View Deccan Terrace Flat');
+      await tester.ensureVisible(listing);
+      await tester.tap(listing);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in to plan this property'));
+      await tester.pumpAndSettle();
+      await finishDemoSignIn(tester, checkWrongCode: true);
+      expect(find.text('Hyderabad district portal'), findsOneWidget);
+      expect(
+        find.text('2. Telangana RERA, promoter and approvals'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('a captain becomes bookable after the demo review checks', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final previous = readJourneyState();
+    const providerKey = 'civicos.demo-partners.v1';
+    final previousProviders = readJourneyState(key: providerKey);
+    writeJourneyState('{}');
+    writeJourneyState('[]', key: providerKey);
+    addTearDown(() {
+      writeJourneyState(previous ?? '{}');
+      writeJourneyState(previousProviders ?? '[]', key: providerKey);
+    });
+
+    Future<void> tapText(String text) async {
+      final target = find.text(text).last;
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    await tester.pumpAndSettle();
+    await tapText('Become a partner');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Fictional display name'),
+      'Demo Harbor Desk',
+    );
+    await tapText('Submit demo application');
+    await tapText('Sign in');
+    await finishDemoSignIn(tester);
+    await openWorkspacePage(tester, 'Property partners');
+    expect(find.text('Demo Harbor Desk'), findsOneWidget);
+    await tapText('Review');
+    final approve = find.widgetWithText(FilledButton, 'Approve demo provider');
+    expect(tester.widget<FilledButton>(approve).onPressed, isNull);
+    await tapText('Identity reviewed');
+    await tapText('Service references reviewed');
+    await tapText('Approve demo provider');
+    expect(find.text('Demo Harbor Desk'), findsNWidgets(2));
+    await openWorkspacePage(tester, 'Property Concierge');
+    await tapText('Asha · Riverbank Desk');
+    await tapText('Demo Harbor Desk');
+    await tapText('Choose date and save demo request');
+    await tapText('OK');
+    expect(find.text('Captain · Demo Harbor Desk'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in'), findsOneWidget);
+  });
+
   testWidgets('tracks district journeys and simulates a concierge pickup', (
     tester,
   ) async {
@@ -90,7 +216,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    await openDemoWorkspace(tester, DemoApi());
     await tester.pumpAndSettle();
 
     Future<void> tap(Finder target) async {
@@ -100,9 +226,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await openWorkspacePage(tester, 'Government process');
+    await tap(find.byTooltip('Close navigation'));
     await tap(find.text('Guntur'));
     await tap(find.text('Kakinada').last);
+    expect(find.text('Kakinada · District guidance'), findsOneWidget);
+    await tap(find.byTooltip('Open navigation'));
+    await openWorkspacePage(tester, 'Government process');
     expect(find.text('Kakinada district portal'), findsOneWidget);
     expect(find.text('Guntur municipal services'), findsNothing);
     await openWorkspacePage(tester, 'Current rules');
@@ -134,9 +263,32 @@ void main() {
     await tap(find.text('Open Government process'));
     await tap(find.text('Open Property Concierge'));
     expect(find.text('Status · Pickup recorded'), findsOneWidget);
+    await tap(find.text('Andhra Pradesh'));
+    await tap(find.text('Telangana').last);
+    await tap(find.text('Hyderabad'));
+    await tap(find.text('Jagtial').last);
+    expect(find.text('Jagtial district portal'), findsOneWidget);
+    expect(find.text('Status · Pickup recorded'), findsNothing);
+    await tap(find.text('Open Government process'));
+    expect(
+      find.text('5. Telangana land records and ownership update'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('7. Engineer drawings and BuildNow approvals'),
+      findsOneWidget,
+    );
+    await openWorkspacePage(tester, 'Current rules');
+    expect(find.text('Telangana eGazette'), findsOneWidget);
+    expect(find.text('Andhra Pradesh Gazette'), findsNothing);
+    await tap(find.text('Telangana'));
+    await tap(find.text('Andhra Pradesh').last);
+    await openWorkspacePage(tester, 'Property Concierge');
+    expect(find.text('Kakinada district portal'), findsOneWidget);
+    expect(find.text('Status · Pickup recorded'), findsOneWidget);
     if (kIsWeb) {
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(CivicOS(api: DemoApi()));
+      await openDemoWorkspace(tester, DemoApi());
       await tester.pumpAndSettle();
       await openWorkspacePage(tester, 'Property Concierge');
       expect(find.text('Kakinada district portal'), findsOneWidget);
@@ -159,7 +311,7 @@ void main() {
         'id': 'demo',
         'profile': {'name': 'Example plot', 'jurisdiction': 'guntur_demo'},
       };
-    await tester.pumpWidget(CivicOS(api: api));
+    await openDemoWorkspace(tester, api);
     await tester.pumpAndSettle();
     for (final (title, _) in destinations) {
       await openWorkspacePage(tester, title);
@@ -167,6 +319,10 @@ void main() {
         PageStorageKey(destinations.indexWhere((d) => d.$1 == title)),
       );
       final openWidth = tester.getSize(page).width;
+      final selector = find.widgetWithText(AppBar, 'District');
+      final stateSelector = find.widgetWithText(AppBar, 'State');
+      expect(selector, findsOneWidget, reason: title);
+      expect(stateSelector, findsOneWidget, reason: title);
       await tester.tap(find.byTooltip('Close navigation'));
       await tester.pumpAndSettle();
       expect(tester.getSize(page).width, wide.width, reason: title);
@@ -175,6 +331,8 @@ void main() {
         tester.view.physicalSize = Size(width, 780);
         await tester.pumpAndSettle();
         expect(tester.getSize(page).width, width, reason: title);
+        expect(selector, findsOneWidget, reason: '$title at $width px');
+        expect(stateSelector, findsOneWidget, reason: '$title at $width px');
         expect(find.text('Could not load the workspace'), findsNothing);
         expect(tester.takeException(), isNull, reason: '$title at $width px');
       }
@@ -191,7 +349,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    await openDemoWorkspace(tester, DemoApi());
     await tester.pumpAndSettle();
     final dashboard = find.widgetWithText(Card, 'Saved properties');
     final openWidth = tester.getSize(dashboard).width;
@@ -234,7 +392,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final api = DemoApi();
-    await tester.pumpWidget(CivicOS(api: api));
+    await openDemoWorkspace(tester, api);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create a property'));
     await tester.pumpAndSettle();
@@ -260,7 +418,7 @@ void main() {
         'id': 'demo',
         'profile': {'name': 'Example plot', 'jurisdiction': 'guntur_demo'},
       };
-    await tester.pumpWidget(CivicOS(api: api));
+    await openDemoWorkspace(tester, api);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Preflight report'));
     await tester.tap(find.text('Preflight report'));
@@ -278,7 +436,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final api = DemoApi();
-    await tester.pumpWidget(CivicOS(api: api));
+    await openDemoWorkspace(tester, api);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Create a property'));
     await tester.pumpAndSettle();

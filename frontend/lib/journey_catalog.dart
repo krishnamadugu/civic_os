@@ -2,7 +2,7 @@ part of 'main.dart';
 
 // District portal directory: https://andhrapradesh.s3waas.gov.in/
 // Markapuram and Polavaram use their new district portals.
-const _districts = {
+const _andhraDistricts = {
   'allurisitharamaraju': 'Alluri Sitharama Raju',
   'anakapalli': 'Anakapalli',
   'ananthapuramu': 'Ananthapuramu',
@@ -33,7 +33,74 @@ const _districts = {
   'kadapa': 'YSR Kadapa',
 };
 
-String _districtPortal(String district) => 'https://$district.ap.gov.in/';
+// https://www.telangana.gov.in/about/districts/
+const _telanganaDistricts = {
+  'adilabad': 'Adilabad',
+  'kothagudem': 'Bhadradri Kothagudem',
+  'hanumakonda': 'Hanumakonda',
+  'hyderabad': 'Hyderabad',
+  'jagtial': 'Jagtial',
+  'jangaon': 'Jangaon',
+  'bhoopalapally': 'Jayashankar Bhupalpally',
+  'gadwal': 'Jogulamba Gadwal',
+  'kamareddy': 'Kamareddy',
+  'karimnagar': 'Karimnagar',
+  'khammam': 'Khammam',
+  'asifabad': 'Kumuram Bheem',
+  'mahabubabad': 'Mahabubabad',
+  'mahabubnagar': 'Mahabubnagar',
+  'mancherial': 'Mancherial',
+  'medak': 'Medak',
+  'medchal-malkajgiri': 'Medchal-Malkajgiri',
+  'mulugu': 'Mulugu',
+  'nagarkurnool': 'Nagarkurnool',
+  'nalgonda': 'Nalgonda',
+  'narayanpet': 'Narayanpet',
+  'nirmal': 'Nirmal',
+  'nizamabad': 'Nizamabad',
+  'peddapalli': 'Peddapalli',
+  'rajannasircilla': 'Rajanna Sircilla',
+  'rangareddy': 'Rangareddy',
+  'sangareddy': 'Sangareddy',
+  'siddipet': 'Siddipet',
+  'suryapet': 'Suryapet',
+  'vikarabad': 'Vikarabad',
+  'wanaparthy': 'Wanaparthy',
+  'warangal': 'Warangal',
+  'yadadri': 'Yadadri Bhuvanagiri',
+};
+
+enum _Region {
+  andhra('Andhra Pradesh', 'guntur', 'ap.gov.in', _andhraDistricts),
+  telangana('Telangana', 'hyderabad', 'telangana.gov.in', _telanganaDistricts);
+
+  const _Region(this.title, this.defaultDistrict, this.domain, this.districts);
+  final String title;
+  final String defaultDistrict;
+  final String domain;
+  final Map<String, String> districts;
+
+  String districtPortal(String district) => 'https://$district.$domain/';
+}
+
+const _tgLand = (
+  'Bhu Bharati land records',
+  'https://bhubharati.telangana.gov.in/homePage?lang=en',
+);
+const _tgRegistration = (
+  'Telangana registration services',
+  'https://bhubharati.telangana.gov.in/information',
+);
+const _tgMunicipal = (
+  'Telangana eMunicipal',
+  'https://emunicipal.telangana.gov.in/',
+);
+const _tgPermit = (
+  'Telangana BuildNow checklist',
+  'https://buildnow.telangana.gov.in/checklist/',
+);
+const _tgRera = ('Telangana RERA', 'https://rera.telangana.gov.in/');
+
 const _municipal = 'https://cdma.ap.gov.in/services/online-services/';
 const _registration = 'https://registration.ap.gov.in/';
 const _permits = 'https://portal.apdpms.ap.gov.in/';
@@ -254,3 +321,76 @@ const _houseHandover = _Stage(
     'Warranties and service records',
   ],
 );
+
+List<_Stage> _stagesFor(_Region region, _Journey journey) {
+  if (region == _Region.andhra) return journey.stages;
+  return [
+    for (final stage in journey.stages)
+      switch (stage.id) {
+        'title' => _Stage(
+          stage.id,
+          stage.title,
+          'Check the EC, prior deeds and seller authority with a qualified reviewer. Ask which Registration and Stamps services apply and whether Bhu Bharati records are relevant to the parcel.',
+          stage.documents,
+          portal: _tgRegistration,
+        ),
+        'register' => _Stage(
+          stage.id,
+          stage.title,
+          'Confirm the Telangana registration route for the property category. Check the responsible office, appointment and how to obtain the registered deed.',
+          stage.documents,
+          portal: _tgRegistration,
+        ),
+        'vlt' => const _Stage(
+          'land-records',
+          'Telangana land records and ownership update',
+          'Ask the revenue office whether Bhu Bharati applies to the parcel and whether a mutation or record correction is needed.',
+          [
+            'Registered sale deed',
+            'Applicable revenue record',
+            'Mutation acknowledgement',
+          ],
+          portal: _tgLand,
+        ),
+        'municipal' || 'tax' => _Stage(
+          stage.id,
+          stage.title,
+          'Confirm the local body and whether an ownership, property-tax or vacant-land-tax account needs updating. In the Hyderabad area, verify whether GHMC handles the parcel.',
+          stage.documents,
+          portal: _tgMunicipal,
+        ),
+        'plan' => const _Stage(
+          'plan',
+          'Engineer drawings and BuildNow approvals',
+          'Ask the planning authority and a qualified professional which BuildNow application category and drawings apply. Check the category-specific documents before submitting.',
+          [
+            'Ownership and link documents',
+            'Site photographs',
+            'Layout or plan approvals where applicable',
+            'Drawings or undertaking where required',
+          ],
+          portal: _tgPermit,
+        ),
+        'occupancy' || 'house-approvals' => _Stage(
+          stage.id,
+          stage.title,
+          stage.detail,
+          stage.documents,
+          portal: _tgPermit,
+        ),
+        'project' => const _Stage(
+          'project',
+          'Telangana RERA, promoter and approvals',
+          'Check the project and promoter on Telangana RERA where applicable. Compare the unit with approved plans and ask for occupancy records for a finished flat.',
+          [
+            'Telangana RERA project record where applicable',
+            'Sanctioned plan',
+            'Agreement for sale',
+            'Occupancy certificate where applicable',
+          ],
+          portal: _tgRera,
+        ),
+        _ => stage,
+      },
+  ];
+}

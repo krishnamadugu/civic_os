@@ -1,3 +1,3 @@
-String? readJourneyState() => null;
+String? readJourneyState({String key = ''}) => null;
 
-bool writeJourneyState(String value) => true;
+bool writeJourneyState(String value, {String key = ''}) => true;
