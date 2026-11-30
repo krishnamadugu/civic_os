@@ -187,6 +187,11 @@ def active_package(as_of: date) -> list[Rule]:
     return base
 
 
+@app.get("/api/rules")
+def current_rules():
+    return {"as_of": DEMO_DAY, "rules": [*active_package(DEMO_DAY), benefit()]}
+
+
 @app.get("/api/properties/{id_}/report")
 def report(id_: str, as_of: date = DEMO_DAY):
     profile = Property.model_validate(require("property", id_)["profile"])

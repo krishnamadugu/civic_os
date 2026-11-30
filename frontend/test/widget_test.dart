@@ -7,6 +7,7 @@ class DemoApi extends CivicApi {
 
   @override
   Future<dynamic> call(String path, {String method = 'GET', Json? body}) async {
+    if (path == 'rules') return {'as_of': '2026-11-29', 'rules': <Json>[]};
     if (path == 'properties/document-preview') {
       return {
         'name': 'Document plot',
@@ -37,6 +38,35 @@ class DemoApi extends CivicApi {
 }
 
 void main() {
+  testWidgets('closes navigation and opens the three guide pages', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close navigation'));
+    await tester.pumpAndSettle();
+    expect(find.text('My properties'), findsNothing);
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    for (final (tab, heading) in [
+      ('Current rules', 'Active CivicOS rules'),
+      ('Government process', '1. Confirm the parcel and planning authority'),
+      ('CivicOS tutorial', '1. Create the demo property'),
+    ]) {
+      final tile = find.widgetWithText(ListTile, tab);
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.text(heading), findsOneWidget);
+    }
+    await tester.tap(find.text('Open Create property'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fill the 120 sq yd example'), findsOneWidget);
+  });
   testWidgets('creates the synthetic 120 square yard profile', (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;

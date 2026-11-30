@@ -59,3 +59,8 @@ and loopback requests. Model, reasoning effort, cost and commit unknown.
 Date 30 November 2026. Codex configured an editable backend install, anchored
 the default database path, and verified direct Uvicorn from the repository
 root. Model, reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex added collapsible navigation, a current rule
+catalog and separate Government process and CivicOS tutorial pages. Checked
+official portal entry points and ran backend and frontend verification.
+Model, reasoning effort, cost and commit unknown.

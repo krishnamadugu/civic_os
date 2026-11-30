@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 part 'workspace_design.dart';
+part 'workspace_guides.dart';
 
 void main() => runApp(const CivicOS());
 
@@ -37,6 +38,9 @@ const teal = Color(0xff155e54);
 const line = Color(0xffdce5e2);
 const muted = Color(0xff4c6462);
 const rust = Color(0xff8d422e);
+const currentRules = 13;
+const governmentProcess = 14;
+const tutorial = 15;
 
 const destinations = <(String, IconData)>[
   ('Dashboard', Icons.space_dashboard_outlined),
@@ -52,6 +56,9 @@ const destinations = <(String, IconData)>[
   ('Housing assistance', Icons.volunteer_activism_outlined),
   ('Source explorer', Icons.menu_book_outlined),
   ('Rule review', Icons.rate_review_outlined),
+  ('Current rules', Icons.gavel_outlined),
+  ('Government process', Icons.account_balance_outlined),
+  ('CivicOS tutorial', Icons.school_outlined),
 ];
 
 class CivicOS extends StatelessWidget {
@@ -107,6 +114,7 @@ class _WorkspaceState extends State<Workspace> {
   String? propertyId;
   String? error;
   bool busy = false;
+  bool sidebarOpen = true;
   List<dynamic> properties = [];
   late Future<dynamic> content;
 
@@ -120,6 +128,10 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<dynamic> load() async {
     final destination = section;
+    if (destination == currentRules) return api.call('rules');
+    if (destination == governmentProcess || destination == tutorial) {
+      return null;
+    }
     final selected = propertyId;
     final entries = await api.call('properties') as List;
     if (mounted && destination == section && selected == propertyId) {
@@ -168,53 +180,86 @@ class _WorkspaceState extends State<Workspace> {
   Widget navigation(bool drawer) => Material(
     color: ink,
     child: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      child: Column(
         children: [
-          const _Brand(),
-          const SizedBox(height: 28),
-          for (final (index, destination) in destinations.indexed) ...[
-            if (index == 0 || index == 3 || index == 9)
-              Padding(
-                padding: EdgeInsets.fromLTRB(12, index == 0 ? 0 : 20, 0, 6),
-                child: Text(
-                  switch (index) {
-                    0 => 'WORKSPACE',
-                    3 => 'PROPERTY TOOLS',
-                    _ => 'REGULATIONS',
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+            child: Row(
+              children: [
+                const Expanded(child: _Brand()),
+                IconButton(
+                  tooltip: 'Close navigation',
+                  color: Colors.white,
+                  icon: const Icon(Icons.close, size: 20),
+                  onPressed: () {
+                    if (drawer) {
+                      Navigator.pop(context);
+                    } else {
+                      setState(() => sidebarOpen = false);
+                    }
                   },
-                  style: const TextStyle(
-                    color: Color(0xffa4c4bd),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
-                  ),
                 ),
-              ),
-            ListTile(
-              dense: true,
-              minLeadingWidth: 22,
-              horizontalTitleGap: 9,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              visualDensity: const VisualDensity(vertical: -1),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-              selected: section == index,
-              selectedTileColor: const Color(0xff2c514e),
-              textColor: Colors.white,
-              iconColor: const Color(0xffc6ddd2),
-              selectedColor: Colors.white,
-              leading: Icon(destination.$2, size: 19),
-              title: Text(destination.$1),
-              onTap: busy
-                  ? null
-                  : () {
-                      if (drawer) Navigator.pop(context);
-                      go(index);
-                    },
+              ],
             ),
-          ],
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              children: [
+                for (final (index, destination) in destinations.indexed) ...[
+                  if (index == 0 ||
+                      index == 3 ||
+                      index == 9 ||
+                      index == governmentProcess)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        12,
+                        index == 0 ? 0 : 20,
+                        0,
+                        6,
+                      ),
+                      child: Text(
+                        switch (index) {
+                          0 => 'WORKSPACE',
+                          3 => 'PROPERTY TOOLS',
+                          governmentProcess => 'GUIDES',
+                          _ => 'REGULATIONS',
+                        },
+                        style: const TextStyle(
+                          color: Color(0xffa4c4bd),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ),
+                  ListTile(
+                    dense: true,
+                    minLeadingWidth: 22,
+                    horizontalTitleGap: 9,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                    visualDensity: const VisualDensity(vertical: -1),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    selected: section == index,
+                    selectedTileColor: const Color(0xff2c514e),
+                    textColor: Colors.white,
+                    iconColor: const Color(0xffc6ddd2),
+                    selectedColor: Colors.white,
+                    leading: Icon(destination.$2, size: 19),
+                    title: Text(destination.$1),
+                    onTap: busy
+                        ? null
+                        : () {
+                            if (drawer) Navigator.pop(context);
+                            go(index);
+                          },
+                  ),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     ),
@@ -226,7 +271,16 @@ class _WorkspaceState extends State<Workspace> {
       final desktop = constraints.maxWidth >= 820;
       return Scaffold(
         appBar: desktop
-            ? null
+            ? (sidebarOpen
+                  ? null
+                  : AppBar(
+                      leading: IconButton(
+                        tooltip: 'Open navigation',
+                        icon: const Icon(Icons.menu),
+                        onPressed: () => setState(() => sidebarOpen = true),
+                      ),
+                      title: const Text('CivicOS'),
+                    ))
             : AppBar(
                 title: const Text(
                   'CivicOS',
@@ -238,7 +292,8 @@ class _WorkspaceState extends State<Workspace> {
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (desktop) SizedBox(width: 235, child: navigation(false)),
+            if (desktop && sidebarOpen)
+              SizedBox(width: 235, child: navigation(false)),
             Expanded(
               child: SingleChildScrollView(
                 key: PageStorageKey(section),
@@ -336,6 +391,9 @@ class _WorkspaceState extends State<Workspace> {
   );
 
   Widget screen(dynamic data) {
+    if (section == currentRules) return _CurrentRules(data as Json);
+    if (section == governmentProcess) return const _GovernmentProcess();
+    if (section == tutorial) return _Tutorial(go);
     if (section == 0) {
       return _Dashboard(
         properties: properties,

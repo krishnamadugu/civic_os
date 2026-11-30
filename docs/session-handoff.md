@@ -6,9 +6,10 @@ progress for independent benchmarking and the competition submission. See the
 
 Implemented the FastAPI and SQLite backend, five construction thresholds, one
 housing screen, versioned synthetic archives, controlled amendment review,
-property records and geometry, UTF-8 document consistency checks and thirteen
-Flutter screens. The sources and competitor findings are documented under
-`docs` and `regulatory-data`. Git contains local implementation history.
+property records and geometry, UTF-8 document consistency checks and a Flutter
+workspace with a current rule catalog and two walkthroughs. Sources and
+competitor findings are documented under `docs` and `regulatory-data`.
+Git contains local implementation history.
 Read the [verification record](../evidence/verification.md) for the tested paths.
 
 Resume with `make setup`, `make web`, then `make serve`. Run `make test`

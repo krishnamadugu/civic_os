@@ -79,3 +79,11 @@ returned HTTP 200 on loopback, and all 32 backend tests passed.
 After installing CivicOS with `uv sync --project backend --locked --offline`,
 direct Uvicorn startup from the repository root returned HTTP 200 for
 `/api/properties`. All 32 backend tests, Ruff and mypy passed again.
+
+## Workspace guides, 30 November 2026
+
+All 32 backend tests, Ruff, mypy, Flutter analysis, four widget tests and
+the Flutter Web build passed. The amendment test verifies the rule catalog
+keeps version 1 while the amendment awaits approval and shows version 2
+after approval. The navigation test covers closing, reopening and opening
+all three guide pages. The benchmark matched all 256 expected evaluations.

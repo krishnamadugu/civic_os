@@ -45,6 +45,11 @@ screen. PDFs, scans and unlabeled prose are outside this import flow.
 
 ## Try the demonstration
 
+Use **CivicOS tutorial** for a guided walkthrough, **Government process**
+for the Guntur verification steps and official portals, and **Current rules**
+for the active fictional rule versions and government source links. The close
+button hides the navigation, and the menu button reopens it.
+
 1. Create a property and choose **Fill the 120 sq yd example**. Save the profile.
 2. Open **Construction**. The supplied setbacks give a rectangular envelope
    of 53.55 m². Open **Preflight report** to inspect the five fixture assertions.

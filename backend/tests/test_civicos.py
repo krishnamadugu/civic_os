@@ -161,6 +161,14 @@ def add_property(client, name="Demo plot", **kwargs):
 
 
 def test_amendment_end_to_end(client):
+    def listed_rules():
+        response = client.get("/api/rules")
+        response.raise_for_status()
+        return {rule["id"]: rule["version"] for rule in response.json()["rules"]}
+
+    assert listed_rules() == dict.fromkeys(
+        ("road", "height", "front", "area", "floors", "housing-demo"), 1
+    )
     id_ = add_property(client)
     add_property(client, "Prior approval", existing_approval=True)
     add_property(client, "Unconfirmed", jurisdiction="unconfirmed")
@@ -173,6 +181,7 @@ def test_amendment_end_to_end(client):
     preview = client.post("/api/amendment/import").json()
     assert preview["candidate"]["status"] == "awaiting_review"
     assert len(preview["projected_changes"]) == 2
+    assert listed_rules()["front"] == 1
     assert client.get(report).json()["overall"] == "satisfied"
     assert (
         client.post("/api/amendment/approve", json={"reviewer": "Demo"}).status_code
@@ -183,6 +192,7 @@ def test_amendment_end_to_end(client):
         == 409
     )
     revised = client.get(report).json()
+    assert listed_rules()["front"] == 2
     assert revised["overall"] == "violated"
     assert {r["rule_id"] for r in revised["results"] if r["status"] == "violated"} == {
         "front"
