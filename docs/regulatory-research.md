@@ -1,5 +1,22 @@
 # Regulatory research
 
+## Andhra Pradesh district navigation
+
+The property journey uses the NIC district portal directory and the official
+Markapuram and Polavaram sites. District selection changes the research
+entry points. The CDMA portal directs users to select the urban local body
+for municipal and vacant land tax services. APDPMS 2.0 provides the state
+building and layout permission entry point. A district selection alone
+does not establish the competent authority or the rules for a parcel.
+
+[NIC district portal directory](https://andhrapradesh.s3waas.gov.in/) ·
+[Markapuram](https://markapuram.ap.gov.in/) ·
+[Polavaram](https://polavaram.ap.gov.in/) ·
+[CDMA online services](https://cdma.ap.gov.in/services/online-services/) ·
+[APDPMS 2.0](https://portal.apdpms.ap.gov.in/)
+
+## Guntur sources
+
 Initial research on 29 November 2026 identified Guntur Municipal Corporation as
 a discovery entry point. A parcel still needs an authoritative boundary and
 land-use confirmation. Postal locality alone is insufficient.

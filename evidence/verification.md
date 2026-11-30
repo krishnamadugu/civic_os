@@ -87,3 +87,20 @@ the Flutter Web build passed. The amendment test verifies the rule catalog
 keeps version 1 while the amendment awaits approval and shows version 2
 after approval. The navigation test covers closing, reopening and opening
 all three guide pages. The benchmark matched all 256 expected evaluations.
+
+## Responsive workspace, 30 November 2026
+
+The widget suite exercised all 16 destinations at 1600, 820 and 360 logical
+pixels, checked the full-width workspace after closing navigation, and verified
+that unsaved property input survives closing navigation and resizing. All five
+widget tests, Dart formatting, Flutter analysis and the web build passed. All
+32 backend tests, Ruff, mypy and all 256 benchmark evaluations also passed.
+
+## District journeys and concierge, 30 November 2026
+
+Flutter analysis, all six widget tests and the web build passed. The Chrome
+test verified that the selected district, requested EC and concierge pickup
+milestone survive recreating the app from browser storage. The viewport test
+covered all 17 destinations. All 32 backend tests, Ruff, mypy and 256 synthetic
+benchmark evaluations passed. District guidance and service tracking were
+verified as software behavior only.

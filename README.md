@@ -48,7 +48,24 @@ screen. PDFs, scans and unlabeled prose are outside this import flow.
 Use **CivicOS tutorial** for a guided walkthrough, **Government process**
 for the Guntur verification steps and official portals, and **Current rules**
 for the active fictional rule versions and government source links. The close
-button hides the navigation, and the menu button reopens it.
+button hides the navigation so the active page can use the full workspace
+width. The menu button reopens it. On smaller screens, navigation opens as
+a drawer and cards stack as space becomes limited.
+
+## Plan a property journey in Andhra Pradesh
+
+Open **Government process** to select one of 28 districts and choose land
+purchase or self-construction, flat purchase, or completed-house purchase.
+Expand a stage to see what to verify, open official sources and track records
+you have or want help obtaining. **Current rules** and **Source explorer**
+show links for the selected district. Confirm parcel-level requirements with
+the responsible authority. Rule evaluation remains a fictional Guntur demo.
+
+Open **Property Concierge** to see requested records, choose a preferred
+pickup date and window, review the example ₹1,499 service fee and simulate
+updates through document handover. District and journey progress are stored
+in the current browser. The demo collects no address, payment or real
+documents and sends no requests to a concierge or government office.
 
 1. Create a property and choose **Fill the 120 sq yd example**. Save the profile.
 2. Open **Construction**. The supplied setbacks give a rectangular envelope

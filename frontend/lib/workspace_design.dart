@@ -52,9 +52,14 @@ class _IconTile extends StatelessWidget {
 }
 
 class _PageHeading extends StatelessWidget {
-  const _PageHeading({required this.title, required this.icon});
+  const _PageHeading({
+    required this.title,
+    required this.icon,
+    required this.scope,
+  });
   final String title;
   final IconData icon;
+  final String scope;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -86,9 +91,9 @@ class _PageHeading extends StatelessWidget {
           color: const Color(0xfff5ebdb),
           borderRadius: BorderRadius.circular(40),
         ),
-        child: const Text(
-          'Guntur · Synthetic demonstration',
-          style: TextStyle(
+        child: Text(
+          scope,
+          style: const TextStyle(
             color: Color(0xff714717),
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -150,48 +155,49 @@ class _Dashboard extends StatelessWidget {
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: ink),
       ),
       const SizedBox(height: 12),
-      LayoutBuilder(
-        builder: (context, constraints) {
-          const gap = 12.0;
-          final width = constraints.maxWidth >= 640
-              ? (constraints.maxWidth - 2 * gap) / 3
-              : constraints.maxWidth;
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final (title, detail, icon, index) in const [
-                (
-                  'Preflight report',
-                  'Check the proposal and see what needs attention.',
-                  Icons.summarize_outlined,
-                  8,
-                ),
-                (
-                  'Document review',
-                  'Compare measurements across synthetic records.',
-                  Icons.folder_open_outlined,
-                  5,
-                ),
-                (
-                  'RegulationDiff',
-                  'Preview which outcomes change under an amendment.',
-                  Icons.difference_outlined,
-                  9,
-                ),
-              ])
-                SizedBox(
-                  width: width,
-                  child: _ToolCard(
-                    title: title,
-                    detail: detail,
-                    icon: icon,
-                    onTap: () => go(index),
-                  ),
-                ),
-            ],
-          );
-        },
+      _ResponsiveGrid(
+        minColumnWidth: 210,
+        gap: 12,
+        children: [
+          for (final (title, detail, icon, index) in const [
+            (
+              'Preflight report',
+              'Check the proposal and see what needs attention.',
+              Icons.summarize_outlined,
+              8,
+            ),
+            (
+              'Document review',
+              'Compare measurements across synthetic records.',
+              Icons.folder_open_outlined,
+              5,
+            ),
+            (
+              'RegulationDiff',
+              'Preview which outcomes change under an amendment.',
+              Icons.difference_outlined,
+              9,
+            ),
+            (
+              'Government process',
+              'Choose a district and follow a property checklist.',
+              Icons.account_balance_outlined,
+              governmentProcess,
+            ),
+            (
+              'Property Concierge',
+              'Try a home pickup request and follow its progress.',
+              Icons.support_agent_outlined,
+              concierge,
+            ),
+          ])
+            _ToolCard(
+              title: title,
+              detail: detail,
+              icon: icon,
+              onTap: () => go(index),
+            ),
+        ],
       ),
       const SizedBox(height: 25),
       panel('Saved properties', [
@@ -255,7 +261,7 @@ class _DashboardHero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Review before\nyou build.',
+                'Review before you build.',
                 style: TextStyle(
                   fontSize: wide ? 48 : 36,
                   fontWeight: FontWeight.w800,
@@ -451,5 +457,34 @@ class _ToolCard extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+class _ResponsiveGrid extends StatelessWidget {
+  const _ResponsiveGrid({
+    required this.minColumnWidth,
+    required this.children,
+    this.gap = 16,
+  });
+
+  final double minColumnWidth;
+  final List<Widget> children;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = ((constraints.maxWidth + gap) / (minColumnWidth + gap))
+          .floor()
+          .clamp(1, children.length.clamp(1, 3));
+      final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
   );
 }

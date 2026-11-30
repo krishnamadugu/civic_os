@@ -6,6 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'journey_storage.dart'
+    if (dart.library.js_interop) 'journey_storage_web.dart';
+
+part 'journey_catalog.dart';
+part 'property_journeys.dart';
 part 'workspace_design.dart';
 part 'workspace_guides.dart';
 
@@ -41,6 +46,7 @@ const rust = Color(0xff8d422e);
 const currentRules = 13;
 const governmentProcess = 14;
 const tutorial = 15;
+const concierge = 16;
 
 const destinations = <(String, IconData)>[
   ('Dashboard', Icons.space_dashboard_outlined),
@@ -59,6 +65,7 @@ const destinations = <(String, IconData)>[
   ('Current rules', Icons.gavel_outlined),
   ('Government process', Icons.account_balance_outlined),
   ('CivicOS tutorial', Icons.school_outlined),
+  ('Property Concierge', Icons.support_agent_outlined),
 ];
 
 class CivicOS extends StatelessWidget {
@@ -117,6 +124,31 @@ class _WorkspaceState extends State<Workspace> {
   bool sidebarOpen = true;
   List<dynamic> properties = [];
   late Future<dynamic> content;
+  final journeyTracker = _JourneyTracker();
+
+  bool get districtPage =>
+      section == 11 ||
+      section == currentRules ||
+      section == governmentProcess ||
+      section == concierge;
+
+  Widget districtPicker() => DropdownButtonFormField<String>(
+    key: ValueKey(journeyTracker.district),
+    initialValue: journeyTracker.district,
+    isExpanded: true,
+    decoration: const InputDecoration(labelText: 'Andhra Pradesh district'),
+    items: [
+      for (final district in _districts.entries)
+        DropdownMenuItem(
+          value: district.key,
+          child: Text(district.value, overflow: TextOverflow.ellipsis),
+        ),
+    ],
+    onChanged: (district) => setState(() {
+      journeyTracker.update({'district': district!});
+      if (section == currentRules) content = load();
+    }),
+  );
 
   CivicApi get api => widget.api;
 
@@ -128,8 +160,12 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<dynamic> load() async {
     final destination = section;
-    if (destination == currentRules) return api.call('rules');
-    if (destination == governmentProcess || destination == tutorial) {
+    if (destination == currentRules) {
+      return journeyTracker.district == 'guntur' ? api.call('rules') : null;
+    }
+    if (destination == governmentProcess ||
+        destination == tutorial ||
+        destination == concierge) {
       return null;
     }
     final selected = propertyId;
@@ -269,6 +305,9 @@ class _WorkspaceState extends State<Workspace> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final desktop = constraints.maxWidth >= 820;
+      final showSidebar = desktop && sidebarOpen;
+      final pageWidth = constraints.maxWidth - (showSidebar ? 235 : 0);
+      final gutter = (pageWidth * 0.025).clamp(12.0, 32.0);
       return Scaffold(
         appBar: desktop
             ? (sidebarOpen
@@ -292,95 +331,100 @@ class _WorkspaceState extends State<Workspace> {
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (desktop && sidebarOpen)
-              SizedBox(width: 235, child: navigation(false)),
+            if (showSidebar) SizedBox(width: 235, child: navigation(false)),
             Expanded(
+              key: const ValueKey('workspace content'),
               child: SingleChildScrollView(
                 key: PageStorageKey(section),
                 padding: EdgeInsets.fromLTRB(
-                  desktop ? 32 : 16,
-                  desktop ? 28 : 12,
-                  desktop ? 32 : 16,
+                  gutter,
+                  desktop ? 24 : 12,
+                  gutter,
                   32,
                 ),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1060),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _PageHeading(
-                          title: destinations[section].$1,
-                          icon: destinations[section].$2,
-                        ),
-                        const SizedBox(height: 22),
-                        if (section >= 3 &&
-                            section <= 8 &&
-                            properties.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 18),
-                            child: DropdownButtonFormField<String>(
-                              key: ValueKey(propertyId),
-                              initialValue: propertyId,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                labelText: 'Selected property',
-                              ),
-                              items: [
-                                for (final item in properties)
-                                  DropdownMenuItem<String>(
-                                    value: item['id'] as String,
-                                    child: Text(
-                                      item['profile']['name'] as String,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                              ],
-                              onChanged: busy
-                                  ? null
-                                  : (id) {
-                                      propertyId = id;
-                                      go(section);
-                                    },
-                            ),
-                          ),
-                        if (busy) const LinearProgressIndicator(),
-                        if (error != null)
-                          _Notice(
-                            icon: Icons.error_outline,
-                            text: error!.replaceFirst('Exception: ', ''),
-                            tone: rust,
-                          ),
-                        FutureBuilder<dynamic>(
-                          future: content,
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState !=
-                                ConnectionState.done) {
-                              return const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 36),
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    semanticsLabel: 'Loading workspace',
-                                  ),
-                                ),
-                              );
-                            }
-                            if (snapshot.hasError) {
-                              return panel('Could not load the workspace', [
-                                Text(snapshot.error.toString()),
-                                TextButton(
-                                  onPressed: () => go(section),
-                                  child: const Text('Retry'),
-                                ),
-                              ]);
-                            }
-                            return screen(snapshot.data);
-                          },
-                        ),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PageHeading(
+                      title: destinations[section].$1,
+                      icon: destinations[section].$2,
+                      scope: districtPage
+                          ? '${_districts[journeyTracker.district]} · District guidance'
+                          : 'Guntur · Synthetic demonstration',
                     ),
-                  ),
+                    const SizedBox(height: 22),
+                    if (districtPage)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: districtPicker(),
+                          ),
+                        ),
+                      ),
+                    if (section >= 3 && section <= 8 && properties.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 18),
+                        child: DropdownButtonFormField<String>(
+                          key: ValueKey(propertyId),
+                          initialValue: propertyId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Selected property',
+                          ),
+                          items: [
+                            for (final item in properties)
+                              DropdownMenuItem<String>(
+                                value: item['id'] as String,
+                                child: Text(
+                                  item['profile']['name'] as String,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: busy
+                              ? null
+                              : (id) {
+                                  propertyId = id;
+                                  go(section);
+                                },
+                        ),
+                      ),
+                    if (busy) const LinearProgressIndicator(),
+                    if (error != null)
+                      _Notice(
+                        icon: Icons.error_outline,
+                        text: error!.replaceFirst('Exception: ', ''),
+                        tone: rust,
+                      ),
+                    FutureBuilder<dynamic>(
+                      future: content,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 36),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                semanticsLabel: 'Loading workspace',
+                              ),
+                            ),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return panel('Could not load the workspace', [
+                            Text(snapshot.error.toString()),
+                            TextButton(
+                              onPressed: () => go(section),
+                              child: const Text('Retry'),
+                            ),
+                          ]);
+                        }
+                        return screen(snapshot.data);
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -391,8 +435,21 @@ class _WorkspaceState extends State<Workspace> {
   );
 
   Widget screen(dynamic data) {
-    if (section == currentRules) return _CurrentRules(data as Json);
-    if (section == governmentProcess) return const _GovernmentProcess();
+    if (section == currentRules) {
+      return _CurrentRules(data as Json? ?? {}, journeyTracker.district);
+    }
+    if (section == governmentProcess || section == concierge) {
+      return _PropertyJourneyPage(
+        key: ValueKey((journeyTracker.district, journeyTracker.journey)),
+        tracker: journeyTracker,
+        selectJourney: (journey) =>
+            setState(() => journeyTracker.update({'journey': journey.name})),
+        change: (changes) => setState(() => journeyTracker.record(changes)),
+        concierge: section == concierge,
+        openRelatedPage: () =>
+            go(section == concierge ? governmentProcess : concierge),
+      );
+    }
     if (section == tutorial) return _Tutorial(go);
     if (section == 0) {
       return _Dashboard(
@@ -525,16 +582,18 @@ class _WorkspaceState extends State<Workspace> {
     if (geometry['preflight_note'] case final String note) Text(note),
     if (geometry['status'] == 'calculated') ...[
       const SizedBox(height: 14),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: double.infinity,
-          height: 270,
-          child: ColoredBox(
-            color: const Color(0xffedf4f1),
-            child: InteractiveViewer(
-              maxScale: 4,
-              child: CustomPaint(painter: PlotPainter(geometry)),
+      LayoutBuilder(
+        builder: (context, constraints) => ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: double.infinity,
+            height: (constraints.maxWidth * 0.46).clamp(220.0, 480.0),
+            child: ColoredBox(
+              color: const Color(0xffedf4f1),
+              child: InteractiveViewer(
+                maxScale: 4,
+                child: CustomPaint(painter: PlotPainter(geometry)),
+              ),
             ),
           ),
         ),
@@ -808,8 +867,8 @@ class _WorkspaceState extends State<Workspace> {
     }
   }
 
-  Widget sources(Json values) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget sources(Json values) => _ResponsiveGrid(
+    minColumnWidth: 400,
     children: [
       panel('Synthetic archives', [
         for (final archive in values['synthetic_archives'] as List)
@@ -821,12 +880,15 @@ class _WorkspaceState extends State<Workspace> {
             ],
           ),
       ]),
+      _DistrictSources(journeyTracker.district),
       panel('Official research sources', [
         for (final source in values['official_research'] as List)
-          TextButton(
-            onPressed: () => launchUrl(Uri.parse(source['url'] as String)),
-            child: Text(source['title'] as String),
-          ),
+          if (journeyTracker.district == 'guntur' ||
+              !(source['title'] as String).startsWith('Guntur'))
+            TextButton(
+              onPressed: () => launchUrl(Uri.parse(source['url'] as String)),
+              child: Text(source['title'] as String),
+            ),
       ]),
     ],
   );
@@ -1078,8 +1140,8 @@ class _PropertyFormState extends State<PropertyForm> {
     final facts = preview?['facts'] as Json? ?? {};
     final warnings = preview?['warnings'] as Json? ?? {};
     final title = preview?['name'] as String?;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _ResponsiveGrid(
+      minColumnWidth: 400,
       children: [
         panel('Start with your documents', [
           const _IconTile(Icons.upload_file_outlined),
@@ -1213,11 +1275,9 @@ class _PropertyFormState extends State<PropertyForm> {
     LayoutBuilder(
       builder: (context, constraints) {
         const gap = 12.0;
-        final columns = constraints.maxWidth >= 680
-            ? 4
-            : constraints.maxWidth >= 380
-            ? 2
-            : 1;
+        final columns = ((constraints.maxWidth + gap) / (150 + gap))
+            .floor()
+            .clamp(1, fields.length);
         final fieldWidth =
             (constraints.maxWidth - (columns - 1) * gap) / columns;
         return Wrap(
@@ -1358,11 +1418,19 @@ class _PropertyFormState extends State<PropertyForm> {
                     tilePadding: EdgeInsets.zero,
                     title: const Text('Review or add measurements'),
                     subtitle: const Text('Optional when you first save'),
-                    children: measurementSections(),
+                    children: [
+                      _ResponsiveGrid(
+                        minColumnWidth: 375,
+                        children: measurementSections(),
+                      ),
+                    ],
                   ),
                 ])
               else
-                ...measurementSections(),
+                _ResponsiveGrid(
+                  minColumnWidth: 375,
+                  children: measurementSections(),
+                ),
               const Text(
                 'Blank entries stay unknown. You can add missing details later.',
                 style: TextStyle(color: muted),

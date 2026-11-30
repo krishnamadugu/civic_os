@@ -1,55 +1,83 @@
 part of 'main.dart';
 
 class _CurrentRules extends StatelessWidget {
-  const _CurrentRules(this.data);
+  const _CurrentRules(this.data, this.district);
   final Json data;
+  final String district;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => _ResponsiveGrid(
+    minColumnWidth: 430,
     children: [
-      panel('Active CivicOS rules', [
-        Text(
-          'Fictional thresholds used by the Guntur demonstration on '
-          '${data['as_of']}. An amendment appears here after synthetic approval.',
-        ),
-        for (final rule in (data['rules'] as List).cast<Json>())
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: Text(rule['title'] as String),
-            subtitle: Text(
-              'Version ${rule['version']} · Effective ${rule['effective_from']}',
-            ),
-            expandedCrossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(rule['source']['excerpt'] as String),
-              Text(
-                'Source ${rule['source']['source_id']} · '
-                'Clause ${rule['source']['clause']} · Page ${rule['source']['page']}',
-              ),
-              Text('Reviewed by ${rule['reviewer']}'),
-              const SizedBox(height: 12),
-            ],
+      if (district == 'guntur')
+        panel('Active CivicOS rules', [
+          Text(
+            'Fictional thresholds used by the Guntur demonstration on '
+            '${data['as_of']}. An amendment appears here after synthetic approval.',
           ),
-      ]),
-      panel('Government regulations', [
-        const Text(
-          'CivicOS has no verified current rule package for real Guntur parcels. '
-          'Confirm the operative orders, amendments and parcel applicability '
-          'with the responsible authority.',
+          for (final rule in (data['rules'] as List).cast<Json>())
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text(rule['title'] as String),
+              subtitle: Text(
+                'Version ${rule['version']} · Effective ${rule['effective_from']}',
+              ),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(rule['source']['excerpt'] as String),
+                Text(
+                  'Source ${rule['source']['source_id']} · '
+                  'Clause ${rule['source']['clause']} · Page ${rule['source']['page']}',
+                ),
+                Text('Reviewed by ${rule['reviewer']}'),
+                const SizedBox(height: 12),
+              ],
+            ),
+        ]),
+      _DistrictSources(district),
+    ],
+  );
+}
+
+class _DistrictSources extends StatelessWidget {
+  const _DistrictSources(this.district);
+  final String district;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _districts[district]!;
+    return panel('$name regulations and services', [
+      Text(
+        'District research for $name. CivicOS has no verified parcel-specific '
+        'rule package for this district. Use the district portal to identify '
+        'the responsible office, then confirm applicable rules and amendments.',
+      ),
+      _guideLink('$name district portal', _districtPortal(district)),
+      if (district == 'guntur') ...[
+        _guideLink(
+          'Guntur municipal services',
+          'https://guntur.cdma.ap.gov.in/services',
+        ),
+        _guideLink(
+          'Guntur Registration and Stamps',
+          'https://guntur.ap.gov.in/registrations-and-stamps-department/',
         ),
         _guideLink(
           'APCRDA orders and rules',
           'https://crda.ap.gov.in/APCRDAV2/Views/DynamicHorizantalGovTab.aspx',
         ),
-        _guideLink('Andhra Pradesh Gazette', 'https://apegazette.cgg.gov.in/'),
-        _guideLink(
-          'PMAY-U 2.0 guidelines',
-          'https://pmay-urban.gov.in/guideline',
-        ),
-      ]),
-    ],
-  );
+      ],
+      _guideLink('Andhra Pradesh Gazette', 'https://apegazette.cgg.gov.in/'),
+      _guideLink('AP Registration and Stamps', _registration),
+      _guideLink('CDMA municipal and VLT services', _municipal),
+      _guideLink('APDPMS building permissions', _permits),
+      _guideLink('Andhra Pradesh RERA', _rera),
+      _guideLink(
+        'PMAY-U 2.0 guidelines',
+        'https://pmay-urban.gov.in/guideline',
+      ),
+    ]);
+  }
 }
 
 Widget _guideLink(String title, String url) => Builder(
@@ -70,63 +98,6 @@ Widget _guideLink(String title, String url) => Builder(
 Widget _guideStep(String title, String details, [Widget? action]) =>
     panel(title, [Text(details), ?action]);
 
-class _GovernmentProcess extends StatelessWidget {
-  const _GovernmentProcess();
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const _Notice(
-        icon: Icons.info_outline,
-        text:
-            'Use this Guntur guide to identify what to verify with the '
-            'authority. The applicable sequence and requirements depend on '
-            'the parcel and application type.',
-      ),
-      _guideStep(
-        '1. Confirm the parcel and planning authority',
-        'Gather the survey or plot reference and recorded boundaries. Ask the '
-            'municipality or planning authority to confirm jurisdiction, '
-            'sanctioned land use and layout status for that parcel.',
-        _guideLink(
-          'Guntur municipal services',
-          'https://guntur.cdma.ap.gov.in/services',
-        ),
-      ),
-      _guideStep(
-        '2. Confirm deed and registration requirements',
-        'If the transaction involves a deed, ask the registrar which office, '
-            'documents, valuation basis and fees apply. Keep the relevant '
-            'records available for the building application.',
-        _guideLink(
-          'Guntur Registration and Stamps',
-          'https://guntur.ap.gov.in/registrations-and-stamps-department/',
-        ),
-      ),
-      _guideStep(
-        '3. Prepare the building application',
-        'Confirm the applicable building rules and application route with '
-            'the authority. Ask which drawings, ownership records, '
-            'professional sign-offs and clearances the application needs.',
-      ),
-      _guideStep(
-        '4. Submit and track review',
-        'The state portal directs layout and building permission applicants '
-            'to APDPMS 2.0. Use the confirmed service, retain the reference '
-            'number and respond to requests for revisions or additional records.',
-        _guideLink('APDPMS 2.0', 'https://portal.apdpms.ap.gov.in/'),
-      ),
-      _guideStep(
-        '5. Check permit conditions and completion requirements',
-        'Review the written decision and approved plans. Confirm inspection, '
-            'completion and occupancy requirements with the issuing authority, '
-            'including any requirements for changes to the approved scheme.',
-      ),
-    ],
-  );
-}
-
 class _Tutorial extends StatelessWidget {
   const _Tutorial(this.go);
   final ValueChanged<int> go;
@@ -141,8 +112,8 @@ class _Tutorial extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => _ResponsiveGrid(
+    minColumnWidth: 350,
     children: [
       step(
         '1. Create the demo property',

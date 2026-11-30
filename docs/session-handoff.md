@@ -32,6 +32,18 @@ fictional UTF-8 text records. The preview withholds conflicting values and
 requires confirmation before applying suggestions to the property form. The
 property is stored only when the user saves it.
 
+All workspace pages fill the available width. Closing desktop navigation
+expands the current page and retains unsaved form input. Card and measurement
+layouts reflow according to the space available inside the page.
+
+Government process, Current rules, Source explorer and Property Concierge
+share an Andhra Pradesh district selector. Government process tracks land
+purchase and self-construction, flat purchase and completed-house purchase.
+Stage and document statuses, preferred pickup date and simulated service
+milestones live in browser storage by district and journey. District sources
+are research entry points. The Guntur fixture remains the only rule execution
+scope, and concierge operations and payments are simulated.
+
 The next implementation task is to capture and checksum the permitted gazette
 source set and define a small independently checked coverage package with a
 qualified local reviewer. Validate Docker in an environment with Docker

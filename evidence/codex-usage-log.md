@@ -64,3 +64,13 @@ Date 30 November 2026. Codex added collapsible navigation, a current rule
 catalog and separate Government process and CivicOS tutorial pages. Checked
 official portal entry points and ran backend and frontend verification.
 Model, reasoning effort, cost and commit unknown.
+
+Date 30 November 2026. Codex removed the shared workspace width cap, adapted
+card grids and measurement fields to the available width, verified all 16
+destinations at three widths and rebuilt Flutter Web. Model, reasoning effort,
+cost and commit unknown.
+
+Date 30 November 2026. Codex checked government district and service portals,
+implemented the district selector, three journey checklists and a simulated
+concierge pickup, and rebuilt and tested the local app. Model, reasoning
+effort, cost and commit unknown.
