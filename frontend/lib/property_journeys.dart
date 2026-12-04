@@ -249,7 +249,7 @@ class _PropertyJourneyPage extends StatelessWidget {
             value: resolved / stages.length,
             strokeWidth: 5,
             strokeCap: StrokeCap.round,
-            backgroundColor: blueTint,
+            backgroundColor: sageTint,
             semanticsLabel: 'Journey progress',
           ),
         ),
@@ -500,7 +500,7 @@ class _PropertyJourneyPage extends StatelessWidget {
               title: Text(step.$1),
               subtitle: Text(step.$2),
               selected: index == milestone,
-              selectedTileColor: blueTint,
+              selectedTileColor: sageTint,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),

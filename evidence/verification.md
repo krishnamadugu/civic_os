@@ -323,3 +323,9 @@ all 15 native widget tests, 48 backend tests, Ruff, mypy, the
 256-evaluation benchmark and the stamped web build. Calculated contrast
 ratios were 6.87:1 for white on the primary button, 5.99:1 for accent text
 on the blue tint, and 8.29:1 for white on the sidebar selection.
+
+On 4 December 2026, the green palette passed Dart formatting, Flutter
+analysis, 15 native widget tests, 48 backend tests, Ruff, mypy, the
+256-evaluation benchmark and the stamped web build. The primary button,
+accent text on sage, and selected navigation label had contrast ratios
+of 6.73:1, 5.87:1 and 7.62:1, respectively.

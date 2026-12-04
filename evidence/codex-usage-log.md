@@ -232,3 +232,7 @@ commit unknown.
 Date 4 December 2026. Codex unified the navy workspace and teal controls
 in a blue palette, keeping green for success states. Model, reasoning
 effort, cost and commit unknown.
+
+Date 4 December 2026. Codex switched the shared CivicOS palette to forest
+green and sage, including navigation, controls and illustrations. Model,
+reasoning effort, cost and commit unknown.

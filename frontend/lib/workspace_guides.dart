@@ -82,7 +82,7 @@ class _CurrentRules extends StatelessWidget {
               child: Text(
                 summary,
                 style: const TextStyle(
-                  color: accentBlue,
+                  color: accentGreen,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -308,7 +308,7 @@ class _Tutorial extends StatelessWidget {
                   Text(
                     'Step ${index + 1} of ${_tutorialSteps.length}',
                     style: const TextStyle(
-                      color: Color(0xffd7e6fa),
+                      color: Color(0xffdcece0),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -329,7 +329,7 @@ class _Tutorial extends StatelessWidget {
                     minHeight: 5,
                     borderRadius: BorderRadius.circular(8),
                     color: cream,
-                    backgroundColor: const Color(0xff325682),
+                    backgroundColor: const Color(0xff38634d),
                   ),
                 ],
               ),
@@ -437,11 +437,11 @@ class _Tutorial extends StatelessWidget {
       horizontalTitleGap: 8,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       selected: selected,
-      selectedTileColor: blueTint,
-      selectedColor: accentBlue,
+      selectedTileColor: sageTint,
+      selectedColor: accentGreen,
       leading: CircleAvatar(
         radius: 15,
-        backgroundColor: selected ? accentBlue : const Color(0xfff0f5fc),
+        backgroundColor: selected ? accentGreen : const Color(0xffeff5ee),
         foregroundColor: selected ? Colors.white : muted,
         child: Text('${step + 1}'),
       ),
