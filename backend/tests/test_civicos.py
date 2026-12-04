@@ -303,6 +303,7 @@ def test_all_restricted_api_routes_require_server_session(client):
     client.cookies.clear()
     public = {
         ("GET", "/api/session"),
+        ("GET", "/api/listings"),
         ("POST", "/api/session/sign-in"),
         ("POST", "/api/session/sign-out"),
         ("POST", "/api/partners"),
@@ -655,3 +656,60 @@ def test_property_document_preview_withholds_conflicting_values(client):
         ).status_code
         == 422
     )
+
+
+def test_reset_demo_backs_up_existing_workspace_and_seeds_workflows(client):
+    from contextlib import closing
+    from sqlite3 import connect
+
+    from civicos.demo_data import reset_database
+
+    old_property = add_property(client, name="Previous demo property")
+    _, backup, _ = reset_database()
+    with closing(connect(backup)) as connection:
+        assert connection.execute(
+            "SELECT id FROM records WHERE kind = 'property'"
+        ).fetchone() == (old_property,)
+    assert client.get("/api/properties").status_code == 401
+    assert client.get("/api/session").json()["workspace_generation"]
+    assert len(client.get("/api/listings").json()["listings"]) == 6
+
+    sign_in_as(client)
+    assert client.get(f"/api/properties/{old_property}/report").status_code == 404
+    profiles = client.get("/api/properties").json()
+    assert len(profiles) == 5
+    expected = {
+        "Jasmine Grove": Outcome.SATISFIED,
+        "Tamarind Court": Outcome.VIOLATED,
+        "Riverstone Plot": Outcome.SATISFIED,
+        "Neem Lane": Outcome.REVIEW,
+        "Orchard Walk": Outcome.UNKNOWN,
+    }
+    for profile in profiles:
+        prefix = profile["profile"]["name"].partition(" · ")[0]
+        base = f"/api/properties/{profile['id']}"
+        assert client.get(f"{base}/report").json()["overall"] == expected[prefix]
+        assert len(client.get(f"{base}/documents").json()["documents"]) == 2
+    assert any(
+        row["property"].startswith("Riverstone Plot")
+        for row in client.get("/api/amendment").json()["projected_changes"]
+    )
+
+    partners = client.get("/api/partners").json()["applications"]
+    assert len(partners) == 16
+    assert {partner["role"] for partner in partners} == {
+        "captain",
+        "engineer",
+        "intermediary",
+        "banker",
+        "facilitator",
+    }
+    assert all(
+        "identity" not in partner and "work" not in partner for partner in partners
+    )
+    sign_in_as(client, "admin")
+    pending = next(partner for partner in partners if partner["status"] == "pending")
+    decision = client.post(
+        f"/api/admin/partners/{pending['id']}/decision", json={"status": "verified"}
+    )
+    assert decision.status_code == 200

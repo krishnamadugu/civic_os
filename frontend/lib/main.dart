@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:http/http.dart' as http;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,9 +17,14 @@ part 'journey_catalog.dart';
 part 'input_validation.dart';
 part 'housing_assistance.dart';
 part 'marketplace.dart';
+part 'hero_plot.dart';
+part 'demo_plans.dart';
+part 'scroll_reveal.dart';
+part 'public_walkthrough.dart';
 part 'property_partners.dart';
 part 'property_journeys.dart';
 part 'property_records.dart';
+part 'paperwork_handoff.dart';
 part 'rule_review.dart';
 part 'workspace_design.dart';
 part 'toast.dart';
@@ -656,29 +662,20 @@ class _WorkspaceState extends State<_Workspace> {
                     if (section >= 3 && section <= 8 && properties.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 18),
-                        child: DropdownButtonFormField<String>(
-                          key: ValueKey(propertyId),
-                          initialValue: propertyId,
-                          isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Selected property',
-                          ),
-                          items: [
+                        child: _PropertyToolbar(
+                          section: section,
+                          propertyId: propertyId,
+                          properties: {
                             for (final item in properties)
-                              DropdownMenuItem<String>(
-                                value: item['id'] as String,
-                                child: Text(
+                              item['id'] as String:
                                   item['profile']['name'] as String,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: busy
-                              ? null
-                              : (id) {
-                                  propertyId = id;
-                                  go(section);
-                                },
+                          },
+                          busy: busy,
+                          selectSection: go,
+                          selectProperty: (id) {
+                            propertyId = id;
+                            go(section);
+                          },
                         ),
                       ),
                     if (busy) const LinearProgressIndicator(),
@@ -747,6 +744,7 @@ class _WorkspaceState extends State<_Workspace> {
   Widget screen(dynamic data) {
     if (section == browseProperties) {
       return _ListingBrowser(
+        api: api,
         onSelect: (listing) {
           selectListing(listing);
           go(governmentProcess);
@@ -870,31 +868,13 @@ class _WorkspaceState extends State<_Workspace> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => openOwnedProperty(propertyId!),
-                  icon: const Icon(Icons.support_agent_outlined),
-                  label: const Text('Track paperwork with a captain'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => go(8),
-                  icon: const Icon(Icons.summarize_outlined),
-                  label: const Text('Open preflight'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => go(4),
-                  icon: const Icon(Icons.square_foot_outlined),
-                  label: const Text('View envelope'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => go(5),
-                  icon: const Icon(Icons.folder_open_outlined),
-                  label: const Text('Review documents'),
-                ),
-              ],
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: busy ? null : () => openOwnedProperty(propertyId!),
+                icon: const Icon(Icons.support_agent_outlined),
+                label: const Text('Track paperwork with a captain'),
+              ),
             ),
           ),
           propertyForm(
@@ -1917,25 +1897,49 @@ class _PropertyFormState extends State<PropertyForm> {
                   ),
                   validator: (value) => _labelError(value),
                 ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: jurisdiction,
-                  title: const Text('Use the synthetic Guntur jurisdiction'),
-                  onChanged: (value) =>
-                      updateDraft(() => jurisdiction = value!),
+                const SizedBox(height: 8),
+                _ResponsiveGrid(
+                  minColumnWidth: 235,
+                  gap: 10,
+                  children: [
+                    for (final (title, detail, checked, toggle) in [
+                      (
+                        'Use the synthetic Guntur jurisdiction',
+                        'Run the fictional Guntur checks.',
+                        jurisdiction,
+                        (bool value) => updateDraft(() => jurisdiction = value),
+                      ),
+                      (
+                        'Residential property',
+                        'The demo checks individual residential plots.',
+                        residential,
+                        (bool value) => updateDraft(() => residential = value),
+                      ),
+                      (
+                        'Irregular plot',
+                        'Flag a plot that needs a separate review.',
+                        irregular,
+                        (bool value) => updateDraft(() => irregular = value),
+                      ),
+                    ])
+                      Material(
+                        color: checked ? sageTint : paper,
+                        shape: RoundedRectangleBorder(
+                          side: const BorderSide(color: line),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: CheckboxListTile(
+                          value: checked,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: Text(title),
+                          subtitle: Text(detail),
+                          onChanged: (value) => toggle(value ?? false),
+                        ),
+                      ),
+                  ],
                 ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: residential,
-                  title: const Text('Residential property'),
-                  onChanged: (value) => updateDraft(() => residential = value!),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: irregular,
-                  title: const Text('Irregular plot'),
-                  onChanged: (value) => updateDraft(() => irregular = value!),
-                ),
+                const SizedBox(height: 12),
                 ExpansionTile(
                   key: const PageStorageKey('property-approval-history'),
                   initiallyExpanded: prior || pending,
@@ -1981,17 +1985,29 @@ class _PropertyFormState extends State<PropertyForm> {
                   minColumnWidth: 340,
                   children: measurementSections(),
                 ),
-              const Text(
-                'Blank entries stay unknown. You can add missing details later.',
-                style: TextStyle(color: muted),
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.icon(
-                  onPressed: widget.busy ? null : submit,
-                  icon: const Icon(Icons.check),
-                  label: const Text('Save property'),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: sageTint,
+                  border: Border.all(color: line),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  runSpacing: 12,
+                  children: [
+                    const Text(
+                      'Blank entries stay unknown. You can add missing details later.',
+                      style: TextStyle(color: muted),
+                    ),
+                    FilledButton.icon(
+                      onPressed: widget.busy ? null : submit,
+                      icon: const Icon(Icons.check),
+                      label: const Text('Save property'),
+                    ),
+                  ],
                 ),
               ),
             ],

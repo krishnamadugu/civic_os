@@ -68,6 +68,8 @@ class _Partner {
     this.status, {
     this.identity,
     this.work,
+    this.summary,
+    this.catalogEntry = false,
   });
   final String id;
   final String name;
@@ -76,6 +78,8 @@ class _Partner {
   final _ReviewStatus status;
   final _DemoIdentity? identity;
   final _DemoWork? work;
+  final String? summary;
+  final bool catalogEntry;
 
   factory _Partner.fromJson(Json data) => _Partner(
     data['id'] as String,
@@ -83,6 +87,8 @@ class _Partner {
     _PartnerRole.values.byName(data['role'] as String),
     _Region.values.byName(data['region'] as String),
     _ReviewStatus.values.byName(data['status'] as String),
+    summary: data['summary'] as String?,
+    catalogEntry: data['catalog_entry'] == true,
     identity: _DemoIdentity.values
         .where((item) => item.name == data['identity'])
         .firstOrNull,
@@ -92,60 +98,16 @@ class _Partner {
   );
 }
 
-const _samplePartners = [
-  _Partner(
-    'sample-asha',
-    'Asha · Riverbank Desk',
-    _PartnerRole.captain,
-    _Region.andhra,
-    _ReviewStatus.verified,
-  ),
-  _Partner(
-    'sample-ravi',
-    'Ravi · Courtyard Desk',
-    _PartnerRole.captain,
-    _Region.andhra,
-    _ReviewStatus.verified,
-  ),
-  _Partner(
-    'sample-nila',
-    'Nila · Deccan Desk',
-    _PartnerRole.captain,
-    _Region.telangana,
-    _ReviewStatus.verified,
-  ),
-  _Partner(
-    'sample-kiran',
-    'Kiran · Lakeview Desk',
-    _PartnerRole.captain,
-    _Region.telangana,
-    _ReviewStatus.verified,
-  ),
-  _Partner(
-    'sample-engineer',
-    'Studio Meridian',
-    _PartnerRole.engineer,
-    _Region.andhra,
-    _ReviewStatus.verified,
-  ),
-  _Partner(
-    'sample-loan',
-    'Deccan Loan Desk',
-    _PartnerRole.facilitator,
-    _Region.telangana,
-    _ReviewStatus.verified,
-  ),
-];
-
 class _ProviderRegistry {
   _ProviderRegistry(this.api);
   final CivicApi api;
   final applications = <_Partner>[];
 
-  Iterable<_Partner> get verified => [
-    ..._samplePartners,
-    ...applications,
-  ].where((partner) => partner.status == _ReviewStatus.verified);
+  Iterable<_Partner> get verified =>
+      applications.where((partner) => partner.status == _ReviewStatus.verified);
+
+  Iterable<_Partner> get reviewHistory =>
+      applications.reversed.where((partner) => !partner.catalogEntry);
 
   Future<void> load({bool admin = false}) async {
     final data = await api.call(admin ? 'admin/partners' : 'partners') as Json;
@@ -436,7 +398,9 @@ class _PartnerDirectoryState extends State<_PartnerDirectory> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.verified_outlined, color: accentGreen),
               title: Text(partner.name),
-              subtitle: Text(partner.role.title),
+              subtitle: Text(
+                [partner.role.title, ?partner.summary].join(' · '),
+              ),
             ),
         ]),
         panel('Application status', [
@@ -462,9 +426,9 @@ class _PartnerDirectoryState extends State<_PartnerDirectory> {
             },
             child: const Text('Apply as a partner'),
           ),
-          if (widget.registry.applications.isEmpty)
+          if (widget.registry.reviewHistory.isEmpty)
             const Text('No demo applications yet.'),
-          for (final partner in widget.registry.applications.reversed)
+          for (final partner in widget.registry.reviewHistory)
             _PartnerApplicationTile(partner: partner),
         ]),
       ],
@@ -546,9 +510,9 @@ class _PartnerAdminConsoleState extends State<_PartnerAdminConsole> {
               label: const Text('Rule review'),
             ),
             const SizedBox(height: 12),
-            if (widget.registry.applications.isEmpty)
+            if (widget.registry.reviewHistory.isEmpty)
               const Text('No demo applications yet.'),
-            for (final partner in widget.registry.applications.reversed)
+            for (final partner in widget.registry.reviewHistory)
               _PartnerApplicationTile(
                 partner: partner,
                 onReview: partner.status == _ReviewStatus.pending

@@ -92,9 +92,12 @@ white surfaces, forest-green navigation, green actions and tinted notices with
 matching icons. Green marks completed stages and successful checks. The homepage and dashboard introduce the paperwork flow.
 Documents and preflight explain how to act on the details and results.
 The public homepage aligns its header and sections to the same content
-width and uses local SVG illustrations for the three service icons.
-Registration puts the next recommended action above the document register
-and checklist.
+width. Its public walkthrough uses local icons and presents record comparison,
+preflight and concierge examples with short, user-triggered transitions.
+The hero and walkthrough respect the browser’s reduced-motion setting.
+Registration shows the next action and progress first, then the checklist,
+document register and full-width record guide. The guide uses two columns
+when there is room and stacks on phones.
 At phone widths the hero actions stack at full width, and the workspace
 puts the state and district selectors on a separate row below its title.
 
@@ -172,3 +175,34 @@ Milestone 7 remains open for release logistics and organizer confirmation.
 
 Source explorer loads its archive data directly. If the request fails, the
 district links remain available alongside an archive retry.
+
+
+The presentation workspace is loaded with `make demo-data`. It backs up the
+active SQLite file, replaces the records transactionally, and creates a new
+browser storage namespace for workspace and journey data. It includes six
+public listings, five saved Guntur scenarios, ten synthetic documents,
+registration progress, 16 provider records, and a pending rule amendment.
+
+
+Registration and Property Concierge share a paperwork handoff based on saved
+document checks. The brief identifies conflicts and shows the contributing
+demo record values alongside suggested follow-up. Owners can select tasks
+in Concierge and copy a task-only brief. The selection is stored locally
+for that property and journey.
+
+
+The public homepage has section navigation, a responsive forest-green hero,
+and listing search by name or district. Listing cards animate on hover and
+keyboard focus and respect reduced motion. Signed-in property tools share a
+toolbar with the property selector and shortcuts to all six property pages.
+
+
+The homepage compares three fictional demo plans on cards that show their
+inputs, outcomes, and sample scenarios, with links to the matching walkthroughs. Below-the-fold sections animate once as
+they enter the scroll viewport, including an illustrated setback comparison.
+Reduced-motion mode shows the same content immediately. Create property
+groups the plot options into responsive cards and has a distinct save area.
+
+The homepage opens with an interactive isometric Riverstone Plot preview.
+The earlier and updated rule controls move the setback line and show the
+result for the same fictional proposal.

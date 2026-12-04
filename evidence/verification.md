@@ -329,3 +329,61 @@ analysis, 15 native widget tests, 48 backend tests, Ruff, mypy, the
 256-evaluation benchmark and the stamped web build. The primary button,
 accent text on sage, and selected navigation label had contrast ratios
 of 6.73:1, 5.87:1 and 7.62:1, respectively.
+
+On 4 December 2026, the backed-up presentation reset passed 49 backend
+tests, Ruff, mypy, Flutter analysis, all 15 native widget tests, the
+256-evaluation benchmark, and the stamped web build. Two focused Chrome
+widget tests passed for listing sign-in and captain review. The reset test
+confirmed that the backup retained the prior property and that the active
+workspace revoked the prior session. Live checks on port 8000 confirmed six
+listings, five properties with two records each, all expected report
+outcomes, 16 provider records, the amendment candidate and the rebuilt
+web bundle. SQLite reported the backup was intact, and its file mode
+restricted access to the owner. Live admin review was not exercised
+because the local server has no demo admin password configured.
+
+On 4 December 2026, the public walkthrough passed 49 backend tests,
+Ruff, mypy, Flutter analysis, 15 native widget tests, the focused Chrome
+phone-layout interaction test, the 256-evaluation benchmark and the stamped
+web build. The Chrome test exercised all three examples and the existing
+listing sign-in flow. A desktop screenshot from the running server confirmed
+the finished layout and successful local image and SVG loads.
+
+On 4 December 2026, the revised Registration layout passed a focused Chrome
+widget test and the 15 native widget tests. The test checked full-width
+section order, the guide grid on desktop, the phone stack and an expanded
+record explanation. A screenshot from the live fictional workspace confirmed
+the guide uses the main content width when scrolled into view. Flutter
+analysis, 49 backend tests, Ruff, mypy, the 256-evaluation benchmark and the
+stamped web build passed.
+
+On 4 December 2026, the paperwork handoff passed Flutter analysis, all
+15 native widget tests, the focused Chrome workflow test, 49 backend tests,
+Ruff, mypy, the 256-evaluation benchmark and the stamped web build. The
+workflow test checked both conflicting values, selected and copied a
+follow-up task without its record identifier, and reopened Concierge to
+verify the selection. Live desktop Chrome showed Neem Lane’s two stored
+plot areas and the Captain handoff controls.
+
+On 4 December 2026, the homepage and workspace UI refresh passed Dart
+formatting, Flutter analysis, 15 native widget tests, two focused Chrome
+widget tests, 49 backend tests, Ruff, mypy, the 256-evaluation benchmark,
+and the stamped web build. The tests covered name/district filtering,
+empty results and filter reset, mobile walkthrough and listing sign-in,
+and switching workspace tools with a saved property. Chrome screenshots
+from the running app verified the desktop and 390 px homepage and the
+signed-in Registration toolbar.
+
+On 4 December 2026, the demo plans and scroll motion passed Flutter
+analysis, 15 native widget tests, the focused Chrome interaction test,
+49 backend tests, Ruff, mypy, the 256-evaluation benchmark and the stamped
+web build. The widget test checked opacity before, during and after
+scrolling, opened the plan comparison and followed its plot preview.
+Desktop Chrome captured the setback lines during and after scroll reveal,
+the aligned plan cards, and the completed Create property form layout.
+Both local ports 8000 and 8001 served the final JavaScript bundle.
+
+On 4 December 2026, the interactive homepage hero passed Flutter analysis,
+15 native widget tests, the focused Chrome phone interaction test, 49 backend
+tests, Ruff, mypy, the 256-evaluation benchmark and the stamped web build.
+Desktop and phone Chrome screenshots verified the interactive preview layout.

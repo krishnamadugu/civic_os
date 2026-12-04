@@ -236,3 +236,41 @@ effort, cost and commit unknown.
 Date 4 December 2026. Codex switched the shared CivicOS palette to forest
 green and sage, including navigation, controls and illustrations. Model,
 reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex built a transactional, backed-up SQLite reset
+and populated presentation fixtures. The public listing browser and signed-in
+provider directory use API data, and a new workspace generation starts fresh
+browser drafts and checklists. Model, reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex used Groww’s feature-led homepage as a design
+reference and built an original, animated CivicOS walkthrough with
+fictional property examples and reduced-motion support. Model, reasoning
+effort, cost and commit unknown.
+
+Date 4 December 2026. Codex moved Registration from a sidebar split to a
+full-width checklist, document register and record guide, and checked the
+layout against the supplied screenshot. Model, reasoning effort, cost and
+commit unknown.
+
+Date 4 December 2026. Codex implemented a property-specific paperwork
+handoff from document checks, with source-value comparisons in Registration
+and locally selected follow-up tasks in Property Concierge. Model, reasoning
+effort, cost and commit unknown.
+
+Date 4 December 2026. Codex used Groww’s feature navigation and NoBroker’s
+listing discovery as UI references, then refreshed the CivicOS homepage,
+listing search and property workspace navigation. Model, reasoning effort,
+cost and commit unknown.
+
+Date 4 December 2026. Codex reviewed the supplied property-service and
+feasibility references, implemented viewport-triggered reveals, plan
+comparison and an original setback illustration, and regrouped the
+property form. Model, reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex rebuilt the homepage hero around an interactive
+isometric Riverstone setback comparison. Model, reasoning effort, cost
+and commit unknown.
+
+Date 4 December 2026. Codex replaced the separate demo-plan table with
+comparable, responsive cards featuring concrete examples and preview
+actions. Model, reasoning effort, cost and commit unknown.

@@ -2,6 +2,7 @@ import 'package:civicos_frontend/main.dart';
 import 'package:civicos_frontend/journey_storage.dart'
     if (dart.library.js_interop) 'package:civicos_frontend/journey_storage_web.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -9,7 +10,17 @@ import 'package:http/http.dart' as http;
 class DemoApi extends CivicApi {
   Json? saved;
   String? sessionRole;
-  final applications = <Json>[];
+  final applications = <Json>[
+    {
+      'id': 'sample-asha',
+      'name': 'Asha · Jasmine Records Desk',
+      'role': 'captain',
+      'region': 'andhra',
+      'status': 'verified',
+      'summary': 'Ownership records and document handover.',
+      'catalog_entry': true,
+    },
+  ];
   bool areaConflict = false;
   bool showRuleChange = false;
   bool ruleCandidate = false;
@@ -25,6 +36,31 @@ class DemoApi extends CivicApi {
   Future<dynamic> call(String path, {String method = 'GET', Json? body}) async {
     if (unavailablePaths.contains(path)) {
       throw http.ClientException('Failed to fetch');
+    }
+    if (path == 'listings') {
+      return {
+        'listings': [
+          {
+            'title': 'Jasmine Grove Plot',
+            'region': 'andhra',
+            'district': 'guntur',
+            'journey': 'build',
+            'details': '120 m² residential plot',
+            'price': '₹28 lakh',
+            'summary':
+                'Practice comparing parcel details before planning a home.',
+          },
+          {
+            'title': 'Deccan Terrace Flat',
+            'region': 'telangana',
+            'district': 'hyderabad',
+            'journey': 'flat',
+            'details': '2 bedrooms',
+            'price': '₹68 lakh',
+            'summary': 'Review the apartment handover checklist.',
+          },
+        ],
+      };
     }
     if (path == 'session') return {'role': sessionRole};
     if (path == 'session/sign-in') {
@@ -322,6 +358,59 @@ void main() {
       await tester.pumpWidget(CivicOS(api: DemoApi()));
       await tester.pumpAndSettle();
       expect(find.text('Dashboard'), findsNothing);
+      final plans = find.byKey(const ValueKey('demo-plans-reveal'));
+      final fade = find
+          .descendant(of: plans, matching: find.byType(Opacity))
+          .first;
+      expect(tester.widget<Opacity>(fade).opacity, closeTo(.12, .01));
+      await tester.ensureVisible(plans);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.widget<Opacity>(fade).opacity, inExclusiveRange(.12, 1));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Opacity>(fade).opacity, 1);
+
+      expect(find.text('Plot dimensions and a proposal'), findsOneWidget);
+      expect(
+        find.text(
+          'Check a 2.5 m setback against two versions of a fictional rule.',
+        ),
+        findsOneWidget,
+      );
+      final plan = find.text('Preview a plot check');
+      await tester.ensureVisible(plan);
+      await tester.tap(plan);
+      await tester.pumpAndSettle();
+      expect(find.text('2.5 m'), findsOneWidget);
+      final earlier = find.text('Earlier rule');
+      await tester.ensureVisible(earlier);
+      await tester.tap(earlier);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Clears by 0.5 m'), findsOneWidget);
+      await tester.tap(find.text('Updated rule'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Falls short by 0.5 m'), findsOneWidget);
+      final home = find.text('See what changes for your plot');
+      await tester.ensureVisible(home);
+      await tester.pumpAndSettle();
+      final records = find.text('Compare records');
+      await tester.ensureVisible(records);
+      await tester.tap(records);
+      await tester.pumpAndSettle();
+      final walkthrough = find.text('Try the walkthrough');
+      await tester.ensureVisible(walkthrough);
+      await tester.tap(walkthrough);
+      await tester.pumpAndSettle();
+      expect(find.text('162 m²'), findsOneWidget);
+      await tester.tap(find.text('Run a preflight'));
+      await tester.pumpAndSettle();
+      expect(find.text('2.5 m'), findsOneWidget);
+      expect(find.text('162 m²'), findsNothing);
+      await tester.tap(find.text('Plan a pickup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Asha · Jasmine Records Desk'), findsOneWidget);
+
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue to verification'));
@@ -329,12 +418,13 @@ void main() {
       expect(find.text('Enter the demo email and password.'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Browse demo listings'));
       await tester.tap(find.text('Browse demo listings'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Flats'));
       await tester.tap(find.text('Flats'));
       await tester.pumpAndSettle();
-      expect(find.text('Garden Lane Plot'), findsNothing);
+      expect(find.text('Jasmine Grove Plot'), findsNothing);
       final listing = find.text('Deccan Terrace Flat');
       await tester.ensureVisible(listing);
       await tester.tap(listing);
@@ -442,7 +532,7 @@ void main() {
     expect(find.text('Demo Harbor Desk'), findsNWidgets(2));
     expect(find.text('Review'), findsNothing);
     await openWorkspacePage(tester, 'Property Concierge');
-    await tapText('Asha · Riverbank Desk');
+    await tapText('Asha · Jasmine Records Desk');
     await tapText('Demo Harbor Desk');
     await tapText('Choose date and save demo request');
     await tapText('OK');
@@ -524,6 +614,15 @@ void main() {
     await tap(find.text('Hyderabad'));
     await tap(find.text('Jagtial').last);
     expect(find.text('Jagtial district portal'), findsOneWidget);
+    expect(
+      find.text('No verified demo captains are available in this state.'),
+      findsOneWidget,
+    );
+    final request = find.widgetWithText(
+      FilledButton,
+      'Choose date and save demo request',
+    );
+    expect(tester.widget<FilledButton>(request).onPressed, isNull);
     expect(find.text('Status · Pickup recorded'), findsNothing);
     await tap(find.text('Open Government process'));
     expect(
@@ -744,6 +843,25 @@ void main() {
 
     await openDemoWorkspace(tester, api);
     await openWorkspacePage(tester, 'Registration');
+    final checklist = find.widgetWithText(Card, 'Prepare for registration');
+    final register = find.widgetWithText(Card, 'Document register');
+    final guide = find.widgetWithText(Card, 'Common property records');
+    final deedExample = find.text('Sale deed');
+    final certificate = find.text('Encumbrance certificate (EC)');
+    expect(
+      tester.getRect(guide).top,
+      greaterThanOrEqualTo(tester.getRect(register).bottom),
+    );
+    expect(tester.getSize(guide).width, tester.getSize(checklist).width);
+    expect(tester.getSize(guide).width, tester.getSize(register).width);
+    expect(
+      tester.getTopLeft(deedExample).dy,
+      tester.getTopLeft(certificate).dy,
+    );
+    expect(
+      tester.getTopLeft(certificate).dx,
+      greaterThan(tester.getTopLeft(deedExample).dx),
+    );
     expect(find.text('What to do next'), findsOneWidget);
     expect(find.text('2 saved records'), findsOneWidget);
     expect(find.text('1. Gather records for this property'), findsOneWidget);
@@ -764,10 +882,75 @@ void main() {
     );
     expect(find.text('Checked against record'), findsOneWidget);
 
-    await openWorkspacePage(tester, 'Step order');
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(deedExample).dx,
+      tester.getTopLeft(certificate).dx,
+    );
+    expect(
+      tester.getTopLeft(certificate).dy,
+      greaterThan(tester.getTopLeft(deedExample).dy),
+    );
+    await tester.ensureVisible(certificate);
+    await tester.tap(certificate);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Summarizes entries found'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(1360, 950);
+    await tester.pumpAndSettle();
+    final taskSequence = find.widgetWithText(ChoiceChip, 'Task sequence');
+    await tester.ensureVisible(taskSequence);
+    await tester.tap(taskSequence);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(taskSequence).selected, isTrue);
+    expect(find.text('Example plot'), findsOneWidget);
     expect(find.text('What to do first'), findsOneWidget);
     expect(find.text('Check that the records agree'), findsOneWidget);
     expect(find.text('What you can start now'), findsOneWidget);
+
+    await openWorkspacePage(tester, 'Registration');
+    expect(find.text('Plot area differs across records'), findsOneWidget);
+    expect(find.textContaining('DEMO-DEED-001 · 120 yd2'), findsOneWidget);
+    expect(find.text('Property record 2 · 120 m2'), findsOneWidget);
+    final prepare = find.text('Prepare a Captain handoff');
+    await tester.ensureVisible(prepare);
+    await tester.tap(prepare);
+    await tester.pumpAndSettle();
+
+    final task = find.widgetWithText(
+      CheckboxListTile,
+      'Plot area differs across records',
+    );
+    final copy = find.widgetWithText(FilledButton, 'Copy handoff');
+    expect(tester.widget<FilledButton>(copy).onPressed, isNull);
+    await tester.ensureVisible(task);
+    await tester.tap(task);
+    await tester.pumpAndSettle();
+
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    final copyOne = find.text('Copy handoff (1)');
+    await tester.ensureVisible(copyOne);
+    await tester.tap(copyOne);
+    await tester.pumpAndSettle();
+    expect(copied, contains('Plot area differs across records'));
+    expect(copied, isNot(contains('DEMO-DEED-001')));
+
+    await openWorkspacePage(tester, 'Registration');
+    await tester.ensureVisible(prepare);
+    await tester.tap(prepare);
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(task).value, isTrue);
   });
 
   testWidgets('source archives expand into readable text and checksum', (
@@ -1076,12 +1259,25 @@ void main() {
     addTearDown(() => writeJourneyState(previous ?? '{}'));
     await openDemoWorkspace(tester, DemoApi());
     await openWorkspacePage(tester, 'Browse properties');
-    final plotCard = find.widgetWithText(Card, 'Garden Lane Plot');
+    final plotCard = find.widgetWithText(Card, 'Jasmine Grove Plot');
     final originalSize = tester.getSize(plotCard);
+    final search = find.widgetWithText(TextField, 'Search sample properties');
+    await tester.enterText(search, 'hyderabad');
+    await tester.pumpAndSettle();
+    expect(plotCard, findsNothing);
+    expect(find.text('Deccan Terrace Flat'), findsOneWidget);
+    await tester.tap(find.text('Land'));
+    await tester.pumpAndSettle();
+    expect(find.text('No matching sample properties'), findsOneWidget);
+    await tester.ensureVisible(find.text('Clear filters'));
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(plotCard, findsOneWidget);
+
     await tester.tap(find.text('Land'));
     await tester.pumpAndSettle();
     expect(tester.getSize(plotCard), originalSize);
-    await tester.tap(find.text('Garden Lane Plot'));
+    await tester.tap(find.text('Jasmine Grove Plot'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Plan this property'));
     await tester.pumpAndSettle();

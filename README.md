@@ -35,6 +35,24 @@ backend/.venv/bin/python -m uvicorn civicos.api:app --host 127.0.0.1 --no-access
 Run `make test` and `make benchmark` to reproduce checks. The SQLite file is
 created in `backend` by default. Docker Compose is also configured for loopback.
 
+## Load the presentation workspace
+
+Run `make demo-data` to replace the active local demo records with fictional
+sample data. The command writes a private SQLite backup beside the active
+database and prints its path. Reload CivicOS and sign in again after a reset.
+The browser opens a new workspace for each reset, with fresh checklist and
+draft state. Keep both the active database and backups local.
+
+For a walkthrough, open **My properties** and choose **Jasmine Grove** to show
+a passing preflight, **Tamarind Court** for a road-width blocker, or **Neem Lane**
+for mismatched records in **Documents**. Open **Registration → Prepare a
+Captain handoff** to compare the two values, choose a follow-up task and
+copy the task brief. **RegulationDiff** shows why the
+proposed threshold affects **Riverstone Plot**. **Property partners** shows
+fictional captains, engineers and other specialists for the selected state.
+To demonstrate provider review, use the configured demo admin sign-in and open
+one of the two pending applications.
+
 ## Browse listings and sign in
 
 The public homepage starts with **Add an existing property**. Sign in and

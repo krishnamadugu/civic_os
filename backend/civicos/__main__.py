@@ -16,7 +16,28 @@ def main() -> None:
         "inspect-fixture", help="Inspect a trusted synthetic text or PDF"
     )
     extract.add_argument("path", type=Path)
+    subcommands.add_parser(
+        "reset-demo",
+        help="Back up the SQLite workspace and load fresh fictional records",
+    )
     options = parser.parse_args()
+    if options.command == "reset-demo":
+        from collections import Counter
+
+        from .demo_data import reset_database
+
+        try:
+            database, backup, rows = reset_database()
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        counts = Counter(row["kind"].partition(":")[0] for row in rows)
+        print(
+            json.dumps(
+                {"database": str(database), "backup": str(backup), "records": counts},
+                indent=2,
+            )
+        )
+        return
     if options.command == "schema":
         result = Rule.model_json_schema()
     else:

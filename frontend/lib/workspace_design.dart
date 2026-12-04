@@ -104,6 +104,89 @@ class _PageHeading extends StatelessWidget {
   );
 }
 
+class _PropertyToolbar extends StatelessWidget {
+  const _PropertyToolbar({
+    required this.section,
+    required this.propertyId,
+    required this.properties,
+    required this.busy,
+    required this.selectProperty,
+    required this.selectSection,
+  });
+
+  final int section;
+  final String? propertyId;
+  final Map<String, String> properties;
+  final bool busy;
+  final ValueChanged<String?> selectProperty;
+  final ValueChanged<int> selectSection;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: cream,
+      border: Border.all(color: line),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final picker = DropdownButtonFormField<String>(
+          key: ValueKey(propertyId),
+          initialValue: propertyId,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Selected property'),
+          items: [
+            for (final property in properties.entries)
+              DropdownMenuItem(
+                value: property.key,
+                child: Text(property.value, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: busy ? null : selectProperty,
+        );
+        final tools = Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final (index, title) in const [
+              (3, 'Profile'),
+              (4, 'Buildable area'),
+              (5, 'Records'),
+              (6, 'Checklist'),
+              (7, 'Task sequence'),
+              (8, 'Preflight checks'),
+            ])
+              ChoiceChip(
+                label: Text(title),
+                showCheckmark: false,
+                selectedColor: sageTint,
+                selected: index == section,
+                onSelected: busy
+                    ? null
+                    : (selected) {
+                        if (selected) selectSection(index);
+                      },
+              ),
+          ],
+        );
+        return constraints.maxWidth >= 920
+            ? Row(
+                children: [
+                  SizedBox(width: 265, child: picker),
+                  const SizedBox(width: 16),
+                  Expanded(child: tools),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [picker, const SizedBox(height: 8), tools],
+              );
+      },
+    ),
+  );
+}
+
 class _StatusTag extends StatelessWidget {
   const _StatusTag(this.text, {this.tone = accentGreen, this.icon});
   final String text;

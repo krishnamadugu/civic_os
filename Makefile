@@ -5,7 +5,7 @@ LOCAL_FLUTTER := $(ROOT_DIR).toolchains/flutter/bin/flutter
 FLUTTER ?= $(if $(wildcard $(LOCAL_FLUTTER)),$(LOCAL_FLUTTER),flutter)
 FLUTTER_ENV = $(if $(filter $(LOCAL_FLUTTER),$(FLUTTER)),XDG_CONFIG_HOME="$(ROOT_DIR).toolchains/config" DART_SUPPRESS_ANALYTICS=true,)
 
-.PHONY: setup web serve test benchmark
+.PHONY: setup web serve test benchmark demo-data
 setup:
 	uv sync --project backend --locked
 	cd frontend && $(FLUTTER_ENV) "$(FLUTTER)" pub get --enforce-lockfile
@@ -23,3 +23,6 @@ test:
 
 benchmark:
 	PYTHONPATH=backend uv run --project backend --frozen python benchmarks/run.py
+
+demo-data:
+	cd "$(BACKEND_DIR)" && uv run --frozen python -m civicos reset-demo

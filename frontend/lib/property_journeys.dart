@@ -226,6 +226,15 @@ class _PropertyJourneyPage extends StatelessWidget {
           ],
           icon: Icons.tune_outlined,
         ),
+        if (concierge && selected != null)
+          _ConciergeHandoff(
+            api: registry.api,
+            propertyId: selected,
+            openRecords: () => openOwnedDocuments(selected),
+            isIncluded: (id) => tracker.get('handoff/$id') == 'yes',
+            include: (id, included) =>
+                change({'handoff/$id': included ? 'yes' : 'no'}),
+          ),
         if (canTrack && concierge) _booking(context, progress),
         if (canTrack && !concierge)
           _WorkspaceSplit(
@@ -443,12 +452,18 @@ class _PropertyJourneyPage extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (date == null) ...[
-          _statusField(
-            'Choose a captain',
-            captains,
-            captainId,
-            (value) => change({'pickup-captain': value}),
-          ),
+          if (captains.isEmpty)
+            const _Notice(
+              icon: Icons.info_outline,
+              text: 'No verified demo captains are available in this state.',
+            )
+          else
+            _statusField(
+              'Choose a captain',
+              captains,
+              captainId,
+              (value) => change({'pickup-captain': value}),
+            ),
           const SizedBox(height: 12),
           _statusField(
             'Specialist support (optional)',
@@ -469,7 +484,7 @@ class _PropertyJourneyPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: () => _pickDate(context),
+            onPressed: captains.isEmpty ? null : () => _pickDate(context),
             child: const Text('Choose date and save demo request'),
           ),
         ] else ...[

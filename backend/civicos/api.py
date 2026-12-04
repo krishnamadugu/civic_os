@@ -113,6 +113,7 @@ CONTENT_SECURITY_POLICY = (
 )
 _PUBLIC_API = {
     ("GET", "/api/session"),
+    ("GET", "/api/listings"),
     ("POST", "/api/session/sign-in"),
     ("POST", "/api/session/sign-out"),
     ("POST", "/api/partners"),
@@ -162,7 +163,24 @@ async def protect_api(request: Request, call_next):
 
 @app.get("/api/session")
 def session(request: Request):
-    return {"role": auth.session_role(request)}
+    generation = store.get("workspace", "generation")
+    return {
+        "role": auth.session_role(request),
+        **({"workspace_generation": generation["id"]} if generation else {}),
+    }
+
+
+@app.get("/api/listings")
+def listings():
+    from .demo_data import LISTINGS
+
+    fields = ("title", "region", "district", "journey", "details", "price", "summary")
+    return {
+        "listings": [
+            {field: entry[field] for field in fields}
+            for entry in store.list_records("listing") or LISTINGS
+        ]
+    }
 
 
 @app.post("/api/session/sign-in")
@@ -206,7 +224,16 @@ def list_partners():
             {
                 key: value
                 for key, value in entry.items()
-                if key not in {"identity", "work"}
+                if key
+                in {
+                    "id",
+                    "name",
+                    "role",
+                    "region",
+                    "status",
+                    "summary",
+                    "catalog_entry",
+                }
             }
             for entry in store.list_records("partner")
         ]
@@ -423,14 +450,11 @@ def document_register(id_: str):
     return {"documents": entries, "checks": consistency(entries)}
 
 
-@app.post("/api/properties/{id_}/documents", status_code=201)
-def upload_document(id_: PropertyId, payload: SyntheticText):
-    require("property", id_)
+def document_entry(text: str) -> dict:
     try:
-        document = ingest(payload.text.encode())
+        document = ingest(text.encode())
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    kind = f"document:{id_}"
     entry = {
         "id": document["checksum"],
         "fields": fields(document["clauses"]),
@@ -440,6 +464,14 @@ def upload_document(id_: PropertyId, payload: SyntheticText):
     }
     if not entry["fields"]:
         raise HTTPException(422, "No supported record fields found")
+    return entry
+
+
+@app.post("/api/properties/{id_}/documents", status_code=201)
+def upload_document(id_: PropertyId, payload: SyntheticText):
+    require("property", id_)
+    entry = document_entry(payload.text)
+    kind = f"document:{id_}"
     try:
         store.put(kind, entry["id"], entry)
     except IntegrityError as exc:

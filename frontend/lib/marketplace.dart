@@ -14,7 +14,17 @@ class _SampleListing {
     this.journey,
     this.details,
     this.price,
-    this.photo,
+    this.summary,
+  );
+
+  factory _SampleListing.fromJson(Json data) => _SampleListing(
+    data['title'] as String,
+    _Region.values.byName(data['region'] as String),
+    data['district'] as String,
+    _Journey.values.byName(data['journey'] as String),
+    data['details'] as String,
+    data['price'] as String,
+    data['summary'] as String,
   );
 
   final String title;
@@ -23,40 +33,16 @@ class _SampleListing {
   final _Journey journey;
   final String details;
   final String price;
-  final String photo;
+  final String summary;
 
   String get location => '${region.districts[district]}, ${region.title}';
-}
 
-const _sampleListings = [
-  _SampleListing(
-    'Garden Lane Plot',
-    _Region.andhra,
-    'guntur',
-    _Journey.build,
-    '120 sq yd residential plot',
-    '₹24 lakh',
-    'assets/properties/garden-plot.jpg',
-  ),
-  _SampleListing(
-    'Deccan Terrace Flat',
-    _Region.telangana,
-    'hyderabad',
-    _Journey.flat,
-    '2 bedrooms · 1,180 sq ft',
-    '₹68 lakh',
-    'assets/properties/deccan-flat.jpg',
-  ),
-  _SampleListing(
-    'Courtyard House',
-    _Region.andhra,
-    'guntur',
-    _Journey.house,
-    '3 bedrooms · 1,750 sq ft',
-    '₹92 lakh',
-    _heroPhoto,
-  ),
-];
+  String get photo => switch (journey) {
+    _Journey.build => 'assets/properties/garden-plot.jpg',
+    _Journey.flat => 'assets/properties/deccan-flat.jpg',
+    _ => _heroPhoto,
+  };
+}
 
 class _MarketplaceShell extends StatefulWidget {
   const _MarketplaceShell({required this.api});
@@ -91,6 +77,8 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
   Future<void> restoreSession() async {
     try {
       final session = await widget.api.call('session') as Json;
+      if (!mounted) return;
+      setJourneyStorageGeneration(session['workspace_generation'] as String?);
       final serverRole = session['role'] as String?;
       if (serverRole != null) await registry.load(admin: serverRole == 'admin');
       if (mounted) setState(() => role = serverRole);
@@ -195,20 +183,30 @@ class _MarketplaceHome extends StatefulWidget {
 
 class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final listings = GlobalKey();
+  final walkthrough = GlobalKey<_PublicWalkthroughState>();
+  final plans = GlobalKey();
 
   double get pageGutter =>
       math.max(16, (MediaQuery.sizeOf(context).width - 1300) / 2);
 
-  double get sectionGap => MediaQuery.sizeOf(context).width >= 850 ? 72 : 32;
+  double get sectionGap => MediaQuery.sizeOf(context).width >= 850 ? 56 : 30;
 
-  void browse() {
-    final context = listings.currentContext;
+  void scrollTo(GlobalKey section) {
+    final context = section.currentContext;
     if (context != null) {
       Scrollable.ensureVisible(
         context,
-        duration: const Duration(milliseconds: 350),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
       );
     }
+  }
+
+  void previewStage(_WalkthroughStage stage) {
+    walkthrough.currentState?.selectStage(stage);
+    scrollTo(walkthrough);
   }
 
   Future<void> apply() async {
@@ -226,18 +224,64 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: paper,
     appBar: AppBar(
-      backgroundColor: paper,
+      backgroundColor: cream,
       titleSpacing: pageGutter,
-      title: const Text(
-        'CivicOS',
-        style: TextStyle(fontWeight: FontWeight.w700, color: ink),
+      bottom: const PreferredSize(
+        preferredSize: Size.fromHeight(1),
+        child: Divider(height: 1),
+      ),
+      title: Row(
+        children: [
+          const _IconTile(Icons.location_city_outlined, size: 32),
+          const SizedBox(width: 9),
+          const Flexible(
+            child: Text(
+              'CivicOS',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.w700, color: ink),
+            ),
+          ),
+          if (MediaQuery.sizeOf(context).width >= 960) ...[
+            const SizedBox(width: 30),
+            TextButton(
+              onPressed: () => scrollTo(walkthrough),
+              child: const Text('How it works'),
+            ),
+            TextButton(
+              onPressed: () => scrollTo(listings),
+              child: const Text('Sample listings'),
+            ),
+            TextButton(
+              onPressed: () => scrollTo(plans),
+              child: const Text('Demo plans'),
+            ),
+          ],
+        ],
       ),
       actions: [
-        if (MediaQuery.sizeOf(context).width < 480)
-          IconButton(
-            tooltip: 'Become a partner',
-            onPressed: apply,
-            icon: const Icon(Icons.badge_outlined),
+        if (MediaQuery.sizeOf(context).width < 960)
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Explore CivicOS',
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => scrollTo(walkthrough),
+                child: const Text('How it works'),
+              ),
+              PopupMenuItem(
+                value: () => scrollTo(listings),
+                child: const Text('Sample listings'),
+              ),
+              PopupMenuItem(
+                value: () => scrollTo(plans),
+                child: const Text('Demo plans'),
+              ),
+              PopupMenuItem(
+                value: apply,
+                child: const Text('Become a partner'),
+              ),
+            ],
           )
         else
           OutlinedButton.icon(
@@ -264,23 +308,43 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             children: [
               _hero(),
               SizedBox(height: sectionGap),
-              _homeServices(),
+              _ScrollReveal(
+                key: const ValueKey('demo-plans-reveal'),
+                child: _DemoPlans(key: plans, preview: previewStage),
+              ),
               SizedBox(height: sectionGap),
-              Text(
-                'Sample properties',
-                key: listings,
-                style: const TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
-                  color: ink,
+              _ScrollReveal(child: _PublicWalkthrough(key: walkthrough)),
+              SizedBox(height: sectionGap),
+              _ScrollReveal(
+                buildContent: (progress) => _PlotStudy(
+                  progress: progress,
+                  open: () => previewStage(_WalkthroughStage.preflight),
                 ),
               ),
-              _ListingBrowser(
-                signInRequired: true,
-                onSelect: (listing) => widget.signIn(selected: listing),
+              SizedBox(height: sectionGap),
+              _ScrollReveal(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Sample properties',
+                      key: listings,
+                      style: const TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                        color: ink,
+                      ),
+                    ),
+                    _ListingBrowser(
+                      api: widget.registry.api,
+                      signInRequired: true,
+                      onSelect: (listing) => widget.signIn(selected: listing),
+                    ),
+                  ],
+                ),
               ),
               SizedBox(height: sectionGap),
-              _PartnerBanner(apply: apply),
+              _ScrollReveal(child: _PartnerBanner(apply: apply)),
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
@@ -300,62 +364,76 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 830;
       final actions = [
-        FilledButton(
+        FilledButton.icon(
           style: FilledButton.styleFrom(
             backgroundColor: accentGreen,
-            foregroundColor: Colors.white,
+            foregroundColor: cream,
           ),
           onPressed: () => widget.signIn(owned: true),
-          child: const Text('Add an existing property'),
+          icon: const Icon(Icons.add_home_outlined),
+          label: const Text('Add an existing property'),
         ),
-        TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: accentGreen,
-            minimumSize: const Size(0, 48),
-          ),
-          onPressed: browse,
-          child: const Text('Browse demo listings'),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: accentGreen),
+          onPressed: () => scrollTo(walkthrough),
+          icon: const Icon(Icons.play_circle_outline),
+          label: const Text('Try the walkthrough'),
+        ),
+        TextButton.icon(
+          style: TextButton.styleFrom(foregroundColor: accentGreen),
+          onPressed: () => scrollTo(listings),
+          icon: const Icon(Icons.search),
+          label: const Text('Browse demo listings'),
         ),
       ];
-      final copy = Container(
-        padding: EdgeInsets.all(wide ? 34 : 22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [cream, sageTint],
-          ),
-          border: Border.all(color: line),
-          borderRadius: BorderRadius.circular(20),
-        ),
+      final copy = Padding(
+        padding: EdgeInsets.all(wide ? 38 : 22),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Row(
+              children: [
+                Icon(Icons.place_outlined, color: accentGreen, size: 17),
+                SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'Guntur property demo',
+                    style: TextStyle(
+                      color: accentGreen,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Text(
-              'Know what paperwork to prepare',
+              'See what changes for your plot',
               style: TextStyle(
-                fontSize: wide ? 44 : 32,
-                height: 1.06,
+                fontSize: wide ? 62 : 36,
+                height: 1.07,
+                letterSpacing: -1.5,
                 fontWeight: FontWeight.w700,
                 color: ink,
               ),
             ),
             const SizedBox(height: 16),
             const Text(
-              'Try a fictional property to see which records to gather, compare details across documents, and follow a checklist for your next step.',
-              style: TextStyle(fontSize: 16, height: 1.45, color: muted),
+              'Compare property records, see how a rule applies to your plot, and plan your paperwork with a demo Captain.',
+              style: TextStyle(fontSize: 16, height: 1.5, color: muted),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 24),
             if (constraints.maxWidth < 420)
               SizedBox(
                 width: double.infinity,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    actions.first,
-                    const SizedBox(height: 6),
-                    actions.last,
+                    for (final (index, action) in actions.indexed) ...[
+                      if (index > 0) const SizedBox(height: 6),
+                      action,
+                    ],
                   ],
                 ),
               )
@@ -364,76 +442,32 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
           ],
         ),
       );
-      final photo = _MarketplacePhoto(_heroPhoto, height: wide ? 350 : 230);
-      if (wide) {
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: copy),
-              const SizedBox(width: 20),
-              Expanded(child: photo),
-            ],
+      const preview = _HeroPlot();
+      return Container(
+        padding: EdgeInsets.all(wide ? 18 : 12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [cream, sageTint],
           ),
-        );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [copy, const SizedBox(height: 16), photo],
+          border: Border.all(color: line),
+          borderRadius: BorderRadius.circular(26),
+        ),
+        child: wide
+            ? Row(
+                children: [
+                  Expanded(child: copy),
+                  const Expanded(child: preview),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [copy, preview],
+              ),
       );
     },
   );
-
-  Widget _homeServices() => LayoutBuilder(
-    builder: (context, constraints) {
-      final services = [
-        _homeService(
-          'property-record',
-          'Upload your property records',
-          'Start with a property you already own. Add a fictional text record or enter its details.',
-        ),
-        _homeService(
-          'document-pickup',
-          'Choose a property captain',
-          'See how a captain is selected and try scheduling a fictional pickup.',
-        ),
-        _homeService(
-          'paperwork-check',
-          'Track paperwork and approvals',
-          'See which documents you have and follow the work through handover.',
-        ),
-      ];
-      if (constraints.maxWidth < 850) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: services,
-        );
-      }
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, service) in services.indexed) ...[
-              if (index > 0) const SizedBox(width: 20),
-              Expanded(child: service),
-            ],
-          ],
-        ),
-      );
-    },
-  );
-
-  Widget _homeService(String icon, String title, String details) =>
-      panel(title, [
-        SvgPicture.asset(
-          'assets/icons/$icon.svg',
-          width: 28,
-          height: 28,
-          excludeFromSemantics: true,
-        ),
-        const SizedBox(height: 12),
-        Text(details, style: const TextStyle(height: 1.45, color: muted)),
-      ]);
 }
 
 class _PartnerBanner extends StatelessWidget {
@@ -574,8 +608,13 @@ class _PartnerStep extends StatelessWidget {
 }
 
 class _ListingBrowser extends StatefulWidget {
-  const _ListingBrowser({required this.onSelect, this.signInRequired = false});
+  const _ListingBrowser({
+    required this.api,
+    required this.onSelect,
+    this.signInRequired = false,
+  });
 
+  final CivicApi api;
   final ValueChanged<_SampleListing> onSelect;
   final bool signInRequired;
 
@@ -585,6 +624,24 @@ class _ListingBrowser extends StatefulWidget {
 
 class _ListingBrowserState extends State<_ListingBrowser> {
   _Journey? filter;
+  final search = TextEditingController();
+  String query = '';
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  late Future<List<_SampleListing>> listings = loadListings();
+
+  Future<List<_SampleListing>> loadListings() async {
+    final data = await widget.api.call('listings') as Json;
+    return (data['listings'] as List)
+        .cast<Json>()
+        .map(_SampleListing.fromJson)
+        .toList();
+  }
 
   Future<void> showListing(_SampleListing listing) async {
     final start = await showDialog<bool>(
@@ -602,99 +659,230 @@ class _ListingBrowserState extends State<_ListingBrowser> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const SizedBox(height: 4),
-      const Text('Fictional listings and prices for the local demonstration.'),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        children: [
-          for (final (title, journey) in const [
-            ('All properties', null),
-            ('Land', _Journey.build),
-            ('Flats', _Journey.flat),
-            ('Houses', _Journey.house),
-          ])
-            ChoiceChip(
-              label: Text(title),
-              selected: filter == journey,
-              onSelected: (_) => setState(() => filter = journey),
-            ),
-        ],
+      const Text(
+        'Fictional listings and example prices. Open one to see its paperwork checklist.',
       ),
       const SizedBox(height: 14),
-      _ResponsiveGrid(
-        minColumnWidth: 275,
-        columnSlots: 3,
-        children: [
-          for (final listing in _sampleListings)
-            if (filter == null || filter == listing.journey)
-              _listingCard(listing),
-        ],
-      ),
-    ],
-  );
-
-  Widget _listingCard(_SampleListing listing) => Card(
-    color: Colors.white,
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: line),
-    ),
-    child: Semantics(
-      button: true,
-      child: InkWell(
-        onTap: () => showListing(listing),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: cream,
+          border: Border.all(color: line),
+          borderRadius: BorderRadius.circular(14),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _MarketplacePhoto(listing.photo, height: 170, radius: 0),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          listing.title,
-                          style: const TextStyle(
-                            color: ink,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+            TextField(
+              controller: search,
+              onChanged: (value) =>
+                  setState(() => query = value.toLowerCase().trim()),
+              decoration: InputDecoration(
+                labelText: 'Search sample properties',
+                hintText: 'Property name or district',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear property search',
+                        onPressed: () {
+                          search.clear();
+                          setState(() => query = '');
+                        },
+                        icon: const Icon(Icons.close),
                       ),
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        color: accentGreen,
-                        size: 19,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(listing.location, style: const TextStyle(color: muted)),
-                  Text(listing.details),
-                  const SizedBox(height: 12),
-                  Text(
-                    listing.price,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: accentGreen,
-                    ),
-                  ),
-                ],
               ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final (title, journey) in const [
+                  ('All properties', null),
+                  ('Land', _Journey.build),
+                  ('Flats', _Journey.flat),
+                  ('Houses', _Journey.house),
+                ])
+                  ChoiceChip(
+                    label: Text(title),
+                    selected: filter == journey,
+                    onSelected: (_) => setState(() => filter = journey),
+                  ),
+              ],
             ),
           ],
         ),
       ),
-    ),
+      const SizedBox(height: 14),
+      FutureBuilder<List<_SampleListing>>(
+        future: listings,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LinearProgressIndicator(
+              semanticsLabel: 'Loading sample properties',
+            );
+          }
+          if (snapshot.hasError) {
+            return panel('Could not load sample properties', [
+              const Text('The listing catalog is temporarily unavailable.'),
+              TextButton(
+                onPressed: () => setState(() => listings = loadListings()),
+                child: const Text('Retry'),
+              ),
+            ]);
+          }
+          final visible = snapshot.requireData.where((listing) {
+            final searchable =
+                '${listing.title} ${listing.location} ${listing.details}'
+                    .toLowerCase();
+            return (filter == null || filter == listing.journey) &&
+                searchable.contains(query);
+          }).toList();
+          if (visible.isEmpty) {
+            return panel('No matching sample properties', [
+              const Text(
+                'Try a different name or district, or clear the filters.',
+              ),
+              TextButton(
+                onPressed: () {
+                  search.clear();
+                  setState(() {
+                    query = '';
+                    filter = null;
+                  });
+                },
+                child: const Text('Clear filters'),
+              ),
+            ]);
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${visible.length} sample ${visible.length == 1 ? 'property' : 'properties'}',
+                style: const TextStyle(color: muted),
+              ),
+              const SizedBox(height: 8),
+              _ResponsiveGrid(
+                minColumnWidth: 275,
+                columnSlots: 3,
+                children: [
+                  for (final listing in visible)
+                    _ListingCard(
+                      key: ValueKey(listing.title),
+                      listing: listing,
+                      open: () => showListing(listing),
+                    ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    ],
   );
+}
+
+class _ListingCard extends StatefulWidget {
+  const _ListingCard({super.key, required this.listing, required this.open});
+
+  final _SampleListing listing;
+  final VoidCallback open;
+
+  @override
+  State<_ListingCard> createState() => _ListingCardState();
+}
+
+class _ListingCardState extends State<_ListingCard> {
+  bool hovered = false;
+  bool focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final listing = widget.listing;
+    final active = hovered || focused;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Card(
+      color: Colors.white,
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: active ? accentGreen : line),
+      ),
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: widget.open,
+          onHover: (value) => setState(() => hovered = value),
+          onFocusChange: (value) => setState(() => focused = value),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRect(
+                child: AnimatedScale(
+                  scale: active && !reduceMotion ? 1.04 : 1,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  child: _MarketplacePhoto(
+                    listing.photo,
+                    height: 170,
+                    radius: 0,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            listing.title,
+                            style: const TextStyle(
+                              color: ink,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: accentGreen,
+                          size: 19,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      listing.location,
+                      style: const TextStyle(color: muted),
+                    ),
+                    Text(listing.details),
+                    const SizedBox(height: 12),
+                    Text(
+                      listing.price,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: accentGreen,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ListingPreview extends StatelessWidget {
@@ -729,6 +917,8 @@ class _ListingPreview extends StatelessWidget {
         _listingFact(Icons.place_outlined, listing.location),
         const SizedBox(height: 8),
         _listingFact(Icons.home_work_outlined, listing.details),
+        const SizedBox(height: 12),
+        Text(listing.summary, style: const TextStyle(color: muted)),
         const SizedBox(height: 16),
         const _Notice(
           icon: Icons.checklist_outlined,

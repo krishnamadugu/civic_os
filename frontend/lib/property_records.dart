@@ -44,6 +44,13 @@ const _registrationHelp = {
   ),
 };
 
+String _recordTitle(Json record, int index) {
+  final reference = (record['fields'] as Json)['registration_reference'];
+  return reference is String
+      ? 'Registration record · $reference'
+      : 'Property record ${index + 1}';
+}
+
 extension _PropertyRecords on _WorkspaceState {
   Widget documentScreen(Json values) => _WorkspaceSplit(
     primaryFirst: true,
@@ -196,13 +203,10 @@ extension _PropertyRecords on _WorkspaceState {
     final id = propertyId;
     final attachment = 'properties/$id/documents/$docId';
     final review = record['review_required'] == true;
-    final reference = fields['registration_reference'];
     return _DetailDisclosure(
       storageId: 'record/$id/$docId',
       icon: Icons.description_outlined,
-      title: reference is String
-          ? 'Registration record · $reference'
-          : 'Property record ${index + 1}',
+      title: _recordTitle(record, index),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Wrap(
@@ -311,19 +315,7 @@ extension _PropertyRecords on _WorkspaceState {
         'Registration is how a property transaction is recorded with the registration office. Use these demo steps to organize your paperwork and questions.',
         style: TextStyle(color: muted, height: 1.45),
       ),
-      if (steps.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        Text(
-          '$complete of ${steps.length} steps complete',
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(
-          value: complete / steps.length,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        const SizedBox(height: 16),
-      ],
+      const SizedBox(height: 14),
       for (final (index, step) in steps.indexed)
         _registrationStep(
           step,
@@ -342,29 +334,60 @@ extension _PropertyRecords on _WorkspaceState {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (next >= 0) _registrationNextStep(steps[next], authority),
-        _WorkspaceSplit(
-          primaryFirst: true,
-          primary: _documentRegister(values),
-          aside: checklist,
-          support: _recordExamples(),
+        _registrationNextStep(
+          next < 0 ? null : steps[next],
+          authority,
+          complete: complete,
+          total: steps.length,
         ),
+        checklist,
+        _PaperworkHandoff(
+          register: values,
+          openRecords: () => go(5),
+          openConcierge: busy ? null : () => openOwnedProperty(propertyId!),
+        ),
+        _documentRegister(values),
+        _recordExamples(wideLayout: true),
       ],
     );
   }
 
-  Widget _registrationNextStep(Json step, String? authority) {
-    final id = step['id'];
+  Widget _registrationNextStep(
+    Json? step,
+    String? authority, {
+    required int complete,
+    required int total,
+  }) {
+    final id = step?['id'];
     final guidance = _registrationHelp[id];
     final description = switch (id) {
       'collect' => 'Add the records you already have so you can compare details such as the plot number and area.',
       'compare' => 'Check that the area and property details agree before you ask about registering a transaction.',
       'contact' => 'Ask the registrar which records, fees and appointments apply to the transaction.',
+      _ when total > 0 && complete == total => 'You’ve finished the demo checklist. Review the saved records or check which documents apply with the registration office.',
       _ => null,
     };
+    final done = total > 0 && complete == total;
     return panel('What to do next', [
+      if (total > 0) ...[
+        _StatusTag(
+          '$complete of $total steps complete',
+          icon: done ? Icons.check_circle_outline : Icons.checklist_rounded,
+          tone: done ? successGreen : accentGreen,
+        ),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(
+          value: complete / total,
+          borderRadius: BorderRadius.circular(8),
+          minHeight: 5,
+          semanticsLabel: 'Registration checklist progress',
+        ),
+        const SizedBox(height: 14),
+      ],
       Text(
-        guidance?.$1 ?? step['title'] as String,
+        guidance?.$1 ??
+            step?['title'] as String? ??
+            (done ? 'Demo checklist complete' : 'Review the checklist'),
         style: const TextStyle(
           color: accentGreen,
           fontSize: 20,
@@ -385,7 +408,7 @@ extension _PropertyRecords on _WorkspaceState {
       const SizedBox(height: 12),
       if (guidance case (_, _, final String action, final int page))
         FilledButton(onPressed: () => go(page), child: Text(action))
-      else if (id == 'contact' && authority != null)
+      else if ((done || id == 'contact') && authority != null)
         _guideLink('Open Guntur District Registrar', authority),
     ], icon: Icons.arrow_forward_rounded);
   }
@@ -531,48 +554,61 @@ extension _PropertyRecords on _WorkspaceState {
   }
 }
 
-Widget _recordExamples() => panel('Common property records', [
-  const Text(
-    'Use these examples to recognize the paperwork. Ask the relevant office which records apply to your property.',
-    style: TextStyle(color: muted, height: 1.45),
-  ),
-  const SizedBox(height: 12),
-  for (final (title, detail) in const [
-    (
-      'Sale deed',
-      'Records the transfer and describes the property and the parties. Compare its reference and parcel details with your other records.',
+Widget _recordExamples({bool wideLayout = false}) {
+  final examples = <Widget>[
+    for (final (title, detail) in const [
+      (
+        'Sale deed',
+        'Records the transfer and describes the property and the parties. Compare its reference and parcel details with your other records.',
+      ),
+      (
+        'Encumbrance certificate (EC)',
+        'Summarizes entries found for a property over a search period. It helps a reviewer look for registered transactions or charges that need follow-up.',
+      ),
+      (
+        'Survey sketch or plot plan',
+        'Shows the recorded parcel shape and boundaries. Use it when comparing the land on site with the description in the deed.',
+      ),
+      (
+        'Property tax or vacant land tax record',
+        'Shows the local tax account, assessment or payment history. It helps identify the account and any amounts to verify with the local body.',
+      ),
+      (
+        'Approved building plan and occupancy record',
+        'The approved plan shows what the authority permitted to be built. An occupancy certificate records permission to occupy a building where applicable.',
+      ),
+    ])
+      _DetailDisclosure(
+        storageId: 'record-example/$title',
+        icon: Icons.info_outline,
+        title: title,
+        children: [
+          Text(detail, style: const TextStyle(color: muted, height: 1.45)),
+        ],
+      ),
+  ];
+  return panel('Common property records', [
+    const Text(
+      'Open a record to see what it contains and when it helps. Confirm which records apply with the relevant office.',
+      style: TextStyle(color: muted, height: 1.45),
     ),
-    (
-      'Encumbrance certificate (EC)',
-      'Summarizes entries found for a property over a search period. It helps a reviewer look for registered transactions or charges that need follow-up.',
+    const SizedBox(height: 12),
+    if (wideLayout)
+      _ResponsiveGrid(
+        minColumnWidth: 340,
+        columnSlots: 2,
+        gap: 12,
+        children: examples,
+      )
+    else
+      ...examples,
+    _guideLink(
+      'AP Seva · Encumbrance certificate guide',
+      'https://apseva.ap.gov.in/assets/User-Manuals/Encumbrance-Certificate.pdf#page=5',
     ),
-    (
-      'Survey sketch or plot plan',
-      'Shows the recorded parcel shape and boundaries. Use it when comparing the land on site with the description in the deed.',
+    _guideLink(
+      'India Code · Real Estate Act definitions',
+      'https://www.indiacode.nic.in/indiacode/handle/123456789/2158?view_type=browse',
     ),
-    (
-      'Property tax or vacant land tax record',
-      'Shows the local tax account, assessment or payment history. It helps identify the account and any amounts to verify with the local body.',
-    ),
-    (
-      'Approved building plan and occupancy record',
-      'The approved plan shows what the authority permitted to be built. An occupancy certificate records permission to occupy a building where applicable.',
-    ),
-  ])
-    _DetailDisclosure(
-      storageId: 'record-example/$title',
-      icon: Icons.info_outline,
-      title: title,
-      children: [
-        Text(detail, style: const TextStyle(color: muted, height: 1.45)),
-      ],
-    ),
-  _guideLink(
-    'AP Seva · Encumbrance certificate guide',
-    'https://apseva.ap.gov.in/assets/User-Manuals/Encumbrance-Certificate.pdf#page=5',
-  ),
-  _guideLink(
-    'India Code · Real Estate Act definitions',
-    'https://www.indiacode.nic.in/indiacode/handle/123456789/2158?view_type=browse',
-  ),
-], icon: Icons.menu_book_outlined);
+  ], icon: Icons.menu_book_outlined);
+}

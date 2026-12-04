@@ -22,3 +22,10 @@
   sessions and separates regular and admin permissions within a single
   shared synthetic workspace. Provider applications stay in local SQLite
   and receive no live verification.
+
+
+Presentation listings, prices, profiles and service providers are fictional.
+Listing photos illustrate the property type. The provider directory and
+application review exercise simulated checks. Each database reset creates a
+private backup. Older browser drafts and checklist entries remain in their
+previous workspace namespace.
