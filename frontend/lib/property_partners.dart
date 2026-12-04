@@ -434,7 +434,7 @@ class _PartnerDirectoryState extends State<_PartnerDirectory> {
           for (final partner in verified)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.verified_outlined, color: teal),
+              leading: const Icon(Icons.verified_outlined, color: accentBlue),
               title: Text(partner.name),
               subtitle: Text(partner.role.title),
             ),

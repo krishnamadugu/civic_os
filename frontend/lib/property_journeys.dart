@@ -221,8 +221,7 @@ class _PropertyJourneyPage extends StatelessWidget {
             if (!tracker.savedLocally)
               const _Notice(
                 icon: Icons.info_outline,
-                text:
-                    'Browser storage is unavailable. Progress is saved for this session.',
+                text: 'Browser storage is unavailable. Progress is saved for this session.',
               ),
           ],
           icon: Icons.tune_outlined,
@@ -250,7 +249,7 @@ class _PropertyJourneyPage extends StatelessWidget {
             value: resolved / stages.length,
             strokeWidth: 5,
             strokeCap: StrokeCap.round,
-            backgroundColor: const Color(0xffdcebe3),
+            backgroundColor: blueTint,
             semanticsLabel: 'Journey progress',
           ),
         ),
@@ -299,7 +298,7 @@ class _PropertyJourneyPage extends StatelessWidget {
   Widget _stage(int index, _Stage stage, bool next) {
     final status = tracker.get(stage.id);
     final (tone, icon) = switch (status) {
-      'complete' => (teal, Icons.check_circle_outline),
+      'complete' => (successGreen, Icons.check_circle_outline),
       'skip' => (muted, Icons.remove_circle_outline),
       'working' => (const Color(0xff714717), Icons.timelapse_outlined),
       _ => (muted, Icons.circle_outlined),
@@ -501,7 +500,7 @@ class _PropertyJourneyPage extends StatelessWidget {
               title: Text(step.$1),
               subtitle: Text(step.$2),
               selected: index == milestone,
-              selectedTileColor: petrolTint,
+              selectedTileColor: blueTint,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),

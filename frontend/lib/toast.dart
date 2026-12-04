@@ -55,7 +55,7 @@ class _ToastHostState extends State<_ToastHost> {
   Widget build(BuildContext context) {
     final text = message;
     final title = heading;
-    final tone = error ? rust : teal;
+    final tone = error ? rust : accentBlue;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Stack(
       fit: StackFit.expand,
@@ -100,7 +100,7 @@ class _ToastHostState extends State<_ToastHost> {
                               radius: 19,
                               backgroundColor: error
                                   ? const Color(0xffffe5df)
-                                  : petrolTint,
+                                  : blueTint,
                               child: Icon(
                                 error
                                     ? Icons.error_outline

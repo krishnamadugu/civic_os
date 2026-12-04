@@ -215,7 +215,7 @@ extension _PropertyRecords on _WorkspaceState {
               review
                   ? 'Extraction needs review'
                   : '${confirmed.length} of ${fields.length} fields checked',
-              tone: review ? rust : teal,
+              tone: review ? rust : accentBlue,
             ),
           ],
         ),
@@ -366,7 +366,7 @@ extension _PropertyRecords on _WorkspaceState {
       Text(
         guidance?.$1 ?? step['title'] as String,
         style: const TextStyle(
-          color: teal,
+          color: accentBlue,
           fontSize: 20,
           fontWeight: FontWeight.w700,
         ),
@@ -420,7 +420,7 @@ extension _PropertyRecords on _WorkspaceState {
                 : next
                 ? 'Can start now'
                 : 'Gather records first',
-            tone: complete || next ? teal : muted,
+            tone: complete ? successGreen : (next ? accentBlue : muted),
           ),
         ),
       ),
@@ -498,7 +498,7 @@ extension _PropertyRecords on _WorkspaceState {
                   padding: EdgeInsets.only(left: 14, bottom: 8),
                   child: Icon(
                     Icons.arrow_downward,
-                    color: teal,
+                    color: accentBlue,
                     semanticLabel: 'Then',
                   ),
                 ),

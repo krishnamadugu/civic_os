@@ -317,3 +317,9 @@ analysis, all 15 native widget tests, 48 backend tests, Ruff, mypy and the
 workspace pages. The stamped release built successfully, and the public
 homepage was visually checked in Chrome at 1440 × 1000 on the running local
 server. The browser-only reload test was outside this verification run.
+
+On 4 December 2026, the blue palette update passed Flutter analysis,
+all 15 native widget tests, 48 backend tests, Ruff, mypy, the
+256-evaluation benchmark and the stamped web build. Calculated contrast
+ratios were 6.87:1 for white on the primary button, 5.99:1 for accent text
+on the blue tint, and 8.29:1 for white on the sidebar selection.

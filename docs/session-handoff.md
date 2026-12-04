@@ -88,8 +88,8 @@ expands the current page and retains unsaved form input. Card and measurement
 layouts reflow according to the space available inside the page.
 The shared theme uses bundled Roboto for headings and body text, with 15 px
 standard body text and 14 px button labels. The workspace uses cool gray and
-white surfaces, navy navigation, teal actions and tinted notices with
-matching icons. The homepage and dashboard introduce the paperwork flow.
+white surfaces, navy navigation, blue actions and tinted notices with
+matching icons. Green marks completed stages and successful checks. The homepage and dashboard introduce the paperwork flow.
 Documents and preflight explain how to act on the details and results.
 The public homepage aligns its header and sections to the same content
 width and uses local SVG illustrations for the three service icons.

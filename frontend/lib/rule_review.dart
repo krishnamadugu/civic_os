@@ -183,7 +183,7 @@ String _metres(double value) =>
 Widget _minimumCard(String title, double value, bool updated) => Container(
   padding: const EdgeInsets.all(15),
   decoration: BoxDecoration(
-    color: updated ? petrolTint : const Color(0xfff8faf9),
+    color: updated ? blueTint : const Color(0xfff7f9fc),
     border: Border.all(color: line),
     borderRadius: BorderRadius.circular(12),
   ),

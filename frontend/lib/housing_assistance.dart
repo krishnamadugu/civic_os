@@ -84,9 +84,11 @@ class _HousingAssistanceState extends State<_HousingAssistance> {
                       horizontal: 14,
                       vertical: 10,
                     ),
-                    foregroundColor: option == selected ? teal : ink,
-                    backgroundColor: option == selected ? petrolTint : cream,
-                    side: BorderSide(color: option == selected ? teal : line),
+                    foregroundColor: option == selected ? accentBlue : ink,
+                    backgroundColor: option == selected ? blueTint : cream,
+                    side: BorderSide(
+                      color: option == selected ? accentBlue : line,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -94,7 +96,7 @@ class _HousingAssistanceState extends State<_HousingAssistance> {
                   onPressed: () => setState(() => goal = option),
                   child: Row(
                     children: [
-                      Icon(option.icon, size: 19, color: teal),
+                      Icon(option.icon, size: 19, color: accentBlue),
                       const SizedBox(width: 10),
                       Expanded(child: Text(option.title)),
                     ],
@@ -108,7 +110,7 @@ class _HousingAssistanceState extends State<_HousingAssistance> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: petrolTint,
+              color: blueTint,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: line),
             ),

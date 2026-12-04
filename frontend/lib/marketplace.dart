@@ -302,7 +302,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
       final actions = [
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: teal,
+            backgroundColor: accentBlue,
             foregroundColor: Colors.white,
           ),
           onPressed: () => widget.signIn(owned: true),
@@ -310,7 +310,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         ),
         TextButton(
           style: TextButton.styleFrom(
-            foregroundColor: teal,
+            foregroundColor: accentBlue,
             minimumSize: const Size(0, 48),
           ),
           onPressed: browse,
@@ -323,7 +323,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [cream, petrolTint],
+            colors: [cream, blueTint],
           ),
           border: Border.all(color: line),
           borderRadius: BorderRadius.circular(20),
@@ -472,7 +472,7 @@ class _PartnerBanner extends StatelessWidget {
                   const SizedBox(height: 12),
                   const Text(
                     'Help property owners get their paperwork in order. Apply as a captain, agent, engineer or lending partner.',
-                    style: TextStyle(color: petrolTint, height: 1.45),
+                    style: TextStyle(color: blueTint, height: 1.45),
                   ),
                   const SizedBox(height: 18),
                   FilledButton.icon(
@@ -552,8 +552,8 @@ class _PartnerStep extends StatelessWidget {
     children: [
       CircleAvatar(
         radius: 15,
-        foregroundColor: teal,
-        backgroundColor: const Color(0xffe0efe8),
+        foregroundColor: accentBlue,
+        backgroundColor: blueTint,
         child: Text(number),
       ),
       const SizedBox(width: 10),
@@ -671,7 +671,7 @@ class _ListingBrowserState extends State<_ListingBrowser> {
                       const SizedBox(width: 8),
                       const Icon(
                         Icons.arrow_forward_rounded,
-                        color: teal,
+                        color: accentBlue,
                         size: 19,
                       ),
                     ],
@@ -684,7 +684,7 @@ class _ListingBrowserState extends State<_ListingBrowser> {
                     listing.price,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: teal,
+                      color: accentBlue,
                     ),
                   ),
                 ],
@@ -719,7 +719,7 @@ class _ListingPreview extends StatelessWidget {
         Text(
           listing.price,
           style: const TextStyle(
-            color: teal,
+            color: accentBlue,
             fontSize: 30,
             fontWeight: FontWeight.w700,
           ),
@@ -783,7 +783,7 @@ class _ListingPreview extends StatelessWidget {
 
   Widget _listingFact(IconData icon, String text) => Row(
     children: [
-      Icon(icon, size: 18, color: teal),
+      Icon(icon, size: 18, color: accentBlue),
       const SizedBox(width: 8),
       Expanded(
         child: Text(text, style: const TextStyle(color: ink)),
@@ -958,7 +958,7 @@ class _DemoSignInState extends State<_DemoSignIn> {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
               decoration: BoxDecoration(
-                color: petrolTint,
+                color: blueTint,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(

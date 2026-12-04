@@ -3,8 +3,8 @@ part of 'main.dart';
 class _IconTile extends StatelessWidget {
   const _IconTile(
     this.icon, {
-    this.foreground = teal,
-    this.background = petrolTint,
+    this.foreground = accentBlue,
+    this.background = blueTint,
     this.size = 42,
   });
   final IconData icon;
@@ -105,7 +105,7 @@ class _PageHeading extends StatelessWidget {
 }
 
 class _StatusTag extends StatelessWidget {
-  const _StatusTag(this.text, {this.tone = teal, this.icon});
+  const _StatusTag(this.text, {this.tone = accentBlue, this.icon});
   final String text;
   final Color tone;
   final IconData? icon;
@@ -162,8 +162,8 @@ class _DetailDisclosure extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 8),
     decoration: BoxDecoration(
-      color: highlighted ? petrolTint : cream,
-      border: Border.all(color: highlighted ? const Color(0xffa9ccba) : line),
+      color: highlighted ? blueTint : cream,
+      border: Border.all(color: highlighted ? const Color(0xffa7c1e6) : line),
       borderRadius: BorderRadius.circular(12),
     ),
     child: ExpansionTile(
@@ -175,7 +175,7 @@ class _DetailDisclosure extends StatelessWidget {
       childrenPadding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       expandedAlignment: Alignment.centerLeft,
-      leading: icon == null ? null : Icon(icon, color: teal, size: 20),
+      leading: icon == null ? null : Icon(icon, color: accentBlue, size: 20),
       title: Text(
         title,
         style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
@@ -229,7 +229,11 @@ class _WorkspaceSplit extends StatelessWidget {
 }
 
 class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text, this.tone = teal});
+  const _Notice({
+    required this.icon,
+    required this.text,
+    this.tone = accentBlue,
+  });
   final IconData icon;
   final String text;
   final Color tone;
@@ -470,7 +474,7 @@ class _PaperworkSteps extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xff163147), Color(0xff124740)],
+        colors: [Color(0xff163147), Color(0xff244d83)],
       ),
     ),
     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -502,7 +506,7 @@ class _PaperworkSteps extends StatelessWidget {
                 _IconTile(
                   icon,
                   foreground: cream,
-                  background: const Color(0xff31534e),
+                  background: const Color(0xff325682),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -569,7 +573,7 @@ class _ToolCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _IconTile(icon),
-                  const Icon(Icons.chevron_right, color: teal, size: 18),
+                  const Icon(Icons.chevron_right, color: accentBlue, size: 18),
                 ],
               ),
               const SizedBox(height: 10),

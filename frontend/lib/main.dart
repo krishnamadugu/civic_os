@@ -69,12 +69,13 @@ class CivicApi {
 
 const ink = Color(0xff17263a);
 const paper = Color(0xfff3f6fa);
-const teal = Color(0xff0e615d);
+const accentBlue = Color(0xff2459a6);
 const line = Color(0xffd9e2ec);
 const muted = Color(0xff43566b);
 const rust = Color(0xff9b382e);
+const successGreen = Color(0xff246347);
 const cream = Colors.white;
-const petrolTint = Color(0xffe7f4f1);
+const blueTint = Color(0xffe8f0fc);
 const currentRules = 13;
 const governmentProcess = 14;
 const tutorial = 15;
@@ -154,9 +155,9 @@ class CivicOS extends StatelessWidget {
       dividerTheme: const DividerThemeData(color: line),
 
       colorScheme: ColorScheme.fromSeed(
-        seedColor: teal,
-        primary: teal,
-        secondary: teal,
+        seedColor: accentBlue,
+        primary: accentBlue,
+        secondary: accentBlue,
         tertiary: rust,
         error: rust,
         surface: cream,
@@ -165,7 +166,7 @@ class CivicOS extends StatelessWidget {
       useMaterial3: true,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: teal,
+          backgroundColor: accentBlue,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -176,7 +177,7 @@ class CivicOS extends StatelessWidget {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: teal,
+          foregroundColor: accentBlue,
           minimumSize: const Size(0, 44),
           side: const BorderSide(color: line),
           shape: RoundedRectangleBorder(
@@ -194,7 +195,7 @@ class CivicOS extends StatelessWidget {
       ),
       inputDecorationTheme: InputDecorationTheme(
         labelStyle: const TextStyle(fontSize: 15, color: muted),
-        floatingLabelStyle: const TextStyle(fontSize: 16, color: teal),
+        floatingLabelStyle: const TextStyle(fontSize: 16, color: accentBlue),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: line),
@@ -497,7 +498,7 @@ class _WorkspaceState extends State<_Workspace> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     selected: section == index,
-                    selectedTileColor: const Color(0xff285452),
+                    selectedTileColor: const Color(0xff2b4f80),
                     textColor: Colors.white,
                     iconColor: const Color(0xffc5d9e5),
                     selectedColor: Colors.white,
@@ -983,7 +984,7 @@ class _WorkspaceState extends State<_Workspace> {
             width: double.infinity,
             height: (constraints.maxWidth * 0.46).clamp(220.0, 480.0),
             child: ColoredBox(
-              color: const Color(0xffedf4f1),
+              color: const Color(0xfff0f5fc),
               child: InteractiveViewer(
                 maxScale: 4,
                 child: CustomPaint(painter: PlotPainter(geometry)),
@@ -1041,7 +1042,7 @@ class _WorkspaceState extends State<_Workspace> {
                 children: [
                   _StatusTag(
                     label(result['status']),
-                    tone: result['status'] == 'satisfied' ? teal : rust,
+                    tone: result['status'] == 'satisfied' ? successGreen : rust,
                   ),
                   Text(result['reason'] as String),
                 ],
@@ -1072,7 +1073,7 @@ class _WorkspaceState extends State<_Workspace> {
             'unknown' => 'More information needed',
             _ => label(values['overall']),
           },
-          tone: values['overall'] == 'satisfied' ? teal : rust,
+          tone: values['overall'] == 'satisfied' ? successGreen : rust,
         ),
         Text(switch (values['overall']) {
           'satisfied' => 'The proposal meets the checks in this fictional rule set. Open each result to see the limit and source.',
@@ -2024,7 +2025,7 @@ class PlotPainter extends CustomPainter {
       number('envelope_depth_m') * scale,
     );
     canvas.drawRect(plot, Paint()..color = paper);
-    canvas.drawRect(envelope, Paint()..color = const Color(0xffa6d3a8));
+    canvas.drawRect(envelope, Paint()..color = const Color(0xffadc9ef));
     canvas.drawRect(
       plot,
       Paint()
