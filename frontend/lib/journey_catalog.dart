@@ -407,3 +407,124 @@ List<_Stage> _stagesFor(_Region region, _Journey journey) {
       },
   ];
 }
+
+const _journeyDocumentHelp = {
+  'Existing deed or ownership record':
+      'Start here to identify the property and the recorded owner.',
+  'Property tax or VLT record':
+      'Find the local account and any amounts to check. VLT means Vacant Land Tax.',
+  'Existing plan or approval where applicable':
+      'Shows what was previously approved and gives the issuing office a reference.',
+  'Survey sketch or plot plan':
+      'Shows the parcel outline so you can compare the recorded boundaries with the site.',
+  'Layout approval reference':
+      'Use the reference to look up the approved subdivision and compare the plot number.',
+  'Boundary and access notes':
+      'Record what you saw on the visit, including entrances, adjoining plots and any unclear boundaries.',
+  'Unit floor plan':
+      'Check which rooms, dimensions and areas belong to the flat you are considering.',
+  'Itemized price sheet':
+      'Separates the base price from parking, maintenance and other charges so you can compare the total.',
+  'Parking and common-area details':
+      'Clarifies the space you can use privately and what you share with other residents.',
+  'Property plan':
+      'Use it to compare the layout and boundaries with the house you visited.',
+  'Inspection notes':
+      'Keep the professional’s observations and questions about repairs or follow-up.',
+  'Utility and maintenance records':
+      'Show service connections and recurring bills to review before handover.',
+  'Encumbrance certificate (EC)':
+      'Summarizes registered entries found for the property during a search period. Ask a qualified reviewer to interpret the entries and any gaps.',
+  'Link documents / prior deeds':
+      'Earlier deeds help a reviewer trace how the property passed between owners.',
+  'Seller authority records':
+      'Help a reviewer establish who has authority to act or sign for the seller.',
+  'Draft sale deed':
+      'The proposed transfer document. Review the property description, parties and terms before signing.',
+  'Loan sanction or proof of funds':
+      'Shows the lender’s approved amount and conditions, or the funds you plan to use.',
+  'Lender valuation and legal checklist':
+      'Shows what the lender is assessing and what information it still needs.',
+  'Disbursement schedule':
+      'Explains when the lender expects to release each part of the loan.',
+  'Final sale deed':
+      'The version prepared for signing. Compare it with the draft already reviewed.',
+  'Appointment confirmation':
+      'Keep the office, date, time and booking reference together.',
+  'Registered deed and receipt':
+      'Keep the registered copy and receipt so you can find the transaction later.',
+  'VLT assessment or account reference':
+      'Identifies the vacant land tax account for the plot.',
+  'Latest dues or payment record':
+      'Shows charges or payments to reconcile with the local account.',
+  'Registered sale deed':
+      'Use the registered deed reference when asking an office to update its records.',
+  'Ownership update acknowledgement':
+      'A reference for tracking a request to change the name in an existing office record.',
+  'Land-use or layout confirmation':
+      'Helps you check permitted use and which approved layout identifies the parcel.',
+  'Applicable local clearances':
+      'Keep any separate permissions the responsible authority identifies for your property.',
+  'Site survey':
+      'Measurements and boundaries that the professional uses as the basis for drawings.',
+  'Engineer drawings and estimates':
+      'Show the proposed work and expected quantities or cost.',
+  'Professional registration details':
+      'Help you check who prepared or signed the application drawings.',
+  'Sanctioned plan or permit':
+      'A sanctioned plan is a drawing approved by the authority. Keep the permit and approved version together.',
+  'Approved drawings':
+      'Use the approved version as a reference when reviewing changes on site.',
+  'Inspection records':
+      'Show what was inspected, when and which items needed follow-up.',
+  'Lender stage certificates':
+      'Document construction progress when a lender releases funds in stages.',
+  'Completion records':
+      'Record what was finished and help the issuing authority compare it with the approved work.',
+  'Occupancy certificate where applicable':
+      'Records the authority’s permission to occupy the building or the part covered by the certificate.',
+  'Tax and utility records':
+      'Identify the accounts to check once the work is finished.',
+  'AP RERA project record where applicable':
+      'RERA is the real estate regulator. Its project record helps you check the developer and published project details.',
+  'Telangana RERA project record where applicable':
+      'RERA is the real estate regulator. Its project record helps you check the developer and published project details.',
+  'Sanctioned plan':
+      'An authority-approved drawing you can compare with the unit or building offered to you.',
+  'Agreement for sale':
+      'Sets out the agreed price, payment schedule and handover terms for review before you commit.',
+  'Possession letter':
+      'Records when the builder or seller handed over the property.',
+  'Snag and handover checklist':
+      'A snag is an item needing repair or finishing. Track those items alongside keys and meter readings.',
+  'Association dues statement':
+      'Sets out charges from the residents’ association for the property.',
+  'Sanctioned building plan':
+      'Shows the approved building layout to compare with the house on site.',
+  'Property tax assessment and dues':
+      'Shows which property the local authority taxes and what is recorded as due.',
+  'Utility dues statements':
+      'Help you check balances on electricity, water or other service accounts.',
+  'Property-tax assessment':
+      'Shows how the local tax account describes and assesses the property.',
+  'Transfer acknowledgements':
+      'Give you reference numbers for following up on changes to an account or record.',
+  'Possession acknowledgement':
+      'A written record that the property and keys were handed over.',
+  'Inventory and meter readings':
+      'Record what came with the house and the readings at handover.',
+  'Warranties and service records':
+      'Help you identify what is covered, by whom and for how long.',
+  'Applicable revenue record':
+      'The relevant land record maintained by the revenue office for this parcel.',
+  'Mutation acknowledgement':
+      'Mutation means updating the name in a land or revenue record. Keep the acknowledgement to track that request.',
+  'Ownership and link documents':
+      'Current and earlier papers help identify the property and trace its recorded ownership.',
+  'Site photographs':
+      'Show the plot and surroundings as they appeared when the application was prepared.',
+  'Layout or plan approvals where applicable':
+      'Give the authority a reference for approvals already issued.',
+  'Drawings or undertaking where required':
+      'An undertaking is a signed statement or commitment. Ask which drawings or statements apply to your application.',
+};

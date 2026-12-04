@@ -123,3 +123,108 @@ Date 30 November 2026. Codex reviewed Rapido's official captain signup,
 replaced the rider animation with an original generated document-pickup
 photo and clarified the CivicOS application steps. Model, reasoning effort,
 cost and commit unknown.
+
+Date 1 December 2026. Codex resumed the handoff's local hardening work,
+implemented declared-area reconciliation and restricted writable property
+provenance. Added API and widget regression coverage and ran the local
+benchmark. Model, reasoning effort, cost and commit unknown.
+
+Date 2 December 2026. Codex made listing cards open their previews directly,
+introduced an animated toast, and added editable values and units to the
+document review and measurement forms. Updated widget assertions for the
+affected flows. Model, reasoning effort, cost and commit unknown.
+
+Codex added browser-local restoration for the demo session, workspace page,
+selected property and unfinished property drafts. Added a Chrome widget test
+that remounts the app against browser storage and checks draft cleanup after
+save and session cleanup after sign-out. Model, reasoning effort, cost and
+commit unknown.
+
+Codex added the shared document register to Registration, rewrote record and
+step guidance, and linked AP Seva and India Code references for terminology.
+Added backend and Flutter assertions for record scoping and user-facing
+guidance. Model, reasoning effort, cost and commit unknown.
+
+Codex replaced the archive disclosure's selectable checksum surface with
+readable rule text and a copy action. Checked official PMAY-U 2.0 sources
+and built a goal-based housing guide with an optional fictional rule check.
+Added Flutter regressions for both flows. Model, reasoning effort, cost
+and commit unknown.
+
+Codex revised Rule review and the amendment comparison to explain the
+minimum front setback, work through a sample value, and show the effect of
+activation and the report date. Added a widget regression for review,
+activation and navigation to the saved-property impact preview. Model,
+reasoning effort, cost and commit unknown.
+
+Codex updated captain intake and review to use identity and service ID.
+Older captain applications no longer use past-work checks. Specialist
+intake retains its work-sample requirement. Model, reasoning effort,
+cost and commit unknown.
+
+Codex increased notification contrast and separated the application
+confirmation headline from its review status. Model, reasoning effort,
+cost and commit unknown.
+
+Codex separated applicant status from the demo admin review queue, added
+distinct sample admin credentials, and extended the captain flow test
+across applicant and admin sign-ins. Model, reasoning effort, cost and
+commit unknown.
+
+Codex rewrote Current rules to explain each demo check in everyday
+language and display limits from the active rule assertions. Added coverage
+for the visible limits and original source disclosure. Model, reasoning
+effort, cost and commit unknown.
+
+Codex applied the shared type scale and solid workspace header treatment,
+aligned public homepage sections and service panels, and authored three
+line SVG icons. Model, reasoning effort, cost and commit unknown.
+
+Codex tested the existing layout at 375 px. The workspace location fields
+have a separate row at phone widths and the homepage actions have a
+full-width stack. Model, reasoning effort, cost and commit unknown.
+
+Codex applied the Neighborhood Field Guide identity, bundled Asul and
+Work Sans with SIL Open Font Licenses, and made the next registration
+action visible above the records. Model, reasoning effort, cost and
+commit unknown.
+
+Codex audited form inputs, API validation, text rendering and SQLite
+queries. Added matching input restrictions, a browser content policy
+and regression assertions. Model, reasoning effort, cost and commit
+unknown.
+
+Codex added server-owned sessions, server checks for restricted and admin
+routes, and a SQLite-backed partner queue. Verified role separation and
+cookie handling on the actual Chrome loopback origin. Model, reasoning
+effort, cost and commit unknown.
+
+Codex added release CSP and transport headers, a build-time bootstrap
+integrity check, and stable Flutter and Python dependency updates. Verified
+same-origin browser traffic and the served digest. Model, reasoning effort,
+cost and commit unknown.
+
+Date 4 December 2026. Codex diagnosed the old Flutter SDK selected by
+PATH and configured Make to prefer an ignored, workspace-local Flutter
+3.50.1 installation. Model, reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex switched the Flutter theme to the repository's
+bundled Roboto family and removed the separate heading font overrides.
+Model, reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex reduced the Roboto type scale and adjusted
+emphasis for shared workspace, form, and public-page styles after reviewing
+the Documents screenshot. Model, reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex aligned Housing assistance goal controls in
+the existing responsive grid and added desktop and phone layout assertions
+to the housing widget test. Model, reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex checked the live loopback API with a fictional
+demo session, removed Source explorer's property-list dependency, and added
+archive retry coverage. Model, reasoning effort, cost and commit unknown.
+
+Date 4 December 2026. Codex refreshed the shared Flutter theme, workspace
+navigation and panels, homepage and dashboard, and guidance in property
+documents, preflight and current rules. Model, reasoning effort, cost and
+commit unknown.

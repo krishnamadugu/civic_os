@@ -167,3 +167,153 @@ provider cannot be approved before all checks, including prior work, pass.
 The photo-led partner section passed Flutter analysis, all nine widget tests
 and the web build. The application test starts from the section's CTA. The
 section was visually checked in local Chrome at 1440 and 390 CSS pixels.
+
+On 1 December 2026, 35 backend tests passed, along with Ruff lint and
+format checks and mypy. The API regressions cover the 0.1 m² threshold,
+withholding the area rule for conflicting inputs, rejecting client-supplied
+professional verification on create and update, and handling legacy records.
+The synthetic benchmark matched 256 of 256 evaluations across 128 scenarios,
+with zero false-satisfied rule results.
+
+Dart formatting, Flutter analysis, all 10 widget tests and the Flutter web
+build passed using the cached dependencies and matching Flutter SDK. The
+new widget test covers the preflight area discrepancy message. The build
+emitted a CupertinoIcons font warning and completed successfully.
+
+On 2 December 2026, Dart formatting, Flutter analysis, all 10 widget tests
+and the Flutter web build passed. Widget coverage exercises tapping listing
+cards in the public and signed-in browsers, the top-right notification and
+its dismiss control, and changing a suggested value and unit before saving.
+The review test also checks invalid input and confirms untouched suggestions
+retain their provenance. All 35 backend tests and the 256-evaluation
+benchmark passed. The web build emitted the known CupertinoIcons warning.
+
+Browser persistence passed a headless Chrome widget test with real local
+storage. The test remounts the app during document review, verifies the
+restored demo session, edited value and unit, then checks draft cleanup
+after save, selected-property restoration and sign-out. Flutter analysis,
+10 native widget tests, the web build, 35 backend tests and the 256-evaluation
+benchmark passed. The web build emitted the known CupertinoIcons warning.
+
+The Registration and Documents update passed the backend regression for
+two conflicting records, including confirmation, removal and isolation
+from a second property's register. The Flutter regression checks both
+records, the area conflict, field guidance and the Step order page.
+Headless Chrome rendered Registration at 1440 × 980 and 390 × 844 with
+the two existing fictional text fixtures in an isolated SQLite database.
+Flutter analysis, 11 native widget tests, 35 backend tests and the web
+build passed. The widget regression also covers the fallback to Documents
+when an older local server omits the register from its registration response.
+
+Archive and housing guide verification passed Flutter analysis, 13 native
+widget tests, 35 backend tests and the 256-evaluation benchmark. The new
+widget tests open both archive versions, confirm rule text and checksums,
+and exercise a housing goal and the optional demo on a phone-sized layout.
+Headless Chrome visually confirmed the expanded archive at 1440px and the
+housing guide at 1440px and 390px. The web build completed with the known
+CupertinoIcons warning.
+
+Rule review passed a widget regression for the earlier and updated
+minimums, archived clauses, preparation, activation and navigation to the
+saved-property impact preview. Flutter analysis, 14 native widget tests,
+35 backend tests, the benchmark and the web build passed. Headless Chrome
+rendered the active demo rule at 1440px and 390px with isolated data.
+
+Captain intake and review passed Flutter analysis, 14 native widget tests
+and the web build. The partner regression switches between engineer and
+captain, verifies their required fields, then approves the captain with
+identity and service ID checks and selects them in Concierge.
+
+The higher-contrast toast passed Flutter analysis, 14 native widget tests
+and the web build. The partner test checks the saved headline, top-right
+placement and dismiss control. The build emitted the known CupertinoIcons
+warning.
+
+The admin review separation passed Flutter analysis, 14 native widget tests
+and the web build. The partner test verifies that the regular workspace
+shows status only, regular credentials fail at the admin sign-in, and the
+demo admin can approve a captain who becomes selectable by the regular user.
+
+The plain-language Current rules page passed Flutter analysis, 15 native
+widget tests and the web build. The new test verifies all five construction
+summaries, an alternate setback threshold from the API, and access to the
+unmodified source text. The web build emitted the known CupertinoIcons warning.
+
+The typography and alignment update passed Flutter analysis, 15 native
+widget tests and the web build. Headless Chrome visually confirmed the
+homepage grid and SVG feature icons at 1440px and the stacked layout at
+390px. The build emitted the known CupertinoIcons warning.
+
+At 375 CSS pixels, headless Chrome showed the rebuilt homepage with
+full-width hero actions and the dashboard with untruncated Andhra Pradesh
+and Guntur selections. The native Flutter suite passed all 15 tests,
+including checks of every workspace destination at 375 px and the public
+listing sign-in flow at 375 px. Analysis and the web build passed.
+
+The Neighborhood Field Guide update passed Flutter analysis, 15 native
+widget tests and the web build. Chrome checks at 1440 and 375 CSS pixels
+covered the homepage and Registration with fictional saved records. The
+final phone check confirmed that Andhra Pradesh fits in the state selector
+with Work Sans. The build emitted the known CupertinoIcons warning.
+
+Input hardening passed 44 backend tests, Ruff lint and format checks,
+mypy, Flutter analysis, 15 native widget tests, and the 256-evaluation
+benchmark. Regressions cover markup and control rejection, strict types,
+invalid units and identifiers, numeric bounds, redacted errors, ordinary
+punctuation and Unicode, and browser form submission blocking. Headless
+Chrome loaded the homepage and Registration without security console
+errors under the new content policy. The web build passed.
+
+Session and role checks passed 47 backend tests, Ruff, mypy, Flutter
+analysis, 15 native widget tests, the targeted Chrome widget test, the
+web build, and the benchmark. Backend tests enumerate restricted API
+routes and verify anonymous denial, regular-user admin denial, expiry,
+rotation, revocation, and cross-origin write denial. A live Chrome
+loopback check verified that the Secure, HttpOnly, SameSite=Strict cookie
+is accepted, is inaccessible to JavaScript, and restores an admin session
+on reload.
+
+The security-header and dependency refresh passed 48 backend tests, Ruff,
+mypy, Flutter analysis, 15 native widget tests, the 256-evaluation
+benchmark, and `make web` using Flutter 3.50.1. The integrity step passed
+digest, repeat-stamp and unexpected-script checks. Chrome compared the
+served bootstrap digest and loaded the app and admin session with no
+off-origin requests or content-policy errors. Tests checked HSTS for HTTPS
+and its absence on HTTP. Docker was unavailable locally.
+
+On 4 December 2026, plain `make web` selected the workspace-local Flutter
+3.50.1 SDK and built and stamped the release. `make test` passed all 48
+backend and 15 native Flutter tests. The 256-evaluation benchmark passed.
+
+On 4 December 2026, the Roboto theme change passed 48 backend tests,
+Ruff, mypy, Flutter analysis, 15 native widget tests, and the
+256-evaluation benchmark. The browser reload test was skipped by the
+native runner. The web release built and stamped successfully, and its
+font manifest and packaged files contained all three Roboto weights.
+
+On 4 December 2026, the compact typography change passed Dart formatting,
+Flutter analysis, all 15 native widget tests, 48 backend tests, Ruff, mypy,
+the 256-evaluation benchmark and the stamped web build. Chrome passed 13
+widget tests, including workspace reflow and reload, and reported three
+failures in the full suite. The release was not visually inspected in-browser.
+
+On 4 December 2026, the Housing assistance layout passed the focused Chrome
+widget test and the native suite. The test checks equal widths and row alignment
+on desktop, a full-width vertical stack on phone, and route selection and demo
+behavior. Flutter analysis, 48 backend tests, Ruff, mypy, the 256-evaluation
+benchmark and the stamped web build passed.
+
+On 4 December 2026, Source explorer recovery passed the focused Chrome
+test and all 15 native widget tests. With the property API unavailable,
+district links remain visible during archive failure and retry restores
+the archives. The live server returned 200 from the properties and sources
+endpoints with a demo session and served the rebuilt JavaScript byte for byte.
+Flutter analysis, 48 backend tests, Ruff, mypy, the 256-evaluation benchmark,
+and the stamped web build passed.
+
+On 4 December 2026, the shared UI refresh passed Dart formatting, Flutter
+analysis, all 15 native widget tests, 48 backend tests, Ruff, mypy and the
+256-evaluation benchmark. The desktop-to-phone reflow test covered the
+workspace pages. The stamped release built successfully, and the public
+homepage was visually checked in Chrome at 1440 × 1000 on the running local
+server. The browser-only reload test was outside this verification run.

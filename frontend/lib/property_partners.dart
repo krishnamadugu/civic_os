@@ -1,7 +1,7 @@
 part of 'main.dart';
 
 enum _PartnerRole {
-  captain('Captain', ['Identity reviewed', 'Service references reviewed']),
+  captain('Captain', ['Identity reviewed', 'Service ID reviewed']),
   intermediary('Property intermediary', [
     'Identity reviewed',
     'Applicable agent registration reviewed',
@@ -22,6 +22,8 @@ enum _PartnerRole {
   const _PartnerRole(this.title, this.checks);
   final String title;
   final List<String> checks;
+
+  bool get requiresWorkSample => this != captain;
 
   String get credential => switch (this) {
     captain => 'Employment or service ID',
@@ -74,16 +76,6 @@ class _Partner {
   final _ReviewStatus status;
   final _DemoIdentity? identity;
   final _DemoWork? work;
-
-  Json toJson() => {
-    'id': id,
-    'name': name,
-    'role': role.name,
-    'region': region.name,
-    'status': status.name,
-    if (identity != null) 'identity': identity!.name,
-    if (work != null) 'work': work!.name,
-  };
 
   factory _Partner.fromJson(Json data) => _Partner(
     data['id'] as String,
@@ -146,73 +138,53 @@ const _samplePartners = [
 ];
 
 class _ProviderRegistry {
-  _ProviderRegistry() {
-    try {
-      for (final row
-          in jsonDecode(readJourneyState(key: _storageKey) ?? '[]') as List) {
-        applications.add(_Partner.fromJson(row as Json));
-      }
-    } on FormatException {
-      applications.clear();
-    } on TypeError {
-      applications.clear();
-    } on ArgumentError {
-      applications.clear();
-    }
-  }
-
-  static const _storageKey = 'civicos.demo-partners.v1';
+  _ProviderRegistry(this.api);
+  final CivicApi api;
   final applications = <_Partner>[];
-  bool savedLocally = true;
 
   Iterable<_Partner> get verified => [
     ..._samplePartners,
     ...applications,
   ].where((partner) => partner.status == _ReviewStatus.verified);
 
-  void apply(
+  Future<void> load({bool admin = false}) async {
+    final data = await api.call(admin ? 'admin/partners' : 'partners') as Json;
+    final records = (data['applications'] as List)
+        .cast<Json>()
+        .map(_Partner.fromJson)
+        .toList();
+    applications
+      ..clear()
+      ..addAll(records);
+  }
+
+  Future<void> apply(
     String name,
     _PartnerRole role,
     _Region region,
     _DemoIdentity identity,
-    _DemoWork work,
-  ) {
-    applications.add(
-      _Partner(
-        'application-${DateTime.now().microsecondsSinceEpoch}-${applications.length}',
-        name,
-        role,
-        region,
-        _ReviewStatus.pending,
-        identity: identity,
-        work: work,
-      ),
+    _DemoWork? work,
+  ) async {
+    await api.call(
+      'partners',
+      method: 'POST',
+      body: {
+        'name': name,
+        'role': role.name,
+        'region': region.name,
+        'identity': identity.name,
+        if (work != null) 'work': work.name,
+      },
     );
-    _save();
   }
 
-  void review(_Partner partner, _ReviewStatus status) {
-    final index = applications.indexWhere((item) => item.id == partner.id);
-    if (index == -1 || applications[index].status != _ReviewStatus.pending) {
-      return;
-    }
-    applications[index] = _Partner(
-      partner.id,
-      partner.name,
-      partner.role,
-      partner.region,
-      status,
-      identity: partner.identity,
-      work: partner.work,
+  Future<void> review(_Partner partner, _ReviewStatus status) async {
+    await api.call(
+      'admin/partners/${partner.id}/decision',
+      method: 'POST',
+      body: {'status': status.name},
     );
-    _save();
-  }
-
-  void _save() {
-    savedLocally = writeJourneyState(
-      jsonEncode(applications.map((partner) => partner.toJson()).toList()),
-      key: _storageKey,
-    );
+    await load(admin: true);
   }
 }
 
@@ -240,6 +212,8 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
   _DemoIdentity? identity;
   _DemoWork? work;
   bool credentialAdded = false;
+  bool submitting = false;
+  String? submitError;
 
   @override
   void dispose() {
@@ -263,7 +237,7 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text(
-              'Use a fictional name and select sample evidence. Real IDs, uploads and portfolio URLs are outside this demo.',
+              'Use a fictional name and the sample documents provided here.',
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -272,9 +246,8 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
               decoration: const InputDecoration(
                 labelText: 'Fictional display name',
               ),
-              validator: (value) => (value?.trim().length ?? 0) < 2
-                  ? 'Enter at least two characters'
-                  : null,
+              validator: (value) =>
+                  _labelError(value, minLength: 2, maxLength: 48),
             ),
             DropdownButtonFormField<_PartnerRole>(
               initialValue: role,
@@ -284,8 +257,23 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
                 for (final role in _PartnerRole.values)
                   DropdownMenuItem(value: role, child: Text(role.title)),
               ],
-              onChanged: (value) => setState(() => role = value!),
+              onChanged: (value) {
+                if (value == null || value == role) return;
+                setState(() {
+                  role = value;
+                  credentialAdded = false;
+                  work = null;
+                });
+              },
             ),
+            if (role == _PartnerRole.captain)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text(
+                  'Captains pick up and return documents. The demo asks for a sample identity and service ID.',
+                  style: TextStyle(color: muted, height: 1.4),
+                ),
+              ),
             const SizedBox(height: 12),
             DropdownButtonFormField<_Region>(
               initialValue: region,
@@ -309,30 +297,25 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
               ),
             ),
             const SizedBox(height: 12),
-            _sampleField(
-              'Identity document',
-              identity,
-              {for (final sample in _DemoIdentity.values) sample: sample.title},
-              (value) => setState(() => identity = value),
-            ),
+            _sampleField('Identity document', identity, {
+              for (final sample in _DemoIdentity.values) sample: sample.title,
+            }, (value) => setState(() => identity = value)),
             const SizedBox(height: 12),
-            _sampleField(
-              role.credential,
-              credentialAdded ? true : null,
-              {true: 'Sample ${role.credential.toLowerCase()}'},
-              (value) => setState(() => credentialAdded = value),
-            ),
-            const SizedBox(height: 12),
-            _sampleField(
-              'Previous work or portfolio',
-              work,
-              {for (final sample in _DemoWork.values) sample: sample.title},
-              (value) => setState(() => work = value),
-            ),
+            _sampleField(role.credential, credentialAdded ? true : null, {
+              true: 'Sample ${role.credential.toLowerCase()}',
+            }, (value) => setState(() => credentialAdded = value)),
+            if (role.requiresWorkSample) ...[
+              const SizedBox(height: 12),
+              _sampleField('Previous work or portfolio', work, {
+                for (final sample in _DemoWork.values) sample: sample.title,
+              }, (value) => setState(() => work = value)),
+            ],
+            if (submitError case final String message)
+              _Notice(icon: Icons.error_outline, text: message, tone: rust),
             TextButton.icon(
               onPressed: () => setState(() {
                 identity = _DemoIdentity.aadhaar;
-                work = _DemoWork.portfolio;
+                work = role.requiresWorkSample ? _DemoWork.portfolio : null;
                 credentialAdded = true;
               }),
               icon: const Icon(Icons.playlist_add_check_outlined),
@@ -344,25 +327,40 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
     ),
     actions: [
       TextButton(
-        onPressed: () => Navigator.pop(context),
+        onPressed: submitting ? null : () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: () {
-          if (!form.currentState!.validate()) return;
-          widget.registry.apply(
-            name.text.trim(),
-            role,
-            region,
-            identity!,
-            work!,
-          );
-          Navigator.pop(context, true);
-        },
+        onPressed: submitting ? null : submit,
         child: const Text('Submit demo application'),
       ),
     ],
   );
+
+  Future<void> submit() async {
+    if (!form.currentState!.validate()) return;
+    setState(() {
+      submitting = true;
+      submitError = null;
+    });
+    try {
+      await widget.registry.apply(
+        name.text.trim(),
+        role,
+        region,
+        identity!,
+        work,
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          submitting = false;
+          submitError = 'Could not save the application. Try again.';
+        });
+      }
+    }
+  }
 
   Widget _sampleField<T>(
     String label,
@@ -441,52 +439,135 @@ class _PartnerDirectoryState extends State<_PartnerDirectory> {
               subtitle: Text(partner.role.title),
             ),
         ]),
-        panel('Demo verification desk', [
+        panel('Application status', [
           const Text(
-            'Review role-specific checks to simulate the intake decision. Verified captains become available for pickup requests in their service state.',
+            'Track applications submitted to this demo workspace. An admin reviews them before approved partners appear in the directory.',
           ),
           TextButton(
             onPressed: () async {
-              await _applyAsPartner(context, widget.registry);
-              if (mounted) setState(() {});
+              final saved = await _applyAsPartner(context, widget.registry);
+              if (!mounted || saved != true) return;
+              try {
+                await widget.registry.load();
+                if (mounted) setState(() {});
+              } catch (_) {
+                if (mounted) {
+                  _showToast(
+                    this.context,
+                    'Could not refresh application status.',
+                    error: true,
+                  );
+                }
+              }
             },
             child: const Text('Apply as a partner'),
           ),
-          if (!widget.registry.savedLocally)
-            const Text(
-              'Browser storage is unavailable. Applications are kept for this session.',
-            ),
           if (widget.registry.applications.isEmpty)
             const Text('No demo applications yet.'),
           for (final partner in widget.registry.applications.reversed)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(partner.name),
-              subtitle: Text(
-                '${partner.role.title} · ${partner.region.title} · ${partner.status.title}',
-              ),
-              trailing: partner.status == _ReviewStatus.pending
-                  ? TextButton(
-                      onPressed: () async {
-                        final status = await _reviewPartner(context, partner);
-                        if (!mounted || status == null) return;
-                        setState(() => widget.registry.review(partner, status));
-                      },
-                      child: const Text('Review'),
-                    )
-                  : null,
-            ),
+            _PartnerApplicationTile(partner: partner),
         ]),
       ],
     );
   }
 }
 
+class _PartnerApplicationTile extends StatelessWidget {
+  const _PartnerApplicationTile({required this.partner, this.onReview});
+  final _Partner partner;
+  final VoidCallback? onReview;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(partner.name),
+    subtitle: Text(
+      '${partner.role.title} · ${partner.region.title} · ${partner.status.title}',
+    ),
+    trailing: onReview == null
+        ? null
+        : TextButton(onPressed: onReview, child: const Text('Review')),
+  );
+}
+
+class _PartnerAdminConsole extends StatefulWidget {
+  const _PartnerAdminConsole({
+    required this.registry,
+    required this.onSignOut,
+    required this.onRuleReview,
+  });
+  final _ProviderRegistry registry;
+  final VoidCallback onSignOut;
+  final VoidCallback onRuleReview;
+
+  @override
+  State<_PartnerAdminConsole> createState() => _PartnerAdminConsoleState();
+}
+
+class _PartnerAdminConsoleState extends State<_PartnerAdminConsole> {
+  Future<void> review(_Partner partner) async {
+    final status = await _reviewPartner(context, partner);
+    if (!mounted || status == null) return;
+    try {
+      await widget.registry.review(partner, status);
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) {
+        _showToast(context, 'Could not record the decision.', error: true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('CivicOS · Demo admin'),
+      actions: [
+        TextButton(
+          onPressed: widget.onSignOut,
+          child: const Text('Sign out of admin'),
+        ),
+        const SizedBox(width: 12),
+      ],
+    ),
+    body: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 800),
+          child: panel('Partner review queue', [
+            const Text(
+              'Review fictional applications made in this demo workspace. Approved partners appear in the directory.',
+              style: TextStyle(color: muted, height: 1.45),
+            ),
+            TextButton.icon(
+              onPressed: widget.onRuleReview,
+              icon: const Icon(Icons.rate_review_outlined),
+              label: const Text('Rule review'),
+            ),
+            const SizedBox(height: 12),
+            if (widget.registry.applications.isEmpty)
+              const Text('No demo applications yet.'),
+            for (final partner in widget.registry.applications.reversed)
+              _PartnerApplicationTile(
+                partner: partner,
+                onReview: partner.status == _ReviewStatus.pending
+                    ? () => review(partner)
+                    : null,
+              ),
+          ], icon: Icons.fact_check_outlined),
+        ),
+      ),
+    ),
+  );
+}
+
 Future<_ReviewStatus?> _reviewPartner(BuildContext context, _Partner partner) {
   final checked = <String>{};
+  final work = partner.role.requiresWorkSample ? partner.work : null;
   final checks = [
     ...partner.role.checks,
-    if (partner.work != null) 'Previous work reviewed',
+    if (work != null) 'Previous work reviewed',
   ];
   return showDialog<_ReviewStatus>(
     context: context,
@@ -513,7 +594,7 @@ Future<_ReviewStatus?> _reviewPartner(BuildContext context, _Partner partner) {
                   icon: Icons.work_outline,
                 ),
               ],
-              if (partner.work case final work?)
+              if (work != null)
                 _StatusTag(work.title, icon: Icons.folder_outlined),
               for (final check in checks)
                 CheckboxListTile(

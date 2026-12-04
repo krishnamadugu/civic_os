@@ -7,37 +7,146 @@ class _CurrentRules extends StatelessWidget {
   final String district;
 
   @override
-  Widget build(BuildContext context) => _ResponsiveGrid(
-    minColumnWidth: 430,
-    children: [
-      if (region == _Region.andhra && district == 'guntur')
-        panel('Active CivicOS rules', [
-          Text(
-            'Fictional thresholds used by the Guntur demonstration on '
-            '${data['as_of']}. An amendment appears here after synthetic approval.',
-          ),
-          for (final rule in (data['rules'] as List).cast<Json>())
-            _DetailDisclosure(
-              storageId: 'rule/${rule['id']}',
-              icon: Icons.gavel_outlined,
-              title: rule['title'] as String,
-              subtitle: Text(
-                'Version ${rule['version']} · Effective ${rule['effective_from']}',
-              ),
-              children: [
-                Text(rule['source']['excerpt'] as String),
-                Text(
-                  'Source ${rule['source']['source_id']} · '
-                  'Clause ${rule['source']['clause']} · Page ${rule['source']['page']}',
+  Widget build(BuildContext context) {
+    final sources = _DistrictSources(region, district);
+    if (region != _Region.andhra || district != 'guntur') return sources;
+    final checkedOn = _ruleDate(context, data['as_of']);
+    return _WorkspaceSplit(
+      primaryFirst: true,
+      primary: panel('Active CivicOS rules', [
+        const Text(
+          'These example rules show how CivicOS checks a proposed home in the Guntur demo. For a real property, ask the relevant local office which rules apply.',
+          style: TextStyle(color: muted, height: 1.45),
+        ),
+        if (checkedOn != null) ...[
+          const SizedBox(height: 10),
+          _StatusTag('Demo reports use the rules in effect on $checkedOn'),
+        ],
+        const SizedBox(height: 14),
+        for (final rule in (data['rules'] as List).cast<Json>())
+          _ruleCard(context, rule),
+      ], icon: Icons.fact_check_outlined),
+      aside: sources,
+    );
+  }
+
+  Widget _ruleCard(BuildContext context, Json rule) {
+    final id = rule['id'];
+    final assertion = rule['assertion'] as Json?;
+    final limit = _ruleLimit(assertion);
+    final (title, explanation) = switch (id) {
+      'road' => (
+        'Width of the road beside the plot',
+        'Compare the entered road width with the limit shown above. For a real project, confirm which road measurement the planning office uses.',
+      ),
+      'height' => (
+        'Height of the planned building',
+        'The demo compares the total height entered for the building. Ask the planning office how it defines building height for a real proposal.',
+      ),
+      'area' => (
+        'Size of the plot',
+        'Use the land area entered for the plot. CivicOS also compares it with width × depth when both measurements are available.',
+      ),
+      'floors' => (
+        'Number of floors',
+        'Use the number of floors entered for the proposed building.',
+      ),
+      'front' => (
+        'Space between the road and the building',
+        'This is called the front setback. Measure from the road-facing plot boundary to the proposed building.',
+      ),
+      'housing-demo' => (
+        'Home ownership question · demo only',
+        'The fictional housing check asks whether the sample applicant already owns a home. Use Housing assistance for official scheme information.',
+      ),
+      _ => (
+        rule['title'] as String,
+        'Open the archived wording below for the exact check.',
+      ),
+    };
+    final summary = id == 'housing-demo' && assertion?['value'] == false
+        ? 'The sample applicant says they do not own a home'
+        : limit;
+    final source = rule['source'] as Json;
+    final effective = _ruleDate(context, rule['effective_from']);
+    return _DetailDisclosure(
+      storageId: 'rule/$id',
+      icon: id == 'housing-demo'
+          ? Icons.home_outlined
+          : Icons.straighten_outlined,
+      title: title,
+      subtitle: summary == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Text(
+                summary,
+                style: const TextStyle(
+                  color: teal,
+                  fontWeight: FontWeight.w700,
                 ),
-                Text('Reviewed by ${rule['reviewer']}'),
-                const SizedBox(height: 12),
-              ],
+              ),
             ),
-        ]),
-      _DistrictSources(region, district),
-    ],
-  );
+      children: [
+        Text(explanation, style: const TextStyle(color: muted, height: 1.45)),
+        const SizedBox(height: 10),
+        Text(
+          'Demo version ${rule['version']}${effective == null ? '' : ' · Used from $effective'}',
+        ),
+        const SizedBox(height: 10),
+        _DetailDisclosure(
+          storageId: 'rule-source/$id',
+          icon: Icons.description_outlined,
+          title: 'Archived rule text',
+          children: [
+            Text(source['excerpt'] as String),
+            const SizedBox(height: 6),
+            Text(
+              'Archive ${source['source_id']} · Section ${source['clause']} · Page ${source['page']}',
+            ),
+            if (rule['reviewer'] case final String reviewer)
+              Text(
+                reviewer == 'Built-in synthetic fixture'
+                    ? 'Review record: included with the demo'
+                    : 'Demo review recorded by $reviewer',
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String? _ruleDate(BuildContext context, Object? value) {
+  if (value is! String) return null;
+  final date = DateTime.tryParse(value);
+  return date == null
+      ? value
+      : MaterialLocalizations.of(context).formatFullDate(date);
+}
+
+String? _ruleLimit(Json? assertion) {
+  final value = assertion?['value'];
+  if (value is! String && value is! num) return null;
+  final comparison = switch (assertion?['op']) {
+    'ge' => 'At least',
+    'gt' => 'More than',
+    'le' => 'At most',
+    'lt' => 'Less than',
+    'eq' => 'Exactly',
+    _ => null,
+  };
+  if (comparison == null) return null;
+  final unit = switch (assertion?['unit']) {
+    'm2' => ' m²',
+    'm' => ' m',
+    'yd2' => ' yd²',
+    'ft' => ' ft',
+    'count' when assertion?['field'] == 'floors' =>
+      value.toString() == '1' ? ' floor' : ' floors',
+    _ => '',
+  };
+  return '$comparison $value$unit';
 }
 
 class _DistrictSources extends StatelessWidget {
@@ -50,9 +159,9 @@ class _DistrictSources extends StatelessWidget {
     final name = region.districts[district]!;
     return panel('$name regulations and services', [
       Text(
-        'District research for $name, ${region.title}. CivicOS has no verified parcel-specific '
-        'rule package for this district. Use the district portal to identify '
-        'the responsible office, then confirm applicable rules and amendments.',
+        'Planning a real project in $name, ${region.title}? Start with the district portal '
+        'to find the office responsible for your property. Ask that office which building '
+        'rules and recent changes apply to your plot.',
       ),
       _guideLink('$name district portal', region.districtPortal(district)),
       if (region == _Region.andhra && district == 'guntur') ...[
@@ -103,11 +212,15 @@ class _DistrictSources extends StatelessWidget {
 Widget _guideLink(String title, String url) => Builder(
   builder: (context) => TextButton.icon(
     onPressed: () async {
-      final opened = await launchUrl(Uri.parse(url));
+      final uri = Uri.tryParse(url);
+      final opened =
+          uri != null &&
+          uri.scheme == 'https' &&
+          uri.host.isNotEmpty &&
+          uri.userInfo.isEmpty &&
+          await launchUrl(uri);
       if (!opened && context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not open $title.')));
+        _showToast(context, 'Could not open $title.', error: true);
       }
     },
     icon: const Icon(Icons.open_in_new, size: 18),
@@ -137,9 +250,9 @@ const _tutorialSteps = [
     4,
   ),
   (
-    'Review registration and dependencies',
-    'Use Registration to record progress through the demo checklist. '
-        'Dependencies shows how unresolved items affect later steps.',
+    'Review registration and step order',
+    'Use Registration to see the records attached to your property and track the checklist. '
+        'Step order explains which tasks are easier after you gather the records.',
     6,
   ),
   (
@@ -215,7 +328,7 @@ class _Tutorial extends StatelessWidget {
                     semanticsLabel: 'Tutorial position',
                     minHeight: 5,
                     borderRadius: BorderRadius.circular(8),
-                    color: const Color(0xffd9efbe),
+                    color: cream,
                     backgroundColor: const Color(0xff31534e),
                   ),
                 ],

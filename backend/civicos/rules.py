@@ -4,6 +4,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 from operator import eq, ge, gt, le, lt, ne
+from re import fullmatch
 from typing import Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -26,13 +27,19 @@ class Outcome(StrEnum):
 def parse_measurement(data: object) -> object:
     if isinstance(data, dict) and data.get("unit") and data.get("value") is not None:
         value = data["value"]
-        if isinstance(value, bool):
+        if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)):
             raise ValueError("Measurements must be numeric")
+        text = str(value).strip()
+        if len(text) > 64 or not fullmatch(
+            r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?",
+            text,
+        ):
+            raise ValueError("Invalid measurement")
         try:
-            number = Decimal(str(value))
+            number = Decimal(text)
         except InvalidOperation as exc:
             raise ValueError("Invalid measurement") from exc
-        if not number.is_finite() or abs(number) > Decimal(1000000000):
+        if not number.is_finite() or number.copy_abs() > Decimal(1000000000):
             raise ValueError("Measurement outside supported range")
         return {**data, "value": number}
     return data

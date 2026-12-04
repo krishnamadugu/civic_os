@@ -4,27 +4,30 @@ from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Path as PathParameter
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import Field
+from pydantic import Field, StrictBool
 from sqlalchemy.exc import IntegrityError
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import store
+from . import auth, store
 from .archive import compare, ingest
 from .compiler import compile_mock
 from .demo import AMENDMENT_DATE, benefit, package
 from .dependencies import suggested_graph
 from .documents import consistency, fields, suggest_property
-from .property import Property, geometry
+from .property import Property, PropertyInput, area_discrepancy, geometry
 from .rules import Contract, Fact, Outcome, Rule, evaluate
+from .validation import DocumentText, Label, SyntheticOnly
 
 DEMO_DAY = date(2026, 11, 29)
 STEPS = (
@@ -41,7 +44,12 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="CivicOS | Synthetic demonstration", lifespan=lifespan)
+app = FastAPI(
+    title="CivicOS | Synthetic demonstration",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
@@ -57,7 +65,9 @@ class LocalRequests:
             return
         headers = Headers(scope=scope)
         origin, host = headers.get("origin"), headers.get("host", "")
-        if origin and origin not in {f"http://{host}", f"https://{host}"}:
+        if headers.get("sec-fetch-site") in {"cross-site", "same-site"} or (
+            origin and origin not in {f"http://{host}", f"https://{host}"}
+        ):
             await JSONResponse(
                 {"detail": "Cross-origin write denied"}, status_code=403
             )(scope, receive, send)
@@ -77,6 +87,13 @@ class LocalRequests:
             if not message.get("more_body", False):
                 break
 
+        media_type = headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if body and media_type != "application/json":
+            await JSONResponse({"detail": "Use application/json"}, status_code=415)(
+                scope, receive, send
+            )
+            return
+
         async def replay():
             return {"type": "http.request", "body": bytes(body), "more_body": False}
 
@@ -84,6 +101,135 @@ class LocalRequests:
 
 
 app.add_middleware(LocalRequests)
+
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; "
+    "script-src 'self' 'wasm-unsafe-eval'; script-src-attr 'none'; "
+    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    "font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; "
+    "manifest-src 'self'; object-src 'none'; frame-src 'none'; "
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+)
+_PUBLIC_API = {
+    ("GET", "/api/session"),
+    ("POST", "/api/session/sign-in"),
+    ("POST", "/api/session/sign-out"),
+    ("POST", "/api/partners"),
+}
+_ADMIN_API = {
+    ("POST", "/api/amendment/import"),
+    ("POST", "/api/amendment/approve"),
+    ("GET", "/api/admin/partners"),
+}
+
+
+@app.middleware("http")
+async def protect_api(request: Request, call_next):
+    path = request.scope["path"].rstrip("/")
+    endpoint = (request.method, path)
+    api_route = path == "/api" or path.startswith("/api/")
+    if api_route and endpoint not in _PUBLIC_API:
+        role = await run_in_threadpool(auth.session_role, request)
+        admin_required = (
+            path == "/api/admin"
+            or path.startswith("/api/admin/")
+            or endpoint in _ADMIN_API
+        )
+        if role is None:
+            response = JSONResponse({"detail": "Sign in to continue"}, status_code=401)
+        elif admin_required and role != "admin":
+            response = JSONResponse(
+                {"detail": "Admin access is required"}, status_code=403
+            )
+        else:
+            response = await call_next(request)
+    else:
+        response = await call_next(request)
+    if api_route:
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=(), payment=()"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@app.get("/api/session")
+def session(request: Request):
+    return {"role": auth.session_role(request)}
+
+
+@app.post("/api/session/sign-in")
+def sign_in(request: Request, response: Response, payload: auth.SignIn):
+    return {"role": auth.start_session(request, response, payload)}
+
+
+@app.post("/api/session/sign-out")
+def sign_out(request: Request, response: Response):
+    auth.end_session(request, response)
+    return {"role": None}
+
+
+class PartnerApplication(Contract):
+    name: Label
+    role: Literal["captain", "intermediary", "engineer", "banker", "facilitator"]
+    region: Literal["andhra", "telangana"]
+    identity: Literal["aadhaar", "governmentId"]
+    work: Literal["portfolio", "reference"] | None = None
+
+
+class PartnerDecision(Contract):
+    status: Literal["verified", "rejected"]
+
+
+@app.post("/api/partners", status_code=201)
+def apply_partner(payload: PartnerApplication):
+    if len(payload.name) < 2 or (payload.role != "captain") != (
+        payload.work is not None
+    ):
+        raise HTTPException(422, "Provide the sample evidence for the selected role")
+    id_ = uuid4().hex
+    store.put("partner", id_, {**payload.model_dump(), "id": id_, "status": "pending"})
+    return {"id": id_, "status": "pending"}
+
+
+@app.get("/api/partners")
+def list_partners():
+    return {
+        "applications": [
+            {
+                key: value
+                for key, value in entry.items()
+                if key not in {"identity", "work"}
+            }
+            for entry in store.list_records("partner")
+        ]
+    }
+
+
+@app.get("/api/admin/partners")
+def admin_partners():
+    return {"applications": store.list_records("partner")}
+
+
+@app.post("/api/admin/partners/{id_}/decision")
+def decide_partner(
+    id_: Annotated[str, PathParameter(pattern=r"^[0-9a-f]{32}$")],
+    payload: PartnerDecision,
+):
+    if not store.decide_partner(id_, payload.status):
+        raise HTTPException(409, "Application is missing or already reviewed")
+    return {"status": payload.status}
+
+
+PropertyId = Annotated[str, PathParameter(pattern=r"^[0-9a-f]{32}$")]
+DocumentId = Annotated[str, PathParameter(pattern=r"^[0-9a-f]{64}$")]
 
 
 @app.exception_handler(RequestValidationError)
@@ -100,13 +246,13 @@ def require(kind: str, id_: str) -> dict:
 
 
 class SyntheticText(Contract):
-    text: str = Field(min_length=1, max_length=256_000)
-    synthetic: Literal[True]
+    text: DocumentText
+    synthetic: SyntheticOnly
 
 
 class PropertyPreview(Contract):
-    documents: list[str] = Field(min_length=1, max_length=3)
-    synthetic: Literal[True]
+    documents: list[DocumentText] = Field(min_length=1, max_length=3)
+    synthetic: SyntheticOnly
 
 
 @app.post("/api/properties/document-preview")
@@ -119,24 +265,41 @@ def preview_property(payload: PropertyPreview):
 
 
 class Approval(Contract):
-    reviewer: str = Field(min_length=1, max_length=60)
+    reviewer: Label
 
 
 class Confirm(Contract):
-    field: str
+    field: Literal[
+        "survey_number",
+        "property_reference",
+        "plot_area",
+        "registration_reference",
+        "document_date",
+    ]
 
 
 class BenefitInput(Contract):
-    owns_house: bool | None = None
+    owns_house: StrictBool | None = None
 
 
 @app.get("/api/properties")
 def properties():
-    return store.list_records("property")
+    return [
+        {**entry, "profile": stored_profile(entry).model_dump(mode="json")}
+        for entry in store.list_records("property")
+    ]
+
+
+def stored_profile(entry: dict) -> Property:
+    profile = Property.model_validate(entry["profile"])
+    for key, fact in profile.facts.items():
+        if fact.provenance == "professionally_verified":
+            profile.facts[key] = fact.model_copy(update={"provenance": "unknown"})
+    return profile
 
 
 @app.post("/api/properties", status_code=201)
-def create_property(profile: Property):
+def create_property(profile: PropertyInput):
     id_ = uuid4().hex
     entry = {"id": id_, "profile": profile.model_dump(mode="json")}
     store.put("property", id_, entry)
@@ -144,7 +307,7 @@ def create_property(profile: Property):
 
 
 @app.put("/api/properties/{id_}")
-def update_property(id_: str, profile: Property):
+def update_property(id_: PropertyId, profile: PropertyInput):
     require("property", id_)
     entry = {"id": id_, "profile": profile.model_dump(mode="json")}
     store.put("property", id_, entry, replace=True)
@@ -152,20 +315,22 @@ def update_property(id_: str, profile: Property):
 
 
 def results_for(profile: Property, rules: list[Rule], as_of: date):
-    return (
-        evaluate(
-            rules,
-            profile.facts,
-            as_of,
-            profile.jurisdiction,
-            transition=profile.existing_approval or profile.pending_application,
-        )
-        if (
-            profile.category == "residential"
-            and profile.shape == "rectangle"
-            and not profile.special_cases
-        )
-        else []
+    if (
+        profile.category != "residential"
+        or profile.shape != "rectangle"
+        or profile.special_cases
+    ):
+        return []
+    discrepancy = area_discrepancy(profile)
+    facts = profile.facts
+    if discrepancy:
+        facts = {key: fact for key, fact in facts.items() if key != "plot_area"}
+    return evaluate(
+        rules,
+        facts,
+        as_of,
+        profile.jurisdiction,
+        transition=profile.existing_approval or profile.pending_application,
     )
 
 
@@ -193,10 +358,13 @@ def current_rules():
 
 
 @app.get("/api/properties/{id_}/report")
-def report(id_: str, as_of: date = DEMO_DAY):
-    profile = Property.model_validate(require("property", id_)["profile"])
+def report(id_: PropertyId, as_of: date = DEMO_DAY):
+    profile = stored_profile(require("property", id_))
     results = results_for(profile, active_package(as_of), as_of)
     calculated = geometry(profile)
+    discrepancy = area_discrepancy(profile)
+    if discrepancy:
+        calculated["area_discrepancy"] = discrepancy
     entries = store.list_records(f"document:{id_}")
     checks = consistency(entries)
     geometry_blocked = calculated["status"] == "no_envelope" or calculated.get(
@@ -219,7 +387,7 @@ def report(id_: str, as_of: date = DEMO_DAY):
         status = Outcome.VIOLATED
     elif any(result.status == Outcome.REVIEW for result in results):
         status = Outcome.REVIEW
-    elif any(result.status == Outcome.CONFLICT for result in results):
+    elif discrepancy or any(result.status == Outcome.CONFLICT for result in results):
         status = Outcome.CONFLICT
     elif any(
         result.status == Outcome.UNKNOWN and result.critical for result in results
@@ -245,14 +413,18 @@ def report(id_: str, as_of: date = DEMO_DAY):
 
 
 @app.get("/api/properties/{id_}/documents")
-def documents(id_: str):
+def documents(id_: PropertyId):
     require("property", id_)
+    return document_register(id_)
+
+
+def document_register(id_: str):
     entries = store.list_records(f"document:{id_}")
     return {"documents": entries, "checks": consistency(entries)}
 
 
 @app.post("/api/properties/{id_}/documents", status_code=201)
-def upload_document(id_: str, payload: SyntheticText):
+def upload_document(id_: PropertyId, payload: SyntheticText):
     require("property", id_)
     try:
         document = ingest(payload.text.encode())
@@ -276,7 +448,7 @@ def upload_document(id_: str, payload: SyntheticText):
 
 
 @app.post("/api/properties/{id_}/documents/{doc_id}/confirm")
-def confirm_document(id_: str, doc_id: str, payload: Confirm):
+def confirm_document(id_: PropertyId, doc_id: DocumentId, payload: Confirm):
     kind = f"document:{id_}"
     entry = require(kind, doc_id)
     if payload.field not in entry["fields"]:
@@ -287,20 +459,21 @@ def confirm_document(id_: str, doc_id: str, payload: Confirm):
 
 
 @app.delete("/api/properties/{id_}/documents/{doc_id}")
-def delete_document(id_: str, doc_id: str):
+def delete_document(id_: PropertyId, doc_id: DocumentId):
     if not store.remove(f"document:{id_}", doc_id):
         raise HTTPException(404, "Document not found")
     return {"deleted": True}
 
 
 @app.get("/api/properties/{id_}/registration")
-def registration(id_: str):
+def registration(id_: PropertyId):
     require("property", id_)
     progress = {item["step"] for item in store.list_records(f"progress:{id_}")}
     return {
         "synthetic": True,
         "authority_url": REGISTRAR,
         "charges": "official confirmation required",
+        **document_register(id_),
         "graph": suggested_graph(STEPS),
         "steps": [
             {
@@ -317,7 +490,7 @@ def registration(id_: str):
 
 
 @app.post("/api/properties/{id_}/registration/{step}")
-def complete_step(id_: str, step: str):
+def complete_step(id_: PropertyId, step: Annotated[str, PathParameter(max_length=20)]):
     require("property", id_)
     if step not in {item[0] for item in STEPS}:
         raise HTTPException(404, "Step not found")
@@ -414,8 +587,8 @@ def approve_amendment(payload: Approval):
 def amendment():
     changes = compare(fixture(False), fixture(True))
     statuses = []
-    for entry in properties():
-        profile = Property.model_validate(entry["profile"])
+    for entry in store.list_records("property"):
+        profile = stored_profile(entry)
         if profile.jurisdiction != "guntur_demo":
             continue
         before = {

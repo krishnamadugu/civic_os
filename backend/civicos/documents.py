@@ -2,22 +2,8 @@
 
 from decimal import Decimal, DecimalException
 
+from .property import MEASUREMENT_FIELDS
 from .rules import Fact, normalize
-
-MEASUREMENT_FIELDS = {
-    "plot_area": "m2",
-    "width": "m",
-    "depth": "m",
-    "road_width": "m",
-    "front": "m",
-    "rear": "m",
-    "left": "m",
-    "right": "m",
-    "height": "m",
-    "floors": "count",
-    "footprint": "m2",
-    "floor_area": "m2",
-}
 
 ALLOWED = {
     "survey_number",
@@ -120,6 +106,7 @@ def suggest_property(documents: list[dict]) -> dict:
                 if (
                     number is None
                     or number < 0
+                    or (number != 0 and number.adjusted() < -12)
                     or (key in {"plot_area", "width", "depth"} and number == 0)
                     or (target == "count" and number != number.to_integral_value())
                 ):

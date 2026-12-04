@@ -1,27 +1,51 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'journey_storage.dart'
     if (dart.library.js_interop) 'journey_storage_web.dart';
 
 part 'journey_catalog.dart';
+part 'input_validation.dart';
+part 'housing_assistance.dart';
 part 'marketplace.dart';
 part 'property_partners.dart';
 part 'property_journeys.dart';
+part 'property_records.dart';
+part 'rule_review.dart';
 part 'workspace_design.dart';
+part 'toast.dart';
 part 'workspace_guides.dart';
 
 void main() => runApp(const CivicOS());
 
 typedef Json = Map<String, dynamic>;
 
+const _workspaceKey = 'civicos.workspace.v1';
+const _draftPrefix = 'civicos.property-draft.v1.';
+
+Json _readLocalObject(String key) {
+  final value = readJourneyState(key: key);
+  if (value == null) return {};
+  try {
+    return jsonDecode(value) as Json? ?? {};
+  } on FormatException {
+    return {};
+  } on TypeError {
+    return {};
+  }
+}
+
 class CivicApi {
+  VoidCallback? onSessionExpired;
+
   Future<dynamic> call(String path, {String method = 'GET', Json? body}) async {
     final request = http.Request(method, Uri.base.resolve('/api/$path'));
     if (body != null) {
@@ -30,6 +54,9 @@ class CivicApi {
     }
     final response = await http.Response.fromStream(await request.send());
     final dynamic data = jsonDecode(response.body);
+    if (response.statusCode == 401 && !path.startsWith('session/')) {
+      onSessionExpired?.call();
+    }
     if (response.statusCode >= 400) {
       final detail = (data as Json)['detail'];
       throw Exception(
@@ -40,12 +67,14 @@ class CivicApi {
   }
 }
 
-const ink = Color(0xff142f32);
-const paper = Color(0xfff4f6f5);
-const teal = Color(0xff155e54);
-const line = Color(0xffdce5e2);
-const muted = Color(0xff4c6462);
-const rust = Color(0xff8d422e);
+const ink = Color(0xff17263a);
+const paper = Color(0xfff3f6fa);
+const teal = Color(0xff0e615d);
+const line = Color(0xffd9e2ec);
+const muted = Color(0xff43566b);
+const rust = Color(0xff9b382e);
+const cream = Colors.white;
+const petrolTint = Color(0xffe7f4f1);
 const currentRules = 13;
 const governmentProcess = 14;
 const tutorial = 15;
@@ -61,7 +90,7 @@ const destinations = <(String, IconData)>[
   ('Construction', Icons.square_foot_outlined),
   ('Documents', Icons.folder_open_outlined),
   ('Registration', Icons.assignment_outlined),
-  ('Dependencies', Icons.account_tree_outlined),
+  ('Step order', Icons.account_tree_outlined),
   ('Preflight report', Icons.summarize_outlined),
   ('RegulationDiff', Icons.difference_outlined),
   ('Housing assistance', Icons.volunteer_activism_outlined),
@@ -83,34 +112,55 @@ class CivicOS extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'CivicOS Property & Concierge',
     debugShowCheckedModeBanner: false,
+    builder: (context, child) =>
+        _ToastHost(child: child ?? const SizedBox.shrink()),
     theme: ThemeData(
+      fontFamily: 'Roboto',
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(fontSize: 16, height: 1.45, letterSpacing: 0),
+        bodyMedium: TextStyle(fontSize: 15, height: 1.45, letterSpacing: 0),
+        bodySmall: TextStyle(fontSize: 13, height: 1.4, letterSpacing: 0),
+        labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        labelMedium: TextStyle(fontSize: 13, letterSpacing: 0),
+        labelSmall: TextStyle(fontSize: 12, letterSpacing: 0),
+        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
+        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+        titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+      ),
       dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: cream,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         titleTextStyle: const TextStyle(
           color: ink,
-          fontSize: 23,
-          fontWeight: FontWeight.w800,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
           height: 1.2,
         ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
+        backgroundColor: cream,
         foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
       ),
       listTileTheme: const ListTileThemeData(
         titleTextStyle: TextStyle(
           color: ink,
-          fontWeight: FontWeight.w600,
-          fontSize: 15,
+          fontWeight: FontWeight.w500,
+          fontSize: 14,
         ),
-        subtitleTextStyle: TextStyle(color: muted, fontSize: 13, height: 1.35),
+        subtitleTextStyle: TextStyle(color: muted, fontSize: 14, height: 1.4),
       ),
       dividerTheme: const DividerThemeData(color: line),
 
-      colorScheme: ColorScheme.fromSeed(seedColor: teal, surface: Colors.white),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: teal,
+        primary: teal,
+        secondary: teal,
+        tertiary: rust,
+        error: rust,
+        surface: cream,
+      ),
       scaffoldBackgroundColor: paper,
       useMaterial3: true,
       filledButtonTheme: FilledButtonThemeData(
@@ -124,7 +174,27 @@ class CivicOS extends StatelessWidget {
           ),
         ),
       ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: teal,
+          minimumSize: const Size(0, 44),
+          side: const BorderSide(color: line),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
+        labelStyle: const TextStyle(fontSize: 15, color: muted),
+        floatingLabelStyle: const TextStyle(fontSize: 16, color: teal),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: line),
@@ -134,7 +204,7 @@ class CivicOS extends StatelessWidget {
           borderSide: const BorderSide(color: line),
         ),
         filled: true,
-        fillColor: const Color(0xfff8faf9),
+        fillColor: cream,
       ),
     ),
     home: _MarketplaceShell(api: api ?? CivicApi()),
@@ -148,12 +218,16 @@ class _Workspace extends StatefulWidget {
     required this.onSignOut,
     this.listing,
     this.addOwnedProperty = false,
+    this.admin = false,
+    this.onAdminQueue,
   });
   final CivicApi api;
   final _ProviderRegistry registry;
   final VoidCallback onSignOut;
   final _SampleListing? listing;
   final bool addOwnedProperty;
+  final bool admin;
+  final VoidCallback? onAdminQueue;
 
   @override
   State<_Workspace> createState() => _WorkspaceState();
@@ -173,6 +247,7 @@ class _WorkspaceState extends State<_Workspace> {
 
   bool get districtPage =>
       section == 0 ||
+      section == 10 ||
       section == 11 ||
       section == currentRules ||
       section == governmentProcess ||
@@ -216,14 +291,36 @@ class _WorkspaceState extends State<_Workspace> {
   @override
   void initState() {
     super.initState();
-    if (widget.addOwnedProperty) {
+    final saved = _readLocalObject(_workspaceKey);
+    final page = saved['section'];
+    if (page is int && page >= 0 && page <= browseProperties) section = page;
+    final selected = saved['propertyId'];
+    if (selected is String) propertyId = selected;
+    addingOwned = section == 2 && saved['addingOwned'] == true;
+    if (widget.admin) {
+      section = 12;
+    } else if (widget.addOwnedProperty) {
       addingOwned = true;
       section = 2;
     } else if (widget.listing case final listing?) {
       section = governmentProcess;
+      addingOwned = false;
       selectListing(listing);
     }
+    saveWorkspace();
     content = load();
+  }
+
+  void saveWorkspace() {
+    if (widget.admin) return;
+    writeJourneyState(
+      jsonEncode({
+        'section': section,
+        'propertyId': propertyId,
+        'addingOwned': addingOwned,
+      }),
+      key: _workspaceKey,
+    );
   }
 
   void selectListing(_SampleListing listing) {
@@ -248,29 +345,53 @@ class _WorkspaceState extends State<_Workspace> {
     go(concierge);
   }
 
-  Future<dynamic> load() async {
+  Future<dynamic> load() {
+    final request = loadDestination();
+    // Keep early errors available for FutureBuilder on the next frame.
+    request.ignore();
+    return request;
+  }
+
+  Future<dynamic> loadDestination() async {
     final destination = section;
     if (destination == currentRules) {
       return journeyTracker.isGuntur ? api.call('rules') : null;
     }
-    if ((destination == 11 && journeyTracker.region == _Region.telangana) ||
-        destination == tutorial ||
+    if (destination == 11) {
+      if (journeyTracker.region != _Region.andhra) return null;
+      return api.call('sources');
+    }
+    if (destination == tutorial ||
         destination == partners ||
         destination == browseProperties) {
       return null;
     }
     final selected = propertyId;
     final entries = await api.call('properties') as List;
+    final selectionExists =
+        selected != null && entries.any((entry) => entry['id'] == selected);
     if (mounted && destination == section && selected == propertyId) {
-      setState(() => properties = entries);
+      setState(() {
+        properties = entries;
+        if (selected != null && !selectionExists) {
+          propertyId = null;
+          saveWorkspace();
+        }
+      });
+    }
+    final id = selectionExists ? selected : null;
+    if (destination == 6 && id != null) {
+      final registration =
+          await api.call('properties/$id/registration') as Json;
+      if (registration.containsKey('documents')) return registration;
+      final register = await api.call('properties/$id/documents') as Json;
+      return {...registration, ...register};
     }
     return switch (destination) {
       9 || 12 => api.call('amendment'),
-      11 => api.call('sources'),
-      4 || 8 when selected != null => api.call('properties/$selected/report'),
-      5 when selected != null => api.call('properties/$selected/documents'),
-      6 ||
-      7 when selected != null => api.call('properties/$selected/registration'),
+      4 || 8 when id != null => api.call('properties/$id/report'),
+      5 when id != null => api.call('properties/$id/documents'),
+      7 when id != null => api.call('properties/$id/registration'),
       _ => null,
     };
   }
@@ -285,6 +406,7 @@ class _WorkspaceState extends State<_Workspace> {
           properties.length == 1) {
         propertyId = properties.single['id'] as String;
       }
+      saveWorkspace();
       error = null;
       content = load();
     });
@@ -358,10 +480,10 @@ class _WorkspaceState extends State<_Workspace> {
                           _ => 'REGULATIONS',
                         },
                         style: const TextStyle(
-                          color: Color(0xffa4c4bd),
-                          fontSize: 10,
+                          color: Color(0xffafc1d4),
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
+                          letterSpacing: 0.6,
                         ),
                       ),
                     ),
@@ -375,9 +497,9 @@ class _WorkspaceState extends State<_Workspace> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     selected: section == index,
-                    selectedTileColor: const Color(0xff2c514e),
+                    selectedTileColor: const Color(0xff285452),
                     textColor: Colors.white,
-                    iconColor: const Color(0xffc6ddd2),
+                    iconColor: const Color(0xffc5d9e5),
                     selectedColor: Colors.white,
                     leading: Icon(destinations[index].$2, size: 19),
                     title: Text(destinations[index].$1),
@@ -417,6 +539,16 @@ class _WorkspaceState extends State<_Workspace> {
       final showSidebar = desktop && sidebarOpen;
       final pageWidth = constraints.maxWidth - (showSidebar ? 235 : 0);
       final gutter = (pageWidth * 0.025).clamp(12.0, 32.0);
+      final compactLocations = constraints.maxWidth < 520;
+      final statePicker = locationPicker('State', journeyTracker.region.name, {
+        for (final region in _Region.values) region.name: region.title,
+      }, 'state');
+      final districtPicker = locationPicker(
+        'District',
+        journeyTracker.district,
+        journeyTracker.region.districts,
+        journeyTracker.districtKey,
+      );
       return Scaffold(
         appBar: AppBar(
           leading: desktop && !showSidebar
@@ -434,26 +566,39 @@ class _WorkspaceState extends State<_Workspace> {
               fontSize: constraints.maxWidth < 430 ? 18 : null,
             ),
           ),
+          bottom: compactLocations
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(62),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(flex: 7, child: statePicker),
+                        const SizedBox(width: 8),
+                        Expanded(flex: 5, child: districtPicker),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
           actions: [
-            SizedBox(
-              width: (constraints.maxWidth * 0.25).clamp(76.0, 174.0),
-              child: locationPicker('State', journeyTracker.region.name, {
-                for (final region in _Region.values) region.name: region.title,
-              }, 'state'),
-            ),
-            const SizedBox(width: 8),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: SizedBox(
-                width: (constraints.maxWidth * 0.29).clamp(80.0, 210.0),
-                child: locationPicker(
-                  'District',
-                  journeyTracker.district,
-                  journeyTracker.region.districts,
-                  journeyTracker.districtKey,
+            if (widget.onAdminQueue != null)
+              IconButton(
+                tooltip: 'Partner review queue',
+                onPressed: busy ? null : widget.onAdminQueue,
+                icon: const Icon(Icons.fact_check_outlined),
+              ),
+            if (!compactLocations) ...[
+              SizedBox(width: 204, child: statePicker),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: SizedBox(
+                  width: (constraints.maxWidth * 0.29).clamp(130.0, 210.0),
+                  child: districtPicker,
                 ),
               ),
-            ),
+            ],
             if (desktop)
               IconButton(
                 tooltip: 'Sign out',
@@ -483,6 +628,25 @@ class _WorkspaceState extends State<_Workspace> {
                     _PageHeading(
                       title: destinations[section].$1,
                       icon: destinations[section].$2,
+                      description: switch (section) {
+                        0 => 'Open a saved property, start a paperwork checklist, or explore the demo tools.',
+                        1 => 'Choose a property to review its profile, documents, and checks.',
+                        2 => 'Enter the plot details or use a fictional record to preview suggested values.',
+                        3 => 'Review the saved property profile and its measurements.',
+                        4 => 'See the space left to build after leaving room along each plot boundary.',
+                        5 => 'Compare identifiers and measurements across records for the selected property.',
+                        6 => 'See your records and prepare questions for the registration office.',
+                        7 => 'See which tasks you can start and what to gather first.',
+                        8 => 'Review the fictional rule results, missing facts, and source citations for this proposal.',
+                        9 => 'Compare two versions of a demo rule and see which saved properties are affected.',
+                        10 => 'Explore official housing support for building, buying or renting in an urban area.',
+                        11 => 'Read the fictional rule archives or find district offices and portals that publish official guidance.',
+                        12 => 'See what a rule change means and decide when the demo should use it.',
+                        currentRules => 'See the rules and versions used in the current demo checks.',
+                        governmentProcess => 'Follow the paperwork for your property journey, one step at a time.',
+                        concierge => 'Organize missing paperwork and track a simulated pickup and return.',
+                        _ => null,
+                      },
                       scope: districtPage
                           ? '${journeyTracker.districtName} · District guidance'
                           : 'Guntur · Synthetic demonstration',
@@ -537,13 +701,34 @@ class _WorkspaceState extends State<_Workspace> {
                           );
                         }
                         if (snapshot.hasError) {
-                          return panel('Could not load the workspace', [
-                            Text(snapshot.error.toString()),
-                            TextButton(
-                              onPressed: () => go(section),
-                              child: const Text('Retry'),
-                            ),
-                          ]);
+                          final sourcePage = section == 11;
+                          final failure = panel(
+                            sourcePage
+                                ? 'Could not load the source archives'
+                                : 'Could not load the workspace',
+                            [
+                              Text(
+                                snapshot.error is http.ClientException
+                                    ? 'The browser could not reach the local CivicOS server. Try again.'
+                                    : 'CivicOS could not load this data. Try again.',
+                              ),
+                              TextButton(
+                                onPressed: () => go(section),
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          );
+                          if (!sourcePage) return failure;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              failure,
+                              _DistrictSources(
+                                journeyTracker.region,
+                                journeyTracker.district,
+                              ),
+                            ],
+                          );
                         }
                         return screen(snapshot.data);
                       },
@@ -652,8 +837,7 @@ class _WorkspaceState extends State<_Workspace> {
           if (addingOwned)
             const _Notice(
               icon: Icons.upload_file_outlined,
-              text:
-                  'Add an existing property using fictional text records or manual details, then choose a captain and track its paperwork.',
+              text: 'Add an existing property using fictional text records or manual details, then choose a captain and track its paperwork.',
             ),
           propertyForm(),
         ],
@@ -726,7 +910,7 @@ class _WorkspaceState extends State<_Workspace> {
       7 => dependencyGraph(values),
       8 => report(values),
       9 || 12 => amendment(values),
-      10 => BenefitScreen(api: api),
+      10 => _HousingAssistance(api: api, district: journeyTracker.districtName),
       11 => sources(values),
       _ => const SizedBox.shrink(),
     };
@@ -737,39 +921,59 @@ class _WorkspaceState extends State<_Workspace> {
     go(destination);
   }
 
-  Widget propertyForm({Json? existing}) => PropertyForm(
-    key: ValueKey(propertyId ?? 'new'),
-    existing: existing,
-    busy: busy,
-    preview: (documents) async =>
-        await api.call(
-              'properties/document-preview',
-              method: 'POST',
-              body: {'documents': documents, 'synthetic': true},
-            )
-            as Json,
-    save: (body) => mutate(() async {
-      final item =
-          await api.call(
-                existing == null ? 'properties' : 'properties/$propertyId',
-                method: existing == null ? 'POST' : 'PUT',
-                body: body,
-              )
-              as Json;
-      if (mounted) {
-        propertyId = item['id'] as String;
-        if (addingOwned) {
-          openOwnedProperty(propertyId!);
-        } else {
-          go(3);
+  Widget propertyForm({Json? existing}) {
+    final id = existing == null ? null : propertyId;
+    final draftKey = '$_draftPrefix${id ?? 'new'}';
+    return PropertyForm(
+      key: ValueKey(draftKey),
+      draftKey: draftKey,
+      existing: existing,
+      busy: busy,
+      preview: (documents) async => await api.call(
+        'properties/document-preview',
+        method: 'POST',
+        body: {'documents': documents, 'synthetic': true},
+      ) as Json,
+      save: (body) => mutate(() async {
+        final draft = readJourneyState(key: draftKey);
+        final item = await api.call(
+          id == null ? 'properties' : 'properties/$id',
+          method: id == null ? 'POST' : 'PUT',
+          body: body,
+        ) as Json;
+        if (readJourneyState(key: draftKey) == draft) {
+          removeJourneyState(key: draftKey);
         }
-      }
-    }),
-  );
+        if (mounted) {
+          propertyId = item['id'] as String;
+          if (addingOwned) {
+            openOwnedProperty(propertyId!);
+          } else {
+            go(3);
+          }
+        }
+      }),
+    );
+  }
 
-  Widget construction(Json geometry) => panel('Rectangular plot geometry', [
-    Text(label(geometry['status'])),
+  List<Widget> geometryNotes(Json geometry) => [
     if (geometry['preflight_note'] case final String note) Text(note),
+    if (geometry['area_discrepancy'] case final Map discrepancy)
+      Text(
+        'Declared area (${discrepancy['declared_area_m2']} m²) differs from '
+        'width × depth (${discrepancy['computed_area_m2']} m²) by more than '
+        'the demo tolerance of ${discrepancy['tolerance_m2']} m². Check the plot inputs.',
+      ),
+  ];
+
+  Widget construction(Json geometry) => panel('Where the building could fit', [
+    _StatusTag(switch (geometry['status']) {
+      'calculated' => 'Buildable area calculated',
+      'no_envelope' => 'Setbacks use the whole plot',
+      'unsupported_case' => 'Outside the demo scope',
+      _ => 'Measurements needed',
+    }),
+    ...geometryNotes(geometry),
     if (geometry['status'] == 'calculated') ...[
       const SizedBox(height: 14),
       LayoutBuilder(
@@ -790,7 +994,7 @@ class _WorkspaceState extends State<_Workspace> {
       ),
       const SizedBox(height: 12),
       const Text(
-        'Dark outline: plot. Green area: envelope within the proposed setbacks. Frontage is along the top edge.',
+        'The dark outline marks the plot. The green area is the space left after setbacks, the gaps you leave along the boundaries. The road-facing side is at the top.',
       ),
       for (final key in [
         'plot_area_m2',
@@ -799,7 +1003,10 @@ class _WorkspaceState extends State<_Workspace> {
         'coverage_percent',
         'floor_area_m2',
       ])
-        if (geometry.containsKey(key)) Text('${label(key)} · ${geometry[key]}'),
+        if (geometry.containsKey(key))
+          Text(
+            '${const {'plot_area_m2': 'Plot area (m²)', 'envelope_m2': 'Space inside the setbacks (m²)', 'footprint_m2': 'Ground area covered by the building (m²)', 'coverage_percent': 'Plot covered by the building (%)', 'floor_area_m2': 'Total area across all floors (m²)'}[key]} · ${geometry[key]}',
+          ),
     ] else if (geometry['missing'] case final List missing)
       Text('Enter ${missing.join(', ')} in the digital twin.')
     else if (geometry['reason'] != null)
@@ -807,169 +1014,15 @@ class _WorkspaceState extends State<_Workspace> {
     TextButton(onPressed: () => go(3), child: const Text('Edit plot inputs')),
   ]);
 
-  Widget documentScreen(Json values) => panel('Synthetic property records', [
-    const Text(
-      'Upload UTF-8 text with one field per line, such as plot_area: 120 yd2 or survey_number: DEMO-12.',
-    ),
-    TextButton(
-      onPressed: busy ? null : () => openOwnedProperty(propertyId!),
-      child: const Text('Track paperwork with a captain'),
-    ),
-    TextButton.icon(
-      icon: const Icon(Icons.upload_file),
-      label: const Text('Upload synthetic text'),
-      onPressed: busy
-          ? null
-          : () => mutate(() async {
-              final file = await FilePicker.pickFile(
-                type: FileType.custom,
-                allowedExtensions: ['txt'],
-              );
-              if (file == null) return;
-              final size = await file.length();
-              if (size == null || size > 256000) {
-                throw Exception('Text files must be 256 KB or smaller.');
-              }
-              final bytes = await file.readAsBytes();
-              await api.call(
-                'properties/$propertyId/documents',
-                method: 'POST',
-                body: {'text': utf8.decode(bytes), 'synthetic': true},
-              );
-            }),
-    ),
-    for (final doc in values['documents'] as List)
-      _DetailDisclosure(
-        storageId: 'record/${doc['id']}',
-        icon: Icons.description_outlined,
-        title: 'Record ${(doc['id'] as String).substring(0, 8)}',
-        children: [
-          for (final entry in (doc['fields'] as Json).entries)
-            ListTile(
-              title: Text('${label(entry.key)} · ${entry.value}'),
-              trailing: (doc['confirmed'] as List).contains(entry.key)
-                  ? const _StatusTag('Confirmed')
-                  : TextButton(
-                      onPressed: busy
-                          ? null
-                          : () => mutate(() async {
-                              await api.call(
-                                'properties/$propertyId/documents/${doc['id']}/confirm',
-                                method: 'POST',
-                                body: {'field': entry.key},
-                              );
-                            }),
-                      child: const Text('Confirm'),
-                    ),
-            ),
-          TextButton(
-            onPressed: busy
-                ? null
-                : () => mutate(() async {
-                    await api.call(
-                      'properties/$propertyId/documents/${doc['id']}',
-                      method: 'DELETE',
-                    );
-                  }),
-            child: const Text('Delete synthetic record'),
-          ),
-        ],
-      ),
-    for (final check in values['checks'] as List)
-      if (check['conflict'] == true ||
-          (check['missing_or_unusable'] as List).isNotEmpty)
-        Text(
-          '${label(check['field'])} · ${check['conflict'] == true ? 'Conflicting values' : 'Missing or unusable values'}',
-        ),
-  ]);
-
-  Widget dependencyGraph(Json values) {
-    final graph = values['graph'] as Json;
-    final steps = {
-      for (final step in values['steps'] as List) step['id']: step,
-    };
-    return panel('Suggested dependency graph', [
-      const Text(
-        'Arrows show suggested order. Each step can be tracked independently.',
-      ),
-      const SizedBox(height: 12),
-      for (final edge in graph['edges'] as List)
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Chip(label: Text(steps[edge['from']]['title'] as String)),
-            const Padding(
-              padding: EdgeInsets.only(left: 18, top: 4, bottom: 4),
-              child: Icon(
-                Icons.arrow_downward,
-                semanticLabel: 'Suggested next step',
-              ),
-            ),
-            Chip(label: Text(steps[edge['to']]['title'] as String)),
-          ],
-        ),
-      const SizedBox(height: 12),
-      for (final step in steps.values)
-        if (step['suggested_next'] == true)
-          ListTile(
-            leading: const Icon(Icons.arrow_forward),
-            title: Text(step['title'] as String),
-            subtitle: const Text('Available next action'),
-          ),
-      TextButton(
-        onPressed: () => go(6),
-        child: const Text('Track registration steps'),
-      ),
-    ]);
-  }
-
-  Widget registration(Json values) => panel(
-    section == 6
-        ? 'Suggested transaction checklist'
-        : 'Suggested prerequisites',
-    [
-      const Text(
-        'The demo tracks suggested steps. Confirm statutory documents and charges directly with the registrar.',
-      ),
-      for (final step in values['steps'] as List)
-        ListTile(
-          leading: Icon(
-            step['complete'] == true
-                ? Icons.check_circle_outline
-                : Icons.circle_outlined,
-          ),
-          title: Text(step['title'] as String),
-          subtitle: Text(
-            (step['suggested_dependencies'] as List).isEmpty
-                ? 'No suggested prerequisite'
-                : 'After: ${(step['suggested_dependencies'] as List).map((id) => (values['steps'] as List).firstWhere((item) => item['id'] == id)['title']).join(', ')}',
-          ),
-          trailing: section == 6 && step['complete'] == false
-              ? TextButton(
-                  onPressed: busy
-                      ? null
-                      : () => mutate(() async {
-                          await api.call(
-                            'properties/$propertyId/registration/${step['id']}',
-                            method: 'POST',
-                          );
-                        }),
-                  child: const Text('Complete'),
-                )
-              : null,
-        ),
-      TextButton(
-        onPressed: () =>
-            launchUrl(Uri.parse(values['authority_url'] as String)),
-        child: const Text('Open Guntur District Registrar'),
-      ),
-    ],
-  );
-
   Widget report(Json values) {
     final results = values['results'] as List;
     return _WorkspaceSplit(
       primary: panel('Rule results', [
+        const Text(
+          'Each check compares one part of your proposal with a demo rule. Open a check to read the rule text it uses.',
+          style: TextStyle(color: muted, height: 1.45),
+        ),
+        const SizedBox(height: 12),
         if (results.isEmpty)
           const Text('The property falls outside the supported scenario.'),
         for (final result in results)
@@ -1004,106 +1057,47 @@ class _WorkspaceState extends State<_Workspace> {
             ],
           ),
       ], icon: Icons.rule_outlined),
-      aside: panel(
-        'Synthetic preflight · ${values['property']}',
-        [
-          _Notice(
-            icon: values['overall'] == 'satisfied'
-                ? Icons.check_circle_outline
-                : Icons.info_outline,
-            text: switch (values['overall']) {
-              'satisfied' => 'Synthetic checks satisfied',
-              'violated' => 'Preflight has blockers',
-              'professional_review_required' => 'Review required',
-              'unknown' => 'More information needed',
-              _ => label(values['overall']),
-            },
-            tone: values['overall'] == 'satisfied' ? teal : rust,
-          ),
-          Text('Fixture evaluation date · ${values['as_of']}'),
-          if (values['geometry']['preflight_note'] case final String note)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(note)),
-          Wrap(
-            children: [
-              TextButton(
-                onPressed: () => go(4),
-                child: const Text('View geometry'),
-              ),
-              TextButton(
-                onPressed: () => go(5),
-                child: const Text('Review documents'),
-              ),
-            ],
-          ),
-        ],
-        icon: Icons.summarize_outlined,
-      ),
+      aside: panel('Synthetic preflight · ${values['property']}', [
+        _Notice(
+          icon: values['overall'] == 'satisfied'
+              ? Icons.check_circle_outline
+              : Icons.info_outline,
+          text: switch (values['overall']) {
+            'satisfied' => 'Synthetic checks satisfied',
+            'violated' => 'Preflight has blockers',
+            'conflicting_rules'
+                when values['geometry']['area_discrepancy'] != null =>
+              'Property inputs conflict',
+            'professional_review_required' => 'Review required',
+            'unknown' => 'More information needed',
+            _ => label(values['overall']),
+          },
+          tone: values['overall'] == 'satisfied' ? teal : rust,
+        ),
+        Text(switch (values['overall']) {
+          'satisfied' => 'The proposal meets the checks in this fictional rule set. Open each result to see the limit and source.',
+          'violated' => 'At least one value falls outside a demo limit. Open the relevant result to see what triggered it.',
+          'conflicting_rules' => 'Some checks could not be resolved. Review the geometry notes and the individual rule results.',
+          _ => 'Review the checks that need more information and confirm the underlying measurements or records.',
+        }, style: const TextStyle(color: muted)),
+        const SizedBox(height: 10),
+        Text('Demo rules evaluated on ${values['as_of']}'),
+        ...geometryNotes(values['geometry'] as Json),
+        Wrap(
+          children: [
+            TextButton(
+              onPressed: () => go(4),
+              child: const Text('View geometry'),
+            ),
+            TextButton(
+              onPressed: () => go(5),
+              child: const Text('Review documents'),
+            ),
+          ],
+        ),
+      ], icon: Icons.summarize_outlined),
     );
   }
-
-  Widget amendment(Json values) => panel('Synthetic front-setback amendment', [
-    Text('Fixture effective date · ${values['effective_from']}'),
-    Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: _StatusTag(
-        values['approval'] != null
-            ? 'Approved for synthetic execution'
-            : values['candidate'] != null
-            ? 'Awaiting demo review'
-            : 'Archived fixture available to import',
-        icon: values['approval'] != null
-            ? Icons.verified_outlined
-            : Icons.history_outlined,
-      ),
-    ),
-    for (final change in values['changes'] as List)
-      _DetailDisclosure(
-        storageId: 'amendment/${change['clause']}',
-        title: '${label(change['change'])} · ${change['clause']}',
-        icon: Icons.difference_outlined,
-        children: [
-          _ResponsiveGrid(
-            minColumnWidth: 260,
-            children: [
-              panel('Earlier clause', [
-                Text('${change['before']?['text'] ?? 'Absent'}'),
-              ]),
-              panel('Updated clause', [
-                Text('${change['after']?['text'] ?? 'Absent'}'),
-              ]),
-            ],
-          ),
-        ],
-      ),
-    if (section == 9) ...[
-      const Text(
-        'Projected changed outcomes',
-        style: TextStyle(fontWeight: FontWeight.bold),
-      ),
-      if ((values['projected_changes'] as List).isEmpty)
-        const Text('No saved property has a changed result.'),
-      for (final change in values['projected_changes'] as List)
-        Text(
-          '${change['property']} · ${label(change['before'])} → ${label(change['after'])}',
-        ),
-    ],
-    if (values['candidate'] == null)
-      FilledButton(
-        onPressed: busy
-            ? null
-            : () => mutate(() async {
-                await api.call('amendment/import', method: 'POST');
-              }),
-        child: const Text('Import synthetic candidate'),
-      ),
-    if (values['candidate'] != null && values['approval'] == null)
-      FilledButton(
-        onPressed: busy ? null : () => section == 12 ? approve() : go(12),
-        child: Text(
-          section == 12 ? 'Record demo approval' : 'Open rule review',
-        ),
-      ),
-  ]);
 
   Future<void> approve() async {
     final reviewer = await showDialog<String>(
@@ -1128,29 +1122,80 @@ class _WorkspaceState extends State<_Workspace> {
     );
     if (journeyTracker.region != _Region.andhra) return district;
     return _WorkspaceSplit(
-      primary: district,
+      primary: panel('Synthetic archives', [
+        const Text(
+          'Read the fictional rule text used in the demo and compare the original version with a sample amendment.',
+          style: TextStyle(color: muted, height: 1.45),
+        ),
+        const SizedBox(height: 14),
+        for (final archive
+            in (values['synthetic_archives'] as List).cast<Json>())
+          archiveEntry(archive),
+        OutlinedButton.icon(
+          onPressed: () => go(9),
+          icon: const Icon(Icons.difference_outlined, size: 18),
+          label: const Text('Compare versions'),
+        ),
+      ], icon: Icons.inventory_2_outlined),
       primaryFirst: true,
-      aside: panel('Synthetic archives', [
-        for (final archive in values['synthetic_archives'] as List)
-          _DetailDisclosure(
-            storageId: 'archive/${archive['checksum']}',
-            icon: Icons.inventory_2_outlined,
-            title: '${archive['title']} · version ${archive['version']}',
-            children: [
-              SelectableText('SHA-256 · ${archive['checksum']}'),
-              for (final page in archive['pages'] as List) Text(page as String),
-            ],
-          ),
-      ]),
+      aside: district,
       support: panel('Official research sources', [
         for (final source in values['official_research'] as List)
           if (journeyTracker.district == 'guntur' ||
               !(source['title'] as String).startsWith('Guntur'))
-            TextButton(
-              onPressed: () => launchUrl(Uri.parse(source['url'] as String)),
-              child: Text(source['title'] as String),
-            ),
+            _guideLink(source['title'] as String, source['url'] as String),
       ]),
+    );
+  }
+
+  Widget archiveEntry(Json archive) {
+    final checksum = archive['checksum'] as String;
+    final pages = (archive['pages'] as List).cast<String>();
+    return _DetailDisclosure(
+      storageId: 'archive/$checksum',
+      icon: Icons.description_outlined,
+      title: '${archive['title']} · version ${archive['version']}',
+      subtitle: Text(
+        'Effective ${archive['effective_from']} · Fictional rule text',
+        style: const TextStyle(color: muted),
+      ),
+      children: [
+        for (final (index, page) in pages.indexed) ...[
+          _StatusTag('Page ${index + 1}'),
+          for (final rule
+              in const LineSplitter()
+                  .convert(page)
+                  .where((line) => line.trim().isNotEmpty))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                rule,
+                style: const TextStyle(color: ink, height: 1.45),
+              ),
+            ),
+        ],
+        const Divider(),
+        const Text(
+          'Archive checksum',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        Text(
+          checksum,
+          style: const TextStyle(
+            fontFamily: 'monospace',
+            fontSize: 16,
+            color: muted,
+          ),
+        ),
+        TextButton.icon(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: checksum));
+            if (mounted) _showToast(context, 'Archive checksum copied.');
+          },
+          icon: const Icon(Icons.copy_outlined, size: 16),
+          label: const Text('Copy SHA-256'),
+        ),
+      ],
     );
   }
 }
@@ -1160,7 +1205,7 @@ String label(Object? value) => (value ?? '').toString().replaceAll('_', ' ');
 Widget panel(String title, List<Widget> children, {IconData? icon}) => Card(
   margin: const EdgeInsets.only(bottom: 16),
   elevation: 0,
-  color: Colors.white,
+  color: cream,
   clipBehavior: Clip.antiAlias,
   shape: RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(16),
@@ -1174,17 +1219,17 @@ Widget panel(String title, List<Widget> children, {IconData? icon}) => Card(
         Row(
           children: [
             if (icon != null) ...[
-              Icon(icon, color: teal, size: 20),
-              const SizedBox(width: 8),
+              _IconTile(icon, size: 34),
+              const SizedBox(width: 10),
             ],
             Expanded(
               child: Text(
                 title,
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 19,
-                  height: 1.2,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                  height: 1.25,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -1209,14 +1254,27 @@ class _ReviewerDialogState extends State<ReviewerDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const _DialogHeading(
-      'Record synthetic review',
+      'Activate the updated demo rule?',
       Icons.rate_review_outlined,
     ),
-    content: TextField(
-      autofocus: true,
-      maxLength: 60,
-      decoration: const InputDecoration(labelText: 'Demo reviewer label'),
-      onChanged: (value) => setState(() => reviewer = value.trim()),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'CivicOS will use the updated front setback rule for demo reports dated on or after the change date. Enter a name for the local review record.',
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          autofocus: true,
+          maxLength: 60,
+          decoration: InputDecoration(
+            labelText: 'Demo reviewer name',
+            errorText: reviewer.isEmpty ? null : _labelError(reviewer),
+          ),
+          onChanged: (value) => setState(() => reviewer = value),
+        ),
+      ],
     ),
     actions: [
       TextButton(
@@ -1224,10 +1282,10 @@ class _ReviewerDialogState extends State<ReviewerDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: reviewer.isEmpty
-            ? null
-            : () => Navigator.pop(context, reviewer),
-        child: const Text('Approve fixture'),
+        onPressed: _labelError(reviewer) == null
+            ? () => Navigator.pop(context, reviewer.trim())
+            : null,
+        child: const Text('Activate updated rule'),
       ),
     ],
   );
@@ -1252,11 +1310,13 @@ class PropertyForm extends StatefulWidget {
   const PropertyForm({
     super.key,
     this.existing,
+    required this.draftKey,
     required this.busy,
     required this.save,
     required this.preview,
   });
   final Json? existing;
+  final String draftKey;
   final bool busy;
   final ValueChanged<Json> save;
   final Future<Json> Function(List<String>) preview;
@@ -1267,6 +1327,7 @@ class PropertyForm extends StatefulWidget {
 
 class _PropertyFormState extends State<PropertyForm> {
   final form = GlobalKey<FormState>();
+  final reviewForm = GlobalKey<FormState>();
   late final TextEditingController name;
   late final Map<String, TextEditingController> values;
   late bool jurisdiction, irregular, residential, prior, pending;
@@ -1275,6 +1336,7 @@ class _PropertyFormState extends State<PropertyForm> {
   Json? suggestions;
   String? previewError;
   final imported = <String, Json>{};
+  final selectedUnits = <String, String>{};
 
   @override
   void initState() {
@@ -1293,6 +1355,59 @@ class _PropertyFormState extends State<PropertyForm> {
           text: existing?['facts']?[key]?['value']?.toString() ?? '',
         ),
     };
+    restoreDraft();
+  }
+
+  void restoreDraft() {
+    final draft = _readLocalObject(widget.draftKey);
+    if (draft['review'] case final Json review) {
+      if (review['facts'] is Json && review['warnings'] is Json) {
+        loadSuggestions(review);
+      }
+    }
+    if (draft['name'] case final String value) name.text = value;
+    if (draft['values'] case final Json fields) {
+      for (final key in inputs.keys) {
+        if (fields[key] case final String value) values[key]!.text = value;
+      }
+    }
+    if (draft['units'] case final Json units) {
+      for (final key in inputs.keys) {
+        if (units[key] case final String unit) selectedUnits[key] = unit;
+      }
+    }
+    showForm = widget.existing != null || draft['showForm'] == true;
+    jurisdiction = _draftFlag(draft, 'jurisdiction', jurisdiction);
+    irregular = _draftFlag(draft, 'irregular', irregular);
+    residential = _draftFlag(draft, 'residential', residential);
+    prior = _draftFlag(draft, 'prior', prior);
+    pending = _draftFlag(draft, 'pending', pending);
+  }
+
+  bool _draftFlag(Json draft, String key, bool fallback) =>
+      draft[key] is bool ? draft[key] as bool : fallback;
+
+  void saveDraft() => writeJourneyState(
+    jsonEncode({
+      'name': name.text,
+      'values': {
+        for (final entry in values.entries) entry.key: entry.value.text,
+      },
+      'units': selectedUnits,
+      'showForm': showForm,
+      'jurisdiction': jurisdiction,
+      'irregular': irregular,
+      'residential': residential,
+      'prior': prior,
+      'pending': pending,
+      'review': suggestions,
+    }),
+    key: widget.draftKey,
+  );
+
+  void updateDraft(VoidCallback change) {
+    setState(change);
+    saveDraft();
   }
 
   @override
@@ -1320,10 +1435,12 @@ class _PropertyFormState extends State<PropertyForm> {
       '42',
       '84',
     ];
+    imported.clear();
+    selectedUnits.clear();
     for (final (index, key) in inputs.keys.indexed) {
       values[key]!.text = example[index];
     }
-    setState(() {
+    updateDraft(() {
       jurisdiction = true;
       showForm = true;
     });
@@ -1361,17 +1478,31 @@ class _PropertyFormState extends State<PropertyForm> {
           if (bytes.length > 100000 || bytesRead > 300000) {
             throw const FormatException('Choose text files under 100 KB each.');
           }
-          documents.add(utf8.decode(bytes));
+          documents.add(_validatedDocumentText(bytes));
         }
       }
       final result = await widget.preview(documents);
-      if (mounted) setState(() => suggestions = result);
+      if (mounted) {
+        updateDraft(() => loadSuggestions(result));
+        if (MediaQuery.sizeOf(context).width < 760) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final review = reviewForm.currentContext;
+            if (review != null) {
+              Scrollable.ensureVisible(
+                review,
+                alignment: 0.05,
+                duration: MediaQuery.disableAnimationsOf(review)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 250),
+              );
+            }
+          });
+        }
+      }
     } catch (error) {
       if (mounted) {
         setState(
-          () => previewError = error is FormatException
-              ? error.message
-              : 'We could not preview these files. Check the format or enter details manually.',
+          () => previewError = error is FormatException ? error.message : 'We could not preview these files. Check the format or enter details manually.',
         );
       }
     } finally {
@@ -1379,35 +1510,163 @@ class _PropertyFormState extends State<PropertyForm> {
     }
   }
 
-  void useSuggestions() {
-    final preview = suggestions!;
-    name.text = preview['name'] as String? ?? '';
-    final facts = preview['facts'] as Json;
+  void loadSuggestions(Json preview) {
+    final title = preview['name'];
+    name.text = title is String ? title : '';
     imported.clear();
-    for (final entry in facts.entries) {
-      final fact = entry.value as Json;
-      imported[entry.key] = fact;
-      values[entry.key]!.text = fact['value'].toString();
+    selectedUnits.clear();
+    final facts = preview['facts'] as Json;
+    for (final key in inputs.keys) {
+      values[key]!.clear();
+      if (facts[key] case {
+        'value': final String value,
+        'unit': final String unit,
+      }) {
+        values[key]!.text = value;
+        imported[key] = {'value': value, 'unit': unit};
+        selectedUnits[key] = unit;
+      }
     }
-    setState(() => showForm = true);
+    final warnings = preview['warnings'] as Json;
+    suggestions = {
+      'name': title is String ? title : null,
+      'facts': Map.of(imported),
+      'warnings': {
+        for (final entry in warnings.entries)
+          if (entry.value is String) entry.key: entry.value,
+      },
+    };
   }
 
   String fieldUnit(String key) =>
-      (imported[key]?['unit'] ??
-              widget.existing?['facts']?[key]?['unit'] ??
-              inputs[key]!.$2)
-          as String;
+      selectedUnits[key] ??
+      (widget.existing?['facts']?[key]?['unit'] as String?) ??
+      inputs[key]!.$2;
+
+  bool matchesFact(Json? fact, String value, String unit) =>
+      fact != null && fact['value'].toString() == value && fact['unit'] == unit;
 
   Json savedFact(String key) {
     final value = values[key]!.text.trim();
+    final unit = fieldUnit(key);
     final prior = widget.existing?['facts']?[key] as Json?;
     var provenance = 'user_declared';
-    if (imported[key]?['value'].toString() == value) {
+    if (matchesFact(imported[key], value, unit)) {
       provenance = 'user_confirmed';
-    } else if (prior != null && prior['value'].toString() == value) {
-      provenance = prior['provenance'] as String? ?? 'user_declared';
+    } else if (matchesFact(prior, value, unit)) {
+      provenance = prior?['provenance'] as String? ?? 'user_declared';
     }
-    return {'value': value, 'unit': fieldUnit(key), 'provenance': provenance};
+    return {'value': value, 'unit': unit, 'provenance': provenance};
+  }
+
+  String? validateMeasurement(String key, String? text) {
+    if (text == null || text.trim().isEmpty) return null;
+    final amount = text.trim();
+    final number = amount.length <= 64 && _measurementSyntax.hasMatch(amount)
+        ? double.tryParse(amount)
+        : null;
+    if (number == null || !number.isFinite || number < 0) {
+      return 'Enter a nonnegative number';
+    }
+    if (number > 1000000000) return 'Enter a smaller number';
+    final mantissa = amount.toLowerCase().split('e').first;
+    if ((number == 0 && RegExp(r'[1-9]').hasMatch(mantissa)) ||
+        (number > 0 && number < 1e-12)) {
+      return 'Enter a larger number';
+    }
+    if (key == 'floors' && number != number.truncate()) {
+      return 'Enter a whole number';
+    }
+    return null;
+  }
+
+  Widget measurementField(String key, {bool review = false}) {
+    final unit = fieldUnit(key);
+    final label = inputs[key]!.$1;
+    final units = switch (inputs[key]!.$2) {
+      'm' => ['m', 'ft'],
+      'm2' || 'yd2' => ['m2', 'yd2'],
+      _ => ['count'],
+    };
+    if (!units.contains(unit)) units.add(unit);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Semantics(
+                label: label,
+                child: TextFormField(
+                  key: ValueKey('measurement-value-$key'),
+                  controller: values[key],
+                  enabled: !reading,
+                  decoration: const InputDecoration(hintText: 'Value'),
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: key != 'floors',
+                  ),
+                  validator: (text) => validateMeasurement(key, text),
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  onChanged: (_) {
+                    if (!review && imported.containsKey(key)) setState(() {});
+                    saveDraft();
+                  },
+                ),
+              ),
+            ),
+            if (units.length > 1) ...[
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 84,
+                child: Semantics(
+                  label: '$label unit',
+                  child: DropdownButtonFormField<String>(
+                    key: ValueKey('measurement-unit-$key-$unit'),
+                    initialValue: unit,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 12,
+                      ),
+                    ),
+                    items: [
+                      for (final option in units)
+                        DropdownMenuItem(
+                          value: option,
+                          child: Text(displayUnit(option)),
+                        ),
+                    ],
+                    onChanged: reading
+                        ? null
+                        : (option) {
+                            if (option != null) {
+                              updateDraft(() => selectedUnits[key] = option);
+                            }
+                          },
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (!review &&
+            matchesFact(imported[key], values[key]!.text.trim(), unit))
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'From document',
+              style: TextStyle(color: muted, fontSize: 12),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget importStep() {
@@ -1415,114 +1674,153 @@ class _PropertyFormState extends State<PropertyForm> {
     final facts = preview?['facts'] as Json? ?? {};
     final warnings = preview?['warnings'] as Json? ?? {};
     final title = preview?['name'] as String?;
-    return _ResponsiveGrid(
-      minColumnWidth: 400,
-      children: [
-        panel('Start with your documents', [
-          const _IconTile(Icons.upload_file_outlined),
-          const SizedBox(height: 12),
-          const Text(
-            'Upload up to three synthetic .txt files with labeled fields, such as plot_area: 120 yd2. Review the extracted details before saving.',
-            style: TextStyle(color: muted, height: 1.45),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: reading ? null : () => previewDocuments(),
-                icon: const Icon(Icons.folder_open_outlined),
-                label: Text(
-                  preview == null
-                      ? 'Upload documents'
-                      : 'Choose other documents',
-                ),
-              ),
-              OutlinedButton(
-                onPressed: reading
-                    ? null
-                    : () => previewDocuments(example: true),
-                child: const Text('Try a sample document'),
-              ),
-            ],
-          ),
-          if (reading)
-            const Padding(
-              padding: EdgeInsets.only(top: 12),
-              child: LinearProgressIndicator(
-                semanticsLabel: 'Reading documents',
-              ),
+    final upload = panel('Start with your documents', [
+      const _IconTile(Icons.upload_file_outlined),
+      const SizedBox(height: 12),
+      const Text(
+        'Upload up to three synthetic .txt files with labeled fields, such as plot_area: 120 yd2. Review the extracted details before saving.',
+        style: TextStyle(color: muted, height: 1.45),
+      ),
+      const SizedBox(height: 16),
+      Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        children: [
+          FilledButton.icon(
+            onPressed: reading ? null : () => previewDocuments(),
+            icon: const Icon(Icons.folder_open_outlined),
+            label: Text(
+              preview == null ? 'Upload documents' : 'Choose other documents',
             ),
-          if (previewError case final String message)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: _Notice(
-                icon: Icons.error_outline,
-                text: message,
-                tone: rust,
-              ),
-            ),
-        ]),
-        if (preview != null)
-          panel('Review suggested details', [
-            if (title == null && facts.isEmpty)
-              const Text(
-                'No supported values were found. You can enter your details manually.',
-              )
-            else ...[
-              const Text(
-                'Check these values against your records before using them. Missing details will stay blank.',
-                style: TextStyle(color: muted),
-              ),
-              if (title != null)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Property label'),
-                  subtitle: Text(title),
+          ),
+          OutlinedButton(
+            onPressed: reading ? null : () => previewDocuments(example: true),
+            child: const Text('Try a sample document'),
+          ),
+        ],
+      ),
+      if (reading)
+        const Padding(
+          padding: EdgeInsets.only(top: 12),
+          child: LinearProgressIndicator(semanticsLabel: 'Reading documents'),
+        ),
+      if (previewError case final String message)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: _Notice(icon: Icons.error_outline, text: message, tone: rust),
+        ),
+    ]);
+    final review = preview == null
+        ? null
+        : Form(
+            key: reviewForm,
+            child: panel('Review suggested details', [
+              if (title == null && facts.isEmpty)
+                const Text(
+                  'No supported values were found. You can enter your details manually.',
+                )
+              else ...[
+                const Text(
+                  'Check the values and choose the units shown in your records. Changing a unit keeps the number you entered.',
+                  style: TextStyle(color: muted, height: 1.4),
                 ),
-              for (final entry in facts.entries)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(inputs[entry.key]!.$1),
-                  trailing: Text(
-                    '${entry.value['value']} ${displayUnit(entry.value['unit'] as String)}'
-                        .trim(),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: name,
+                  onChanged: (_) => saveDraft(),
+                  enabled: !reading,
+                  maxLength: 60,
+                  decoration: const InputDecoration(
+                    labelText: 'Property label',
                   ),
+                  validator: (value) => value == null || value.isEmpty
+                      ? null
+                      : _labelError(value),
                 ),
-            ],
-            for (final warning in warnings.entries)
-              _Notice(
-                icon: Icons.info_outline,
-                text:
-                    '${inputs[warning.key]?.$1 ?? 'Property label'} · ${warning.value}',
-                tone: rust,
-              ),
-            if (title != null || facts.isNotEmpty)
-              FilledButton(
-                onPressed: reading ? null : useSuggestions,
-                child: const Text('Use these details'),
-              ),
-          ]),
-        panel('Other ways to start', [
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: reading
-                    ? null
-                    : () => setState(() => showForm = true),
-                child: const Text('Enter details manually'),
-              ),
-              TextButton(
-                onPressed: reading ? null : fillExample,
-                child: const Text('Fill the 120 sq yd example'),
-              ),
-            ],
+                for (final key in facts.keys)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: measurementField(key, review: true),
+                  ),
+              ],
+              for (final warning in warnings.entries)
+                _Notice(
+                  icon: Icons.info_outline,
+                  text:
+                      '${inputs[warning.key]?.$1 ?? 'Property label'} · ${warning.value}',
+                  tone: rust,
+                ),
+              if (title != null || facts.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: reading
+                      ? null
+                      : () {
+                          if (reviewForm.currentState!.validate()) {
+                            updateDraft(() => showForm = true);
+                          }
+                        },
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Text('Use these details'),
+                ),
+              ],
+            ]),
+          );
+    final manual = panel('Other ways to start', [
+      Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        children: [
+          OutlinedButton(
+            onPressed: reading
+                ? null
+                : () => updateDraft(() => showForm = true),
+            child: const Text('Enter details manually'),
           ),
-        ]),
-      ],
+          TextButton(
+            onPressed: reading ? null : fillExample,
+            child: const Text('Fill the 120 sq yd example'),
+          ),
+        ],
+      ),
+    ]);
+    if (review == null) {
+      return _ResponsiveGrid(minColumnWidth: 400, children: [upload, manual]);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 16.0;
+        if (constraints.maxWidth < 720) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              upload,
+              const SizedBox(height: gap),
+              review,
+              const SizedBox(height: gap),
+              manual,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  upload,
+                  const SizedBox(height: gap),
+                  manual,
+                ],
+              ),
+            ),
+            const SizedBox(width: gap),
+            Expanded(flex: 3, child: review),
+          ],
+        );
+      },
     );
   }
 
@@ -1537,8 +1835,6 @@ class _PropertyFormState extends State<PropertyForm> {
       'pending_application': pending,
       'special_cases': widget.existing?['special_cases'] ?? [],
       'facts': {
-        for (final entry in (widget.existing?['facts'] as Json? ?? {}).entries)
-          if (!inputs.containsKey(entry.key)) entry.key: entry.value,
         for (final entry in inputs.entries)
           if (values[entry.key]!.text.trim().isNotEmpty)
             entry.key: savedFact(entry.key),
@@ -1550,9 +1846,9 @@ class _PropertyFormState extends State<PropertyForm> {
     LayoutBuilder(
       builder: (context, constraints) {
         const gap = 12.0;
-        final columns = ((constraints.maxWidth + gap) / (150 + gap))
+        final columns = ((constraints.maxWidth + gap) / (205 + gap))
             .floor()
-            .clamp(1, fields.length);
+            .clamp(1, 2);
         final fieldWidth =
             (constraints.maxWidth - (columns - 1) * gap) / columns;
         return Wrap(
@@ -1560,33 +1856,7 @@ class _PropertyFormState extends State<PropertyForm> {
           runSpacing: gap,
           children: [
             for (final key in fields)
-              SizedBox(
-                width: fieldWidth,
-                child: TextFormField(
-                  controller: values[key],
-                  decoration: InputDecoration(
-                    labelText: inputs[key]!.$1,
-                    suffixText: displayUnit(fieldUnit(key)),
-                    helperText: imported.containsKey(key)
-                        ? 'From document'
-                        : null,
-                  ),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  validator: (text) {
-                    if (text == null || text.trim().isEmpty) return null;
-                    final number = double.tryParse(text);
-                    if (number == null || !number.isFinite || number < 0) {
-                      return 'Enter a nonnegative number';
-                    }
-                    if (key == 'floors' && number != number.truncate()) {
-                      return 'Enter a whole number';
-                    }
-                    return null;
-                  },
-                ),
-              ),
+              SizedBox(width: fieldWidth, child: measurementField(key)),
           ],
         );
       },
@@ -1627,8 +1897,7 @@ class _PropertyFormState extends State<PropertyForm> {
               if (widget.existing == null && imported.isNotEmpty)
                 const _Notice(
                   icon: Icons.check_circle_outline,
-                  text:
-                      'Document details added. You can edit them or save now and complete the proposal later.',
+                  text: 'Document details added. You can edit them or save now and complete the proposal later.',
                 ),
               if (showForm &&
                   (suggestions?['warnings'] as Json? ?? {}).isNotEmpty)
@@ -1640,31 +1909,31 @@ class _PropertyFormState extends State<PropertyForm> {
               panel('Property details', [
                 TextFormField(
                   controller: name,
+                  onChanged: (_) => saveDraft(),
                   maxLength: 60,
                   decoration: const InputDecoration(
                     labelText: 'Property label',
                   ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter a property label'
-                      : null,
+                  validator: (value) => _labelError(value),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: jurisdiction,
                   title: const Text('Use the synthetic Guntur jurisdiction'),
-                  onChanged: (value) => setState(() => jurisdiction = value!),
+                  onChanged: (value) =>
+                      updateDraft(() => jurisdiction = value!),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: residential,
                   title: const Text('Residential property'),
-                  onChanged: (value) => setState(() => residential = value!),
+                  onChanged: (value) => updateDraft(() => residential = value!),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: irregular,
                   title: const Text('Irregular plot'),
-                  onChanged: (value) => setState(() => irregular = value!),
+                  onChanged: (value) => updateDraft(() => irregular = value!),
                 ),
                 ExpansionTile(
                   key: const PageStorageKey('property-approval-history'),
@@ -1676,13 +1945,13 @@ class _PropertyFormState extends State<PropertyForm> {
                       contentPadding: EdgeInsets.zero,
                       value: prior,
                       title: const Text('Existing approval'),
-                      onChanged: (value) => setState(() => prior = value!),
+                      onChanged: (value) => updateDraft(() => prior = value!),
                     ),
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       value: pending,
                       title: const Text('Pending application'),
-                      onChanged: (value) => setState(() => pending = value!),
+                      onChanged: (value) => updateDraft(() => pending = value!),
                     ),
                   ],
                 ),
@@ -1691,13 +1960,16 @@ class _PropertyFormState extends State<PropertyForm> {
                 panel('Measurements and proposal', [
                   ExpansionTile(
                     key: const PageStorageKey('property-measurements'),
+                    initiallyExpanded: imported.isNotEmpty,
+                    shape: const Border(),
+                    collapsedShape: const Border(),
                     maintainState: true,
                     tilePadding: EdgeInsets.zero,
                     title: const Text('Review or add measurements'),
                     subtitle: const Text('Optional when you first save'),
                     children: [
                       _ResponsiveGrid(
-                        minColumnWidth: 375,
+                        minColumnWidth: 340,
                         children: measurementSections(),
                       ),
                     ],
@@ -1705,7 +1977,7 @@ class _PropertyFormState extends State<PropertyForm> {
                 ])
               else
                 _ResponsiveGrid(
-                  minColumnWidth: 375,
+                  minColumnWidth: 340,
                   children: measurementSections(),
                 ),
               const Text(
@@ -1765,61 +2037,4 @@ class PlotPainter extends CustomPainter {
   @override
   bool shouldRepaint(PlotPainter oldDelegate) =>
       geometry != oldDelegate.geometry;
-}
-
-class BenefitScreen extends StatefulWidget {
-  const BenefitScreen({super.key, required this.api});
-  final CivicApi api;
-
-  @override
-  State<BenefitScreen> createState() => _BenefitScreenState();
-}
-
-class _BenefitScreenState extends State<BenefitScreen> {
-  String answer = 'unknown';
-  Future<dynamic>? result;
-
-  @override
-  Widget build(BuildContext context) => panel('Illustrative housing screen', [
-    const Text(
-      'This invented criterion demonstrates the engine. See the source explorer for actual PMAY-U guidance.',
-    ),
-    const SizedBox(height: 12),
-    DropdownButtonFormField<String>(
-      initialValue: answer,
-      decoration: const InputDecoration(
-        labelText: 'Does the applicant already own a house?',
-      ),
-      items: const [
-        DropdownMenuItem(value: 'unknown', child: Text('Unknown')),
-        DropdownMenuItem(value: 'yes', child: Text('Yes')),
-        DropdownMenuItem(value: 'no', child: Text('No')),
-      ],
-      onChanged: (value) => setState(() => answer = value!),
-    ),
-    const SizedBox(height: 12),
-    FilledButton(
-      onPressed: () => setState(() {
-        result = widget.api.call(
-          'benefits',
-          method: 'POST',
-          body: {'owns_house': answer == 'unknown' ? null : answer == 'yes'},
-        );
-      }),
-      child: const Text('Evaluate synthetic criterion'),
-    ),
-    FutureBuilder<dynamic>(
-      future: result,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) return Text(snapshot.error.toString());
-        if (snapshot.hasData) {
-          return Text(label(snapshot.data['results'][0]['status']));
-        }
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LinearProgressIndicator();
-        }
-        return const SizedBox.shrink();
-      },
-    ),
-  ]);
 }

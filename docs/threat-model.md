@@ -2,7 +2,8 @@
 
 | Surface | Control | Residual exposure |
 | --- | --- | --- |
-| Local API | Loopback bind, trusted Host and same-origin write checks | Local processes and users share the server. Authentication and authorization are required for hosted data. |
+| Local API | Loopback bind, trusted Host, same-origin write checks and server session roles | The demo uses a shared workspace. Hosted data requires isolated accounts and production identity. |
+| Browser scripts and framing | Same-origin CSP, no inline scripts or nested frames, SHA-384 for the local bootstrap, and HTTPS HSTS | Build files and the release HTML remain under the local operator's control. |
 | Uploads | 350,000-byte request bound, 256,000-byte UTF-8 fixture limit, allow-listed extracted fields, SHA-256 duplicate detection and deletion | Users can mislabel real data. SQLite has no secure erasure or per-user access controls. |
 | PDF | No web PDF ingestion. Local CLI supports only operator-selected, trusted fixtures with byte and page limits. | Untrusted PDFs require isolated resource-limited processing. |
 | AI and SSRF | No model route, no external lookup from input, no redirects, fixed optional provider URL, structured output | The external adapter needs isolated operator validation before real use. |

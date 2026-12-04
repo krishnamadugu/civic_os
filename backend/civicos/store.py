@@ -11,6 +11,7 @@ from sqlalchemy import (
     Table,
     create_engine,
     delete,
+    func,
     insert,
     select,
     update,
@@ -68,5 +69,37 @@ def remove(kind: str, id_: str) -> bool:
     with engine.begin() as connection:
         result = connection.execute(
             delete(records).where(records.c.kind == kind, records.c.id == id_)
+        )
+        return result.rowcount == 1
+
+
+def issue_session(
+    previous: str | None, key: str, role: str, now: int, expires: int
+) -> None:
+    with engine.begin() as connection:
+        expired = records.c.body["expires_at"].as_integer() <= now
+        connection.execute(
+            delete(records).where(
+                records.c.kind == "session",
+                expired if previous is None else (expired | (records.c.id == previous)),
+            )
+        )
+        connection.execute(
+            insert(records).values(
+                kind="session", id=key, body={"role": role, "expires_at": expires}
+            )
+        )
+
+
+def decide_partner(id_: str, status: str) -> bool:
+    with engine.begin() as connection:
+        result = connection.execute(
+            update(records)
+            .where(
+                records.c.kind == "partner",
+                records.c.id == id_,
+                records.c.body["status"].as_string() == "pending",
+            )
+            .values(body=func.json_set(records.c.body, "$.status", status))
         )
         return result.rowcount == 1

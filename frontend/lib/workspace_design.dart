@@ -4,21 +4,23 @@ class _IconTile extends StatelessWidget {
   const _IconTile(
     this.icon, {
     this.foreground = teal,
-    this.background = const Color(0xffe4f1eb),
+    this.background = petrolTint,
+    this.size = 42,
   });
   final IconData icon;
   final Color foreground;
   final Color background;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
+    width: size,
+    height: size,
     decoration: BoxDecoration(
       color: background,
       borderRadius: BorderRadius.circular(11),
     ),
-    child: Icon(icon, color: foreground, size: 21),
+    child: Icon(icon, color: foreground, size: size / 2),
   );
 }
 
@@ -42,20 +44,20 @@ class _PageHeading extends StatelessWidget {
     required this.title,
     required this.icon,
     required this.scope,
+    this.description,
   });
   final String title;
   final IconData icon;
   final String scope;
+  final String? description;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xffdef0e7), Color(0xfff8fbf8)],
-      ),
-      border: Border.all(color: const Color(0xffc9e2d7)),
-      borderRadius: BorderRadius.circular(18),
+      color: cream,
+      border: Border.all(color: line),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -66,26 +68,37 @@ class _PageHeading extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _IconTile(icon, foreground: Colors.white, background: teal),
+            _IconTile(icon, size: 46),
             const SizedBox(width: 12),
             Flexible(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 25,
-                  height: 1.15,
-                  fontWeight: FontWeight.w800,
-                  color: ink,
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      letterSpacing: -.45,
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: ink,
+                    ),
+                  ),
+                  if (description case final String detail)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        detail,
+                        style: const TextStyle(color: muted, height: 1.35),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
         ),
-        _StatusTag(
-          scope,
-          tone: const Color(0xff714717),
-          icon: Icons.place_outlined,
-        ),
+        _StatusTag(scope, tone: muted, icon: Icons.place_outlined),
       ],
     ),
   );
@@ -116,8 +129,8 @@ class _StatusTag extends StatelessWidget {
             text,
             style: TextStyle(
               color: tone,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -134,6 +147,7 @@ class _DetailDisclosure extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.highlighted = false,
+    this.initiallyExpanded = false,
   });
 
   final String storageId;
@@ -142,17 +156,19 @@ class _DetailDisclosure extends StatelessWidget {
   final Widget? subtitle;
   final IconData? icon;
   final bool highlighted;
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 8),
     decoration: BoxDecoration(
-      color: highlighted ? const Color(0xffedf7f1) : const Color(0xfff8faf9),
+      color: highlighted ? petrolTint : cream,
       border: Border.all(color: highlighted ? const Color(0xffa9ccba) : line),
       borderRadius: BorderRadius.circular(12),
     ),
     child: ExpansionTile(
       key: PageStorageKey(storageId),
+      initiallyExpanded: initiallyExpanded,
       shape: const Border(),
       collapsedShape: const Border(),
       tilePadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
@@ -165,7 +181,10 @@ class _DetailDisclosure extends StatelessWidget {
         style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
       ),
       subtitle: subtitle,
-      children: children,
+      children: [
+        for (final (index, child) in children.indexed)
+          KeyedSubtree(key: PageStorageKey(index), child: child),
+      ],
     ),
   );
 }
@@ -189,7 +208,7 @@ class _WorkspaceSplit extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(flex: 2, child: primary),
-              const SizedBox(width: 16),
+              const SizedBox(width: 20),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -221,17 +240,19 @@ class _Notice extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
     decoration: BoxDecoration(
-      color: tone.withValues(alpha: .08),
+      color: tone.withValues(alpha: .07),
+      border: Border.all(color: tone.withValues(alpha: .24)),
       borderRadius: BorderRadius.circular(10),
     ),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, color: tone, size: 20),
         const SizedBox(width: 9),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(color: tone, fontWeight: FontWeight.w700),
+            style: TextStyle(color: tone, fontWeight: FontWeight.w500),
           ),
         ),
       ],
@@ -383,10 +404,10 @@ class _DashboardHero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Get your property paperwork moving.',
+                'Plan your property paperwork',
                 style: TextStyle(
-                  fontSize: wide ? 48 : 36,
-                  fontWeight: FontWeight.w800,
+                  fontSize: wide ? 39 : 29,
+                  fontWeight: FontWeight.w700,
                   color: ink,
                   height: 1.08,
                   letterSpacing: -1.2,
@@ -394,8 +415,8 @@ class _DashboardHero extends StatelessWidget {
               ),
               const SizedBox(height: 15),
               const Text(
-                'Upload records for a property you already own, choose a captain and track document pickup, approval steps and return.',
-                style: TextStyle(fontSize: 16, color: muted, height: 1.48),
+                'Add a property to see which records to gather, compare the details, and follow a checklist for your next step.',
+                style: TextStyle(fontSize: 16, color: muted, height: 1.5),
               ),
               const SizedBox(height: 20),
               Wrap(
@@ -445,16 +466,34 @@ class _PaperworkSteps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    color: ink,
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff163147), Color(0xff124740)],
+      ),
+    ),
     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (icon, title) in const [
-          (Icons.upload_file_outlined, 'Add property records'),
-          (Icons.support_agent_outlined, 'Choose a captain'),
-          (Icons.assignment_outlined, 'Track paperwork and approvals'),
+        for (final (icon, title, detail) in const [
+          (
+            Icons.upload_file_outlined,
+            'Add property details',
+            'Enter measurements or try a fictional record.',
+          ),
+          (
+            Icons.assignment_outlined,
+            'Review your checklist',
+            'See what to gather and which details to compare.',
+          ),
+          (
+            Icons.support_agent_outlined,
+            'Try the concierge demo',
+            'Choose a sample captain and track pickup and return.',
+          ),
         ])
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -462,18 +501,31 @@ class _PaperworkSteps extends StatelessWidget {
               children: [
                 _IconTile(
                   icon,
-                  foreground: const Color(0xffd9efbe),
+                  foreground: cream,
                   background: const Color(0xff31534e),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        detail,
+                        style: const TextStyle(
+                          color: Color(0xffd7e5ee),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

@@ -2,6 +2,7 @@ part of 'main.dart';
 
 const _demoEmail = 'demo@civicos.test';
 const _demoPassword = 'CivicOS-demo-2026';
+const _demoAdminEmail = 'admin@civicos.test';
 const _demoOtp = '000000';
 const _heroPhoto = 'assets/properties/courtyard-home.jpg';
 
@@ -66,45 +67,127 @@ class _MarketplaceShell extends StatefulWidget {
 }
 
 class _MarketplaceShellState extends State<_MarketplaceShell> {
-  final registry = _ProviderRegistry();
-  bool signedIn = false;
+  late final registry = _ProviderRegistry(widget.api);
+  String? role;
+  bool loading = true;
+  bool adminRules = false;
   _SampleListing? listing;
   bool addOwnedProperty = false;
 
-  Future<void> signIn({_SampleListing? selected, bool owned = false}) async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (_) => const _DemoSignIn(),
-    );
-    if (mounted && accepted == true) {
-      setState(() {
-        listing = selected;
-        addOwnedProperty = owned;
-        signedIn = true;
-      });
-    }
+  @override
+  void initState() {
+    super.initState();
+    removeJourneyState(key: 'civicos.demo-session.v1');
+    widget.api.onSessionExpired = clearSession;
+    restoreSession();
   }
 
   @override
-  Widget build(BuildContext context) => signedIn
-      ? _Workspace(
-          api: widget.api,
-          registry: registry,
-          listing: listing,
-          addOwnedProperty: addOwnedProperty,
-          onSignOut: () => setState(() {
-            signedIn = false;
-            listing = null;
-            addOwnedProperty = false;
-          }),
-        )
-      : _MarketplaceHome(registry: registry, signIn: signIn);
+  void dispose() {
+    widget.api.onSessionExpired = null;
+    super.dispose();
+  }
+
+  Future<void> restoreSession() async {
+    try {
+      final session = await widget.api.call('session') as Json;
+      final serverRole = session['role'] as String?;
+      if (serverRole != null) await registry.load(admin: serverRole == 'admin');
+      if (mounted) setState(() => role = serverRole);
+    } catch (_) {
+      if (mounted) clearSession();
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  void clearSession() {
+    if (!mounted) return;
+    setState(() {
+      role = null;
+      adminRules = false;
+      listing = null;
+      addOwnedProperty = false;
+      registry.applications.clear();
+    });
+  }
+
+  Future<void> signOut() async {
+    try {
+      await widget.api.call('session/sign-out', method: 'POST');
+      clearSession();
+    } catch (_) {
+      if (mounted) {
+        _showToast(context, 'Could not sign out. Try again.', error: true);
+      }
+    }
+  }
+
+  Future<void> signIn({_SampleListing? selected, bool owned = false}) =>
+      openSignIn(selected: selected, owned: owned);
+
+  Future<void> signInAsAdmin() => openSignIn(admin: true);
+
+  Future<void> openSignIn({
+    bool admin = false,
+    _SampleListing? selected,
+    bool owned = false,
+  }) async {
+    final accepted = await showDialog<String>(
+      context: context,
+      builder: (_) => _DemoSignIn(api: widget.api, admin: admin),
+    );
+    if (!mounted || accepted == null) return;
+    setState(() {
+      listing = selected;
+      addOwnedProperty = owned;
+      loading = true;
+    });
+    await restoreSession();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (role == 'admin' && !adminRules) {
+      return _PartnerAdminConsole(
+        registry: registry,
+        onSignOut: signOut,
+        onRuleReview: () => setState(() => adminRules = true),
+      );
+    }
+    if (role != null) {
+      return _Workspace(
+        api: widget.api,
+        registry: registry,
+        listing: listing,
+        addOwnedProperty: addOwnedProperty,
+        admin: role == 'admin',
+        onAdminQueue: role == 'admin'
+            ? () => setState(() => adminRules = false)
+            : null,
+        onSignOut: signOut,
+      );
+    }
+    return _MarketplaceHome(
+      registry: registry,
+      signIn: signIn,
+      signInAsAdmin: signInAsAdmin,
+    );
+  }
 }
 
 class _MarketplaceHome extends StatefulWidget {
-  const _MarketplaceHome({required this.registry, required this.signIn});
+  const _MarketplaceHome({
+    required this.registry,
+    required this.signIn,
+    required this.signInAsAdmin,
+  });
   final _ProviderRegistry registry;
   final Future<void> Function({_SampleListing? selected, bool owned}) signIn;
+  final VoidCallback signInAsAdmin;
 
   @override
   State<_MarketplaceHome> createState() => _MarketplaceHomeState();
@@ -112,6 +195,11 @@ class _MarketplaceHome extends StatefulWidget {
 
 class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final listings = GlobalKey();
+
+  double get pageGutter =>
+      math.max(16, (MediaQuery.sizeOf(context).width - 1300) / 2);
+
+  double get sectionGap => MediaQuery.sizeOf(context).width >= 850 ? 72 : 32;
 
   void browse() {
     final context = listings.currentContext;
@@ -126,27 +214,23 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   Future<void> apply() async {
     final saved = await _applyAsPartner(context, widget.registry);
     if (mounted && saved == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.registry.savedLocally
-                ? 'Demo application saved and awaiting review.'
-                : 'Demo application is awaiting review for this session.',
-          ),
-        ),
+      _showToast(
+        context,
+        'Your demo application is awaiting review.',
+        title: 'Application saved',
       );
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xfff8f6f0),
+    backgroundColor: paper,
     appBar: AppBar(
-      backgroundColor: const Color(0xfff8f6f0),
-      titleSpacing: 16,
+      backgroundColor: paper,
+      titleSpacing: pageGutter,
       title: const Text(
         'CivicOS',
-        style: TextStyle(fontWeight: FontWeight.w900, color: ink),
+        style: TextStyle(fontWeight: FontWeight.w700, color: ink),
       ),
       actions: [
         if (MediaQuery.sizeOf(context).width < 480)
@@ -162,7 +246,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             label: const Text('Become a partner'),
           ),
         Padding(
-          padding: const EdgeInsets.only(right: 12, left: 4),
+          padding: EdgeInsets.only(right: pageGutter, left: 8),
           child: FilledButton(
             onPressed: () => widget.signIn(),
             child: const Text('Sign in'),
@@ -179,34 +263,15 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _hero(),
-              const SizedBox(height: 28),
-              _ResponsiveGrid(
-                minColumnWidth: 260,
-                children: [
-                  _homeService(
-                    Icons.upload_file_outlined,
-                    'Upload your property records',
-                    'Start with a property you already own. Use fictional text records or enter the details manually in this demo.',
-                  ),
-                  _homeService(
-                    Icons.support_agent_outlined,
-                    'Choose a property captain',
-                    'Compare demo captains, choose a pickup window and track the work through document return.',
-                  ),
-                  _homeService(
-                    Icons.fact_check_outlined,
-                    'Track paperwork and approvals',
-                    'See the document checklist, approval steps and captain updates in one place.',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
+              SizedBox(height: sectionGap),
+              _homeServices(),
+              SizedBox(height: sectionGap),
               Text(
                 'Sample properties',
                 key: listings,
                 style: const TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w700,
                   color: ink,
                 ),
               ),
@@ -214,8 +279,16 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                 signInRequired: true,
                 onSelect: (listing) => widget.signIn(selected: listing),
               ),
-              const SizedBox(height: 24),
+              SizedBox(height: sectionGap),
               _PartnerBanner(apply: apply),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: widget.signInAsAdmin,
+                  child: const Text('Demo admin sign-in'),
+                ),
+              ),
             ],
           ),
         ),
@@ -226,10 +299,33 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   Widget _hero() => LayoutBuilder(
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 830;
+      final actions = [
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: teal,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => widget.signIn(owned: true),
+          child: const Text('Add an existing property'),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: teal,
+            minimumSize: const Size(0, 48),
+          ),
+          onPressed: browse,
+          child: const Text('Browse demo listings'),
+        ),
+      ];
       final copy = Container(
-        padding: const EdgeInsets.all(26),
+        padding: EdgeInsets.all(wide ? 34 : 22),
         decoration: BoxDecoration(
-          color: ink,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [cream, petrolTint],
+          ),
+          border: Border.all(color: line),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
@@ -237,43 +333,34 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Get help with the paperwork for a property you own.',
+              'Know what paperwork to prepare',
               style: TextStyle(
-                fontSize: wide ? 43 : 34,
+                fontSize: wide ? 44 : 32,
                 height: 1.06,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                color: ink,
               ),
             ),
             const SizedBox(height: 16),
             const Text(
-              'Add your existing property and upload its records. Choose a CivicOS Captain to coordinate the approval process and track each step from document pickup to return.',
-              style: TextStyle(
-                fontSize: 16,
-                height: 1.45,
-                color: Color(0xffd6e7de),
-              ),
+              'Try a fictional property to see which records to gather, compare details across documents, and follow a checklist for your next step.',
+              style: TextStyle(fontSize: 16, height: 1.45, color: muted),
             ),
             const SizedBox(height: 22),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xffd9efbe),
-                    foregroundColor: ink,
-                  ),
-                  onPressed: () => widget.signIn(owned: true),
-                  child: const Text('Add an existing property'),
+            if (constraints.maxWidth < 420)
+              SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    actions.first,
+                    const SizedBox(height: 6),
+                    actions.last,
+                  ],
                 ),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  onPressed: browse,
-                  child: const Text('Browse demo listings'),
-                ),
-              ],
-            ),
+              )
+            else
+              Wrap(spacing: 10, runSpacing: 8, children: actions),
           ],
         ),
       );
@@ -284,7 +371,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: copy),
-              const SizedBox(width: 16),
+              const SizedBox(width: 20),
               Expanded(child: photo),
             ],
           ),
@@ -297,10 +384,54 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
     },
   );
 
-  Widget _homeService(IconData icon, String title, String details) =>
+  Widget _homeServices() => LayoutBuilder(
+    builder: (context, constraints) {
+      final services = [
+        _homeService(
+          'property-record',
+          'Upload your property records',
+          'Start with a property you already own. Add a fictional text record or enter its details.',
+        ),
+        _homeService(
+          'document-pickup',
+          'Choose a property captain',
+          'See how a captain is selected and try scheduling a fictional pickup.',
+        ),
+        _homeService(
+          'paperwork-check',
+          'Track paperwork and approvals',
+          'See which documents you have and follow the work through handover.',
+        ),
+      ];
+      if (constraints.maxWidth < 850) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: services,
+        );
+      }
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, service) in services.indexed) ...[
+              if (index > 0) const SizedBox(width: 20),
+              Expanded(child: service),
+            ],
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _homeService(String icon, String title, String details) =>
       panel(title, [
-        _IconTile(icon),
-        const SizedBox(height: 10),
+        SvgPicture.asset(
+          'assets/icons/$icon.svg',
+          width: 28,
+          height: 28,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(height: 12),
         Text(details, style: const TextStyle(height: 1.45, color: muted)),
       ]);
 }
@@ -312,7 +443,7 @@ class _PartnerBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: cream,
       border: Border.all(color: line),
       borderRadius: BorderRadius.circular(22),
     ),
@@ -333,20 +464,20 @@ class _PartnerBanner extends StatelessWidget {
                     'Become a CivicOS partner',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: wide ? 34 : 28,
+                      fontSize: wide ? 30 : 24,
                       height: 1.12,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 12),
                   const Text(
                     'Help property owners get their paperwork in order. Apply as a captain, agent, engineer or lending partner.',
-                    style: TextStyle(color: Color(0xffd6e7de), height: 1.45),
+                    style: TextStyle(color: petrolTint, height: 1.45),
                   ),
                   const SizedBox(height: 18),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xffd9efbe),
+                      backgroundColor: cream,
                       foregroundColor: ink,
                     ),
                     onPressed: apply,
@@ -394,7 +525,7 @@ class _PartnerBanner extends StatelessWidget {
               _PartnerStep(
                 '2',
                 'Add sample evidence',
-                'Select identity, credentials and past work.',
+                'Select the sample documents for your role.',
               ),
               _PartnerStep(
                 '3',
@@ -432,7 +563,7 @@ class _PartnerStep extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(color: ink, fontWeight: FontWeight.w800),
+              style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
             ),
             Text(detail, style: const TextStyle(color: muted, height: 1.4)),
           ],
@@ -512,40 +643,56 @@ class _ListingBrowserState extends State<_ListingBrowser> {
       borderRadius: BorderRadius.circular(16),
       side: const BorderSide(color: line),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _MarketplacePhoto(listing.photo, height: 170, radius: 0),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                listing.title,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                ),
+    child: Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () => showListing(listing),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _MarketplacePhoto(listing.photo, height: 170, radius: 0),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          listing.title,
+                          style: const TextStyle(
+                            color: ink,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        color: teal,
+                        size: 19,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(listing.location, style: const TextStyle(color: muted)),
+                  Text(listing.details),
+                  const SizedBox(height: 12),
+                  Text(
+                    listing.price,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: teal,
+                    ),
+                  ),
+                ],
               ),
-              Text(listing.location),
-              Text(listing.details),
-              const SizedBox(height: 8),
-              Text(
-                listing.price,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: teal,
-                ),
-              ),
-              TextButton(
-                onPressed: () => showListing(listing),
-                child: Text('View ${listing.title}'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 }
@@ -574,7 +721,7 @@ class _ListingPreview extends StatelessWidget {
           style: const TextStyle(
             color: teal,
             fontSize: 30,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const Text('Example asking price', style: TextStyle(color: muted)),
@@ -585,8 +732,7 @@ class _ListingPreview extends StatelessWidget {
         const SizedBox(height: 16),
         const _Notice(
           icon: Icons.checklist_outlined,
-          text:
-              'Open the property checklist to review documents, approvals and captain support.',
+          text: 'Open the property checklist to review documents, approvals and captain support.',
         ),
       ],
     );
@@ -673,7 +819,9 @@ class _MarketplacePhoto extends StatelessWidget {
 }
 
 class _DemoSignIn extends StatefulWidget {
-  const _DemoSignIn();
+  const _DemoSignIn({required this.api, this.admin = false});
+  final CivicApi api;
+  final bool admin;
 
   @override
   State<_DemoSignIn> createState() => _DemoSignInState();
@@ -686,22 +834,56 @@ class _DemoSignInState extends State<_DemoSignIn> {
   bool verify = false;
   String? error;
 
-  void submit() {
-    if (verify) {
-      if (otp.text.trim() == _demoOtp) {
-        Navigator.pop(context, true);
-      } else {
-        setState(() => error = 'Enter the six-digit demo code.');
+  String get accountEmail => widget.admin ? _demoAdminEmail : _demoEmail;
+  bool busy = false;
+
+  Future<void> submit() async {
+    if (busy) return;
+    if (!verify) {
+      if (email.text.trim().toLowerCase() != accountEmail ||
+          password.text.isEmpty) {
+        setState(
+          () => error = widget.admin
+              ? 'Enter the demo admin email and the password configured on the server.'
+              : 'Enter the demo email and password.',
+        );
+        return;
       }
-    } else if (email.text.trim().toLowerCase() == _demoEmail &&
-        password.text == _demoPassword) {
-      password.clear();
       setState(() {
         verify = true;
         error = null;
       });
-    } else {
-      setState(() => error = 'Use the test email and password shown below.');
+      return;
+    }
+    if (otp.text.trim().length != _demoOtp.length) {
+      setState(() => error = 'Enter the six-digit demo code.');
+      return;
+    }
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.api.call(
+        'session/sign-in',
+        method: 'POST',
+        body: {
+          'email': email.text.trim(),
+          'password': password.text,
+          'code': otp.text.trim(),
+        },
+      ) as Json;
+      if (!mounted) return;
+      password.clear();
+      Navigator.pop(context, result['role'] as String?);
+    } catch (exception) {
+      if (!mounted) return;
+      setState(() {
+        busy = false;
+        verify = false;
+        otp.clear();
+        error = exception.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
@@ -717,7 +899,11 @@ class _DemoSignInState extends State<_DemoSignIn> {
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
     title: _DialogHeading(
-      verify ? 'Verify demo sign-in' : 'Sign in to CivicOS',
+      verify
+          ? 'Verify demo sign-in'
+          : widget.admin
+          ? 'Sign in as demo admin'
+          : 'Sign in to CivicOS',
       verify ? Icons.verified_user_outlined : Icons.lock_outline,
     ),
     content: SizedBox(
@@ -757,12 +943,14 @@ class _DemoSignInState extends State<_DemoSignIn> {
             TextField(
               controller: email,
               keyboardType: TextInputType.emailAddress,
+              inputFormatters: [LengthLimitingTextInputFormatter(254)],
               decoration: const InputDecoration(labelText: 'Demo email'),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: password,
               obscureText: true,
+              inputFormatters: [LengthLimitingTextInputFormatter(128)],
               onSubmitted: (_) => submit(),
               decoration: const InputDecoration(labelText: 'Demo password'),
             ),
@@ -770,21 +958,27 @@ class _DemoSignInState extends State<_DemoSignIn> {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
               decoration: BoxDecoration(
-                color: const Color(0xffedf7f1),
+                color: petrolTint,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SelectableText('$_demoEmail\n$_demoPassword'),
-                  TextButton.icon(
-                    onPressed: () {
-                      email.text = _demoEmail;
-                      password.text = _demoPassword;
-                    },
-                    icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('Use test credentials'),
-                  ),
+                  if (widget.admin)
+                    const Text(
+                      'Use admin@civicos.test and the admin password set on the server.',
+                    )
+                  else ...[
+                    const SelectableText('$_demoEmail\n$_demoPassword'),
+                    TextButton.icon(
+                      onPressed: () {
+                        email.text = accountEmail;
+                        password.text = _demoPassword;
+                      },
+                      icon: const Icon(Icons.edit_note_outlined),
+                      label: const Text('Use test credentials'),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -796,11 +990,11 @@ class _DemoSignInState extends State<_DemoSignIn> {
     ),
     actions: [
       TextButton(
-        onPressed: () => Navigator.pop(context),
+        onPressed: busy ? null : () => Navigator.pop(context),
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: submit,
+        onPressed: busy ? null : submit,
         child: Text(
           verify ? 'Verify and continue' : 'Continue to verification',
         ),

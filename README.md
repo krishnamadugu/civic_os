@@ -8,8 +8,10 @@ Use synthetic data only. All outcomes apply to the demonstration fixtures.
 
 ## Run locally
 
-Requires Python 3.12 or 3.13, uv, and Flutter 3.44.4. Download dependencies once,
+Requires Python 3.12 or 3.13, uv, and Flutter 3.50.1. Download dependencies once,
 then run the local release without AI credentials or internet access.
+Make prefers a Flutter SDK at `.toolchains/flutter` when present. You can
+also select an SDK explicitly with `make web FLUTTER=/path/to/flutter/bin/flutter`.
 
 ```sh
 make setup
@@ -17,7 +19,10 @@ make web
 make serve
 ```
 
-Open [CivicOS](http://127.0.0.1:8000/) or the [API explorer](http://127.0.0.1:8000/docs).
+`make web` builds with local Flutter assets and stamps the bootstrap
+script's integrity value. See [Security](SECURITY.md) for the HTTP policy.
+
+Open [CivicOS](http://127.0.0.1:8000/) or the [API schema](http://127.0.0.1:8000/openapi.json).
 If port 8000 is occupied, run `make serve PORT=18737` and open that port.
 For a direct Uvicorn launch from the repository root, sync the backend environment
 to install CivicOS, then use that environment’s Python interpreter.
@@ -46,19 +51,32 @@ property’s document screen. The initial upload previews and extracts fields,
 and the document screen can attach synthetic text records to the property.
 
 Choose **Become a partner** to apply as a fictional captain, property
-intermediary, engineer, bank representative or loan facilitator. Review the
-role-specific mock checks in **Property partners**. An approved captain
+intermediary, engineer, bank representative or loan facilitator. Check
+application status in **Property partners**. To simulate a decision, sign
+out and use **Demo admin sign-in** below the public partner section. The
+admin queue reads the local server's demo applications. An approved captain
 appears in the **Property Concierge** picker for their service state, and
 approved specialists can be added to a pickup request.
 
-Applications require sample identity evidence, a role-specific sample
-credential, and a sample portfolio or previous-work reference. Use the
-provided sample options. The review desk displays them and includes a
-previous-work check for new applications.
+Captains select a sample identity document and service ID for pickup and
+handover work. Specialists also select a sample portfolio or previous-work
+reference. The review desk uses the evidence for each role.
 
-The fixed test code and sign-in are a browser demonstration. The loopback
-API has no account authentication. The review flow collects fictional display
-names only and performs no real identity or credential checks.
+The loopback API checks a server session on every protected request. The
+browser receives an eight-hour Secure, HttpOnly, SameSite=Strict cookie;
+sign-out revokes the session. The ordinary demo account is shared. To change
+its password, set `CIVICOS_DEMO_USER_PASSWORD` in the server environment.
+
+To enable admin sign-in, set `CIVICOS_DEMO_ADMIN_PASSWORD` to a distinct
+password of at least 12 characters in the server environment before starting
+CivicOS. Sign in as `admin@civicos.test` with that password and demo code
+`000000`. Partner decisions and rule preparation and activation require an
+admin session. The fixed code is for the demonstration. Keep this release
+on loopback with fictional data.
+
+Partner applications and decisions are stored in the local SQLite database.
+Older browser-only applications remain in browser storage and must be
+resubmitted to enter the server review queue.
 
 ## Start a property from a document
 
@@ -104,14 +122,15 @@ documents and sends no requests to a concierge or government office.
    of 53.55 m². Open **Preflight report** to inspect the five fixture assertions.
 3. Upload [deed.txt](examples/deed.txt) and [tax.txt](examples/tax.txt) in
    **Documents**. A 120 yd² vs. 120 m² plot-area conflict triggers review.
-4. Open **Registration** and **Dependencies** to follow suggested steps and
+4. Open **Registration** and **Step order** to follow suggested steps and
    locate the official registrar. Delete either conflicting fixture to isolate
    the amendment in the preflight.
-5. In **RegulationDiff**, import the synthetic amendment and inspect the affected
-   properties. Open **Rule review** and record a synthetic approval.
+5. Inspect affected properties in **RegulationDiff**. Sign in as the configured
+   demo admin, then open **Rule review** to prepare and activate the update.
 6. Reopen **Preflight report**. The proposed 2.5 m front setback satisfied
    version 1 and violates version 2. The other four outcomes are unchanged.
-7. Open **Housing assistance** and compare a declared answer with **Unknown**.
+7. Open **Housing assistance** and choose a goal to find an official starting
+   point. Expand **Try the fictional demo check** to compare sample answers.
 
 See [architecture](docs/architecture.md), [limits](docs/limitations.md),
 [regulatory research](docs/regulatory-research.md), and [verification](evidence/verification.md).

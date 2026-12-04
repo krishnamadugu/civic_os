@@ -1,11 +1,13 @@
 from datetime import date
 from decimal import Decimal
+from hashlib import sha256
 
 import pytest
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
-from civicos import store
+from civicos import auth, store
 from civicos.api import app
 from civicos.archive import compare, ingest
 from civicos.demo import AMENDMENT_DATE, DEMO_DATE, benefit, package
@@ -131,11 +133,31 @@ def test_clause_changes():
         ingest(b"not a pdf", pdf=True)
 
 
+_TEST_ADMIN_PASSWORD = "fixture-admin-passphrase"
+
+
+def sign_in_as(client, role="user"):
+    email, password = {
+        "user": ("demo@civicos.test", "CivicOS-demo-2026"),
+        "admin": ("admin@civicos.test", _TEST_ADMIN_PASSWORD),
+    }[role]
+    response = client.post(
+        "/api/session/sign-in",
+        json={"email": email, "password": password, "code": "000000"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"role": role}
+    return response
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'civicos.sqlite'}")
     monkeypatch.setattr(store, "engine", engine)
-    with TestClient(app) as test:
+    monkeypatch.setenv("CIVICOS_DEMO_ADMIN_PASSWORD", _TEST_ADMIN_PASSWORD)
+    monkeypatch.delenv("CIVICOS_DEMO_USER_PASSWORD", raising=False)
+    with TestClient(app, base_url="https://testserver") as test:
+        sign_in_as(test)
         yield test
     engine.dispose()
 
@@ -161,6 +183,8 @@ def add_property(client, name="Demo plot", **kwargs):
 
 
 def test_amendment_end_to_end(client):
+    sign_in_as(client, "admin")
+
     def listed_rules():
         response = client.get("/api/rules")
         response.raise_for_status()
@@ -223,7 +247,15 @@ def test_document_workflow(client):
         client.get(f"/api/properties/{id_}/report").json()["overall"]
         == "professional_review_required"
     )
+    register = f"/api/properties/{id_}/registration"
+    registered = client.get(register).json()
+    records = client.get(url).json()
+    assert registered["documents"] == records["documents"]
+    assert registered["checks"] == records["checks"]
+    assert len(registered["documents"]) == 2
+    assert client.get(f"/api/properties/{other}/registration").json()["documents"] == []
     assert client.delete(f"{url}/{doc_id}").status_code == 200
+    assert len(client.get(register).json()["documents"]) == 1
     assert client.get(f"/api/properties/{id_}/report").json()["overall"] == "satisfied"
 
 
@@ -248,7 +280,219 @@ def test_security_and_unsupported(client):
     assert client.post(f"/api/properties/{id_}/registration/collect").status_code == 200
 
 
+def test_security_headers_cover_public_and_denied_requests(client):
+    client.cookies.clear()
+    for scheme in ("http", "https"):
+        for path, expected in (("/api/session", 200), ("/api/properties", 401)):
+            response = client.get(f"{scheme}://testserver{path}")
+            assert response.status_code == expected
+            assert response.headers["x-frame-options"] == "DENY"
+            assert response.headers["x-content-type-options"] == "nosniff"
+            assert response.headers["referrer-policy"] == "no-referrer"
+            assert "camera=()" in response.headers["permissions-policy"]
+            policy = response.headers["content-security-policy"]
+            assert "frame-ancestors 'none'" in policy
+            assert "script-src 'self' 'wasm-unsafe-eval'" in policy
+            assert "script-src-attr 'none'" in policy
+            assert response.headers.get("strict-transport-security") == (
+                "max-age=31536000" if scheme == "https" else None
+            )
+
+
+def test_all_restricted_api_routes_require_server_session(client):
+    client.cookies.clear()
+    public = {
+        ("GET", "/api/session"),
+        ("POST", "/api/session/sign-in"),
+        ("POST", "/api/session/sign-out"),
+        ("POST", "/api/partners"),
+    }
+    for route in app.routes:
+        if isinstance(route, APIRoute) and route.path.startswith("/api/"):
+            path = (
+                route.path.replace("{id_}", "1" * 32)
+                .replace("{doc_id}", "2" * 64)
+                .replace("{step}", "collect")
+            )
+            for method in route.methods:
+                if (method, route.path) not in public:
+                    assert client.request(method, path).status_code == 401, (
+                        method,
+                        path,
+                    )
+    assert client.get("/api/session").json() == {"role": None}
+
+
+def test_session_cookie_rotates_expires_and_is_revoked_on_sign_out(client):
+    original = client.cookies[auth.COOKIE]
+    current_response = sign_in_as(client)
+    renewed = client.cookies[auth.COOKIE]
+    assert original != renewed
+    cookie = current_response.headers["set-cookie"]
+    assert all(
+        flag in cookie for flag in ("HttpOnly", "Secure", "SameSite=strict", "Path=/")
+    )
+    assert "Domain=" not in cookie
+    assert current_response.headers["cache-control"] == "no-store"
+    assert store.get("session", renewed) is None
+    assert store.get("session", sha256(renewed.encode()).hexdigest()) is not None
+    assert (
+        client.get(
+            "/api/properties", headers={"Cookie": f"{auth.COOKIE}={original}"}
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/session/sign-out", headers={"Origin": "https://elsewhere.example"}
+        ).status_code
+        == 403
+    )
+    assert client.get("/api/properties").status_code == 200
+    assert client.post("/api/session/sign-out").status_code == 200
+    assert (
+        client.get(
+            "/api/properties", headers={"Cookie": f"{auth.COOKIE}={renewed}"}
+        ).status_code
+        == 401
+    )
+    sign_in_as(client)
+    key = sha256(client.cookies[auth.COOKIE].encode()).hexdigest()
+    store.put("session", key, {"role": "user", "expires_at": 0}, replace=True)
+    assert client.get("/api/properties").status_code == 401
+    assert store.get("session", key) is None
+
+
+def test_admin_actions_are_authorized_on_server(client, monkeypatch):
+    client.cookies.clear()
+    pending = client.post(
+        "/api/partners",
+        json={
+            "name": "Fictional Courier",
+            "role": "captain",
+            "region": "andhra",
+            "identity": "governmentId",
+        },
+    )
+    assert pending.status_code == 201
+    path = f"/api/admin/partners/{pending.json()['id']}/decision"
+    assert client.get("/api/partners").status_code == 401
+    sign_in_as(client)
+    assert "identity" not in client.get("/api/partners").json()["applications"][0]
+    assert client.get("/api/admin/partners").status_code == 403
+    assert client.post(path, json={"status": "verified"}).status_code == 403
+    assert client.post("/api/amendment/import").status_code == 403
+    assert (
+        client.post("/api/amendment/approve", json={"reviewer": "Demo"}).status_code
+        == 403
+    )
+    monkeypatch.delenv("CIVICOS_DEMO_ADMIN_PASSWORD")
+    assert (
+        client.post(
+            "/api/session/sign-in",
+            json={
+                "email": "admin@civicos.test",
+                "password": _TEST_ADMIN_PASSWORD,
+                "code": "000000",
+            },
+        ).status_code
+        == 401
+    )
+    monkeypatch.setenv("CIVICOS_DEMO_ADMIN_PASSWORD", _TEST_ADMIN_PASSWORD)
+    sign_in_as(client, "admin")
+    assert (
+        client.get("/api/admin/partners").json()["applications"][0]["identity"]
+        == "governmentId"
+    )
+    assert client.post(path, json={"status": "verified"}).status_code == 200
+    assert client.post(path, json={"status": "rejected"}).status_code == 409
+    assert client.get("/api/partners").json()["applications"][0]["status"] == "verified"
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"name": "<b>Demo</b>"},
+        {"name": "Demo\nlabel"},
+        {"name": "   "},
+        {"existing_approval": "true"},
+        {"facts": {"unused": {"value": "7", "unit": "m"}}},
+        {"facts": {"height": {"value": "2"}}},
+        {"facts": {"height": {"value": "1e99999999", "unit": "m"}}},
+        {"facts": {"height": {"value": "1e-99999999", "unit": "m"}}},
+    ],
+)
+def test_property_rejects_invalid_input_on_create_and_update(client, data):
+    id_ = add_property(client)
+    body = {"name": "Demo", **data}
+    for response in (
+        client.post("/api/properties", json=body),
+        client.put(f"/api/properties/{id_}", json=body),
+    ):
+        assert response.status_code == 422
+        assert response.json() == {"detail": "Invalid request fields"}
+    assert len(client.get("/api/properties").json()) == 1
+
+
+def test_demo_text_is_literal_and_mutations_validate_their_contract(client):
+    sign_in_as(client, "admin")
+    name = "  O'Brien & Co. · గుంటూరు  "
+    property_id = add_property(client, name=name)
+    listed = client.get("/api/properties")
+    assert listed.json()[0]["profile"]["name"] == name.strip()
+    assert listed.headers["x-content-type-options"] == "nosniff"
+    assert listed.headers["x-frame-options"] == "DENY"
+    assert client.get("/api/properties/invalid/report").status_code == 422
+
+    base = f"/api/properties/{property_id}"
+    assert client.post("/api/properties", data={"name": "Demo"}).status_code == 415
+    assert client.post("/api/benefits", json={"owns_house": "yes"}).status_code == 422
+    assert (
+        client.post(
+            "/api/amendment/approve", json={"reviewer": "<b>Demo</b>"}
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            f"{base}/documents",
+            json={
+                "text": "property_reference: <b>Sample</b>",
+                "synthetic": True,
+            },
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/properties/document-preview",
+            json={
+                "documents": ["property_reference: Example"],
+                "synthetic": 1,
+            },
+        ).status_code
+        == 422
+    )
+    record = client.post(
+        f"{base}/documents",
+        json={
+            "text": "property_reference: O'Brien & Co.\r\nplot_area: 120 yd2",
+            "synthetic": True,
+        },
+    )
+    assert record.status_code == 201
+    doc_id = record.json()["id"]
+    assert (
+        client.post(
+            f"{base}/documents/{doc_id}/confirm", json={"field": "unknown"}
+        ).status_code
+        == 422
+    )
+    assert client.delete(f"{base}/documents/invalid").status_code == 422
+
+
 def test_changed_archive_evidence_blocks_execution(client):
+    sign_in_as(client, "admin")
     property_id = add_property(client)
     client.post("/api/amendment/import").raise_for_status()
     client.post("/api/amendment/approve", json={"reviewer": "Demo"}).raise_for_status()
@@ -276,14 +520,69 @@ def test_geometry_blocks_false_satisfied(client, key, value):
         right=("1", "m"),
     )
     facts.update(measurements(**{key: value}))
-    property_id = add_property(
-        client,
-        facts={name: fact.model_dump(mode="json") for name, fact in facts.items()},
-    )
+    fact_data = {name: fact.model_dump(mode="json") for name, fact in facts.items()}
+    if key == "right":
+        assert (
+            client.post(
+                "/api/properties", json={"name": "Wrong unit", "facts": fact_data}
+            ).status_code
+            == 422
+        )
+        # Older records with a wrong unit still produce unknown geometry.
+        property_id = add_property(client)
+        entry = store.get("property", property_id)
+        entry["profile"]["facts"] = fact_data
+        store.put("property", property_id, entry, replace=True)
+    else:
+        property_id = add_property(client, facts=fact_data)
     report = client.get(f"/api/properties/{property_id}/report").json()
     assert all(result["status"] == "satisfied" for result in report["results"])
     assert report["overall"] == ("unknown" if key in {"width", "right"} else "violated")
     assert report["geometry"]["preflight_note"]
+
+
+@pytest.mark.parametrize(
+    "declared,expected", [("100.25", "satisfied"), ("100.24", "conflicting_rules")]
+)
+def test_area_reconciliation_at_tolerance(client, declared, expected):
+    facts = measurements(
+        plot_area=(declared, "m2"),
+        width=("9", "m"),
+        depth=("11.15", "m"),
+        rear=("1", "m"),
+        left=("1", "m"),
+        right=("1", "m"),
+    )
+    property_id = add_property(
+        client, facts={key: fact.model_dump(mode="json") for key, fact in facts.items()}
+    )
+    report = client.get(f"/api/properties/{property_id}/report").json()
+    area = next(result for result in report["results"] if result["rule_id"] == "area")
+    assert report["overall"] == expected
+    if expected == "conflicting_rules":
+        assert area["status"] == "unknown"
+        assert report["geometry"]["area_discrepancy"] == {
+            "declared_area_m2": float(declared),
+            "computed_area_m2": 100.35,
+            "tolerance_m2": 0.1,
+        }
+    else:
+        assert area["status"] == "satisfied"
+        assert "area_discrepancy" not in report["geometry"]
+
+
+def test_property_provenance_on_writes_and_legacy_reads(client):
+    property_id = add_property(client)
+    entry = client.get("/api/properties").json()[0]
+    entry["profile"]["facts"]["plot_area"]["provenance"] = "professionally_verified"
+    assert client.post("/api/properties", json=entry["profile"]).status_code == 422
+    base = f"/api/properties/{property_id}"
+    assert client.put(base, json=entry["profile"]).status_code == 422
+    store.put("property", property_id, entry, replace=True)
+    legacy = client.get("/api/properties").json()[0]["profile"]
+    assert legacy["facts"]["plot_area"]["provenance"] == "unknown"
+    assert client.get(f"{base}/report").json()["overall"] == "unknown"
+    assert client.put(base, json=legacy).status_code == 200
 
 
 def test_ambiguous_document_and_validation_privacy(client):

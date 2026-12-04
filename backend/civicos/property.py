@@ -1,9 +1,25 @@
 from decimal import Decimal
 from typing import Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, StrictBool, model_validator
 
-from .rules import Contract, Fact, normalize
+from .rules import UNITS, Contract, Fact, normalize
+from .validation import Label
+
+MEASUREMENT_FIELDS = {
+    "plot_area": "m2",
+    "width": "m",
+    "depth": "m",
+    "road_width": "m",
+    "front": "m",
+    "rear": "m",
+    "left": "m",
+    "right": "m",
+    "height": "m",
+    "floors": "count",
+    "footprint": "m2",
+    "floor_area": "m2",
+}
 
 
 class Property(Contract):
@@ -38,6 +54,52 @@ class Property(Contract):
             ):
                 raise ValueError(f"Invalid measurement for {key}")
         return self
+
+
+class PropertyInput(Property):
+    name: Label
+    existing_approval: StrictBool = False
+    pending_application: StrictBool = False
+
+    @model_validator(mode="after")
+    def validate_writable_facts(self) -> Self:
+        for key, fact in self.facts.items():
+            target = MEASUREMENT_FIELDS.get(key)
+            if target is None:
+                raise ValueError("Unsupported property measurement")
+            if fact.provenance == "professionally_verified":
+                raise ValueError(
+                    "Professional verification cannot be supplied by clients"
+                )
+            if fact.unit is not None and UNITS[fact.unit][0] != target:
+                raise ValueError("Unit does not match measurement")
+            if fact.value is not None and (
+                fact.unit is None
+                or not isinstance(fact.value, Decimal)
+                or (fact.value != 0 and fact.value.adjusted() < -12)
+            ):
+                raise ValueError("Enter a bounded numeric measurement with its unit")
+        return self
+
+
+def area_discrepancy(profile: Property) -> dict[str, Decimal]:
+    if profile.shape != "rectangle" or profile.special_cases:
+        return {}
+    width = normalize(profile.facts.get("width", Fact(value=None)), "m")
+    depth = normalize(profile.facts.get("depth", Fact(value=None)), "m")
+    declared = normalize(profile.facts.get("plot_area", Fact(value=None)), "m2")
+    if width is None or depth is None or declared is None or min(width, depth) <= 0:
+        return {}
+    computed = width * depth
+    # Fixed tolerance for rounding in synthetic fixtures.
+    tolerance = Decimal("0.1")
+    if abs(declared - computed) <= tolerance:
+        return {}
+    return {
+        "declared_area_m2": declared,
+        "computed_area_m2": computed,
+        "tolerance_m2": tolerance,
+    }
 
 
 def geometry(profile: Property) -> dict:

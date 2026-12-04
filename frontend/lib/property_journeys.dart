@@ -356,7 +356,15 @@ class _PropertyJourneyPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(document, style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 4),
+            if (_journeyDocumentHelp[document] case final String detail)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  detail,
+                  style: const TextStyle(color: muted, height: 1.4),
+                ),
+              ),
+            const SizedBox(height: 10),
             _statusField(
               'Document status',
               _documentStatuses,
@@ -493,7 +501,7 @@ class _PropertyJourneyPage extends StatelessWidget {
               title: Text(step.$1),
               subtitle: Text(step.$2),
               selected: index == milestone,
-              selectedTileColor: const Color(0xffedf7f1),
+              selectedTileColor: petrolTint,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),

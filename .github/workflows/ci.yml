@@ -26,11 +26,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.44.4'
+          flutter-version: '3.50.1'
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       - run: flutter test
       - run: flutter build web --no-web-resources-cdn
+      - run: python3 tool/stamp_web_integrity.py
       - uses: actions/upload-artifact@v4
         with:
           name: civicos-flutter-web

@@ -6,6 +6,7 @@ external _Storage get _storage;
 extension type _Storage(JSObject _) implements JSObject {
   external JSString? getItem(JSString key);
   external void setItem(JSString key, JSString value);
+  external void removeItem(JSString key);
 }
 
 const _key = 'civicos.property-journeys.v1';
@@ -24,5 +25,13 @@ bool writeJourneyState(String value, {String key = _key}) {
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+void removeJourneyState({required String key}) {
+  try {
+    _storage.removeItem(key.toJS);
+  } catch (_) {
+    // Browser storage may be unavailable in restricted sessions.
   }
 }

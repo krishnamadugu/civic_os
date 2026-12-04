@@ -2,42 +2,150 @@ import 'package:civicos_frontend/main.dart';
 import 'package:civicos_frontend/journey_storage.dart'
     if (dart.library.js_interop) 'package:civicos_frontend/journey_storage_web.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 class DemoApi extends CivicApi {
   Json? saved;
+  String? sessionRole;
+  final applications = <Json>[];
+  bool areaConflict = false;
+  bool showRuleChange = false;
+  bool ruleCandidate = false;
+  String? ruleReviewer;
+  List<Json> archives = [];
+  final unavailablePaths = <String>{};
+  List<Json> rules = [];
+  Json? benefitRequest;
+  bool olderRegistrationApi = false;
+  Json documentRegister = {'documents': [], 'checks': []};
 
   @override
   Future<dynamic> call(String path, {String method = 'GET', Json? body}) async {
-    if (path == 'rules') return {'as_of': '2026-11-29', 'rules': <Json>[]};
+    if (unavailablePaths.contains(path)) {
+      throw http.ClientException('Failed to fetch');
+    }
+    if (path == 'session') return {'role': sessionRole};
+    if (path == 'session/sign-in') {
+      sessionRole = body?['email'] == 'admin@civicos.test' ? 'admin' : 'user';
+      return {'role': sessionRole};
+    }
+    if (path == 'session/sign-out') {
+      sessionRole = null;
+      return {'role': null};
+    }
+    if (path == 'partners' && method == 'POST') {
+      applications.add({
+        ...body!,
+        'id': 'partner-${applications.length}',
+        'status': 'pending',
+      });
+      return {};
+    }
+    if (path == 'partners' || path == 'admin/partners') {
+      return {
+        'applications': [
+          for (final application in applications)
+            {
+              for (final entry in application.entries)
+                if (path == 'admin/partners' ||
+                    !{'identity', 'work'}.contains(entry.key))
+                  entry.key: entry.value,
+            },
+        ],
+      };
+    }
+    if (path.startsWith('admin/partners/') && path.endsWith('/decision')) {
+      applications.singleWhere(
+        (item) => item['id'] == path.split('/')[2],
+      )['status'] = body!['status'];
+      return {};
+    }
+    if (path == 'rules') return {'as_of': '2026-11-29', 'rules': rules};
     if (path == 'properties/demo/documents') {
-      return {'documents': [], 'checks': []};
+      return documentRegister;
     }
     if (path == 'properties/demo/registration') {
       return {
-        'steps': [],
-        'graph': {'edges': []},
+        if (!olderRegistrationApi) ...documentRegister,
+        'steps': [
+          {
+            'id': 'collect',
+            'title': 'Collect records',
+            'suggested_dependencies': [],
+            'suggested_next': true,
+            'complete': false,
+          },
+          {
+            'id': 'compare',
+            'title': 'Compare records',
+            'suggested_dependencies': ['collect'],
+            'suggested_next': false,
+            'complete': false,
+          },
+        ],
+        'graph': {
+          'edges': [
+            {'from': 'collect', 'to': 'compare'},
+          ],
+        },
         'authority_url': 'https://example.com',
       };
+    }
+    if (path == 'amendment/import') {
+      ruleCandidate = true;
+      return {};
+    }
+    if (path == 'amendment/approve') {
+      ruleReviewer = body?['reviewer'] as String?;
+      return {};
     }
     if (path == 'amendment') {
       return {
         'effective_from': '2026-07-01',
-        'changes': [],
+        'candidate': ruleCandidate ? {} : null,
+        'approval': ruleReviewer == null
+            ? null
+            : {
+                'rule': {'reviewer': ruleReviewer},
+              },
+        'changes': [
+          if (showRuleChange)
+            {
+              'clause': 'front',
+              'before': {
+                'page': 1,
+                'text': 'SYNTHETIC ONLY. Proposed front setback: ge 2 m.',
+              },
+              'after': {
+                'page': 1,
+                'text': 'SYNTHETIC ONLY. Proposed front setback: ge 3 m.',
+              },
+            },
+        ],
         'projected_changes': [],
       };
     }
     if (path == 'sources') {
-      return {'synthetic_archives': [], 'official_research': []};
+      return {'synthetic_archives': archives, 'official_research': []};
     }
     if (path == 'properties/document-preview') {
       return {
         'name': 'Document plot',
         'facts': {
           'plot_area': {'value': '120', 'unit': 'yd2'},
+          'depth': {'value': '11.15', 'unit': 'm'},
         },
         'warnings': {'width': 'Records disagree.'},
+      };
+    }
+    if (path == 'benefits') {
+      benefitRequest = body;
+      return {
+        'results': [
+          {'status': 'violated'},
+        ],
       };
     }
     if (method == 'POST') {
@@ -47,7 +155,7 @@ class DemoApi extends CivicApi {
     if (path == 'properties/demo/report') {
       return {
         'property': saved!['profile']['name'],
-        'overall': 'violated',
+        'overall': areaConflict ? 'conflicting_rules' : 'violated',
         'as_of': '2026-11-29',
         'geometry': {
           'status': 'calculated',
@@ -57,8 +165,15 @@ class DemoApi extends CivicApi {
           'front_m': 2,
           'envelope_width_m': 7,
           'envelope_depth_m': 8,
-          'preflight_note':
-              'The proposed scheme exceeds the geometric envelope.',
+          if (areaConflict)
+            'area_discrepancy': {
+              'declared_area_m2': 85,
+              'computed_area_m2': 99,
+              'tolerance_m2': 0.1,
+            }
+          else
+            'preflight_note':
+                'The proposed scheme exceeds the geometric envelope.',
         },
         'results': <Json>[],
       };
@@ -82,8 +197,20 @@ Future<void> openWorkspacePage(WidgetTester tester, String title) async {
 Future<void> finishDemoSignIn(
   WidgetTester tester, {
   bool checkWrongCode = false,
+  bool admin = false,
 }) async {
-  await tester.tap(find.text('Use test credentials'));
+  if (admin) {
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Demo email'),
+      'admin@civicos.test',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Demo password'),
+      'fixture-admin-passphrase',
+    );
+  } else {
+    await tester.tap(find.text('Use test credentials'));
+  }
   await tester.pumpAndSettle();
   await tester.tap(find.text('Continue to verification'));
   await tester.pumpAndSettle();
@@ -108,10 +235,85 @@ Future<void> openDemoWorkspace(WidgetTester tester, DemoApi api) async {
 }
 
 void main() {
+  testWidgets('browser reload restores the workspace and property draft', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const keys = [
+      'civicos.demo-session.v1',
+      'civicos.workspace.v1',
+      'civicos.property-draft.v1.new',
+    ];
+    for (final key in keys) {
+      final old = readJourneyState(key: key);
+      removeJourneyState(key: key);
+      addTearDown(() {
+        if (old == null) {
+          removeJourneyState(key: key);
+        } else {
+          writeJourneyState(old, key: key);
+        }
+      });
+    }
+    writeJourneyState('active', key: keys.first);
+    final api = DemoApi();
+
+    Future<void> reload() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(CivicOS(api: api));
+      await tester.pumpAndSettle();
+    }
+
+    await openDemoWorkspace(tester, api);
+    await openWorkspacePage(tester, 'Create property');
+    await tester.tap(find.text('Try a sample document'));
+    await tester.pumpAndSettle();
+    final area = find.byKey(const ValueKey('measurement-value-plot_area'));
+    await tester.ensureVisible(area);
+    await tester.enterText(area, '100.35');
+    await tester.tap(
+      find.byKey(const ValueKey('measurement-unit-plot_area-yd2')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('m²').last);
+    await tester.pumpAndSettle();
+
+    await reload();
+    expect(find.text('Sign in'), findsNothing);
+    expect(find.text('Review suggested details'), findsOneWidget);
+    expect(find.text('100.35'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('measurement-unit-plot_area-m2')),
+      findsOneWidget,
+    );
+    expect(api.saved, isNull);
+    final apply = find.text('Use these details');
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pumpAndSettle();
+    final save = find.text('Save property');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(api.saved?['profile']['facts']['plot_area']['value'], '100.35');
+    expect(readJourneyState(key: keys.last), isNull);
+
+    await reload();
+    expect(find.text('Digital twin'), findsWidgets);
+    expect(find.text('Document plot'), findsWidgets);
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    await reload();
+    expect(find.text('Sign in'), findsOneWidget);
+  }, skip: !kIsWeb);
+
   testWidgets(
     'public home requires credentials and code to open a listing journey',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 840);
+      tester.view.physicalSize = const Size(375, 840);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -124,10 +326,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue to verification'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Use the test email and password shown below.'),
-        findsOneWidget,
-      );
+      expect(find.text('Enter the demo email and password.'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Browse demo listings'));
@@ -136,7 +335,7 @@ void main() {
       await tester.tap(find.text('Flats'));
       await tester.pumpAndSettle();
       expect(find.text('Garden Lane Plot'), findsNothing);
-      final listing = find.text('View Deccan Terrace Flat');
+      final listing = find.text('Deccan Terrace Flat');
       await tester.ensureVisible(listing);
       await tester.tap(listing);
       await tester.pumpAndSettle();
@@ -185,23 +384,63 @@ void main() {
       find.widgetWithText(TextFormField, 'Fictional display name'),
       'Demo Harbor Desk',
     );
+    expect(find.text('Previous work or portfolio'), findsNothing);
+    await tapText('Captain');
+    await tapText('Engineer');
+    expect(find.text('Previous work or portfolio'), findsOneWidget);
     await tapText('Submit demo application');
     expect(find.text('Choose sample evidence'), findsNWidgets(3));
+    await tapText('Engineer');
+    await tapText('Captain');
+    await tapText('Submit demo application');
+    expect(find.text('Choose sample evidence'), findsNWidgets(2));
     await tapText('Use sample evidence');
     await tapText('Submit demo application');
+    final toast = find.textContaining('awaiting review');
+    expect(toast, findsOneWidget);
+    expect(find.text('Application saved'), findsOneWidget);
+    expect(tester.getTopRight(toast).dx, greaterThan(1100));
+    expect(tester.getTopRight(toast).dy, lessThan(120));
+    await tester.tap(find.byKey(const ValueKey('dismiss-toast')));
+    await tester.pumpAndSettle();
+    expect(toast, findsNothing);
     await tapText('Sign in');
     await finishDemoSignIn(tester);
     await openWorkspacePage(tester, 'Property partners');
     expect(find.text('Demo Harbor Desk'), findsOneWidget);
+    expect(find.textContaining('Awaiting review'), findsOneWidget);
+    expect(find.text('Review'), findsNothing);
+    expect(find.text('Partner review queue'), findsNothing);
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    await tapText('Demo admin sign-in');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Demo email'),
+      'demo@civicos.test',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Demo password'),
+      'CivicOS-demo-2026',
+    );
+    await tapText('Continue to verification');
+    expect(find.text('Verify demo sign-in'), findsNothing);
+    await finishDemoSignIn(tester, admin: true);
+    expect(find.text('Partner review queue'), findsOneWidget);
     await tapText('Review');
     final approve = find.widgetWithText(FilledButton, 'Approve demo provider');
     expect(tester.widget<FilledButton>(approve).onPressed, isNull);
     await tapText('Identity reviewed');
-    await tapText('Service references reviewed');
     expect(tester.widget<FilledButton>(approve).onPressed, isNull);
-    await tapText('Previous work reviewed');
+    expect(find.text('Previous work reviewed'), findsNothing);
+    await tapText('Service ID reviewed');
     await tapText('Approve demo provider');
+    expect(find.textContaining('Verified in demo'), findsOneWidget);
+    await tapText('Sign out of admin');
+    await tapText('Sign in');
+    await finishDemoSignIn(tester);
+    await openWorkspacePage(tester, 'Property partners');
     expect(find.text('Demo Harbor Desk'), findsNWidgets(2));
+    expect(find.text('Review'), findsNothing);
     await openWorkspacePage(tester, 'Property Concierge');
     await tapText('Asha · Riverbank Desk');
     await tapText('Demo Harbor Desk');
@@ -344,7 +583,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getSize(page).width, wide.width, reason: title);
       expect(tester.getSize(page).width, greaterThan(openWidth), reason: title);
-      for (final width in [820.0, 360.0]) {
+      for (final width in [820.0, 375.0, 360.0]) {
         tester.view.physicalSize = Size(width, 780);
         await tester.pumpAndSettle();
         expect(tester.getSize(page).width, width, reason: title);
@@ -425,6 +664,18 @@ void main() {
     await openWorkspacePage(tester, 'Create property');
     await tester.tap(find.text('Fill the 120 sq yd example'));
     await tester.pumpAndSettle();
+    final label = find.widgetWithText(TextFormField, 'Property label');
+    await tester.enterText(label, '<b>Demo</b>');
+    await tester.ensureVisible(find.text('Save property'));
+    await tester.tap(find.text('Save property'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Use plain text without angle brackets'),
+      findsOneWidget,
+    );
+    expect(api.saved, isNull);
+    await tester.ensureVisible(label);
+    await tester.enterText(label, "O'Brien & Co.");
     await tester.ensureVisible(find.text('Save property'));
     await tester.tap(find.text('Save property'));
     await tester.pumpAndSettle();
@@ -455,6 +706,302 @@ void main() {
     expect(find.text('Example plot'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('registration shows saved records and explains the step order', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1360, 950);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = DemoApi()
+      ..olderRegistrationApi = true
+      ..saved = {
+        'id': 'demo',
+        'profile': {'name': 'Example plot', 'jurisdiction': 'guntur_demo'},
+      }
+      ..documentRegister = {
+        'documents': [
+          {
+            'id': 'deed-demo',
+            'fields': {
+              'registration_reference': 'DEMO-DEED-001',
+              'plot_area': '120 yd2',
+            },
+            'confirmed': ['registration_reference'],
+            'review_required': false,
+          },
+          {
+            'id': 'tax-demo',
+            'fields': {'plot_area': '120 m2'},
+            'confirmed': [],
+            'review_required': false,
+          },
+        ],
+        'checks': [
+          {'field': 'plot_area', 'conflict': true},
+        ],
+      };
+
+    await openDemoWorkspace(tester, api);
+    await openWorkspacePage(tester, 'Registration');
+    expect(find.text('What to do next'), findsOneWidget);
+    expect(find.text('2 saved records'), findsOneWidget);
+    expect(find.text('1. Gather records for this property'), findsOneWidget);
+    expect(
+      find.textContaining('Plot area differs between records'),
+      findsOneWidget,
+    );
+    expect(find.text('Property record 2'), findsOneWidget);
+
+    final deed = find.text('Registration record · DEMO-DEED-001');
+    await tester.ensureVisible(deed);
+    await tester.tap(deed);
+    await tester.pumpAndSettle();
+    expect(find.text('120 yd2'), findsOneWidget);
+    expect(
+      find.textContaining('The land area written in the record'),
+      findsOneWidget,
+    );
+    expect(find.text('Checked against record'), findsOneWidget);
+
+    await openWorkspacePage(tester, 'Step order');
+    expect(find.text('What to do first'), findsOneWidget);
+    expect(find.text('Check that the records agree'), findsOneWidget);
+    expect(find.text('What you can start now'), findsOneWidget);
+  });
+
+  testWidgets('source archives expand into readable text and checksum', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1380, 940);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = DemoApi()
+      ..archives = [
+        for (final version in [1, 2])
+          {
+            'title': 'Synthetic Guntur construction rules',
+            'version': version,
+            'effective_from': '2026-07-01',
+            'checksum': 'archive-checksum-$version',
+            'pages': ['front: SYNTHETIC ONLY. Front setback version $version.'],
+          },
+      ];
+    await openDemoWorkspace(tester, api);
+    api.unavailablePaths.addAll(['properties', 'sources']);
+    await openWorkspacePage(tester, 'Source explorer');
+    expect(find.text('Could not load the source archives'), findsOneWidget);
+    expect(find.text('Guntur district portal'), findsOneWidget);
+    expect(find.textContaining('ClientException'), findsNothing);
+    api.unavailablePaths.remove('sources');
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load the source archives'), findsNothing);
+
+    for (final version in [1, 2]) {
+      final tile = find.text(
+        'Synthetic Guntur construction rules · version $version',
+      );
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Front setback version $version.'),
+        findsOneWidget,
+      );
+      expect(find.text('archive-checksum-$version'), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('housing assistance explains routes before the optional demo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1380, 940);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = DemoApi();
+    await openDemoWorkspace(tester, api);
+    await openWorkspacePage(tester, 'Housing assistance');
+    expect(find.text('Open official PMAY-U 2.0 portal'), findsOneWidget);
+    expect(find.text('Run sample check'), findsNothing);
+
+    Rect goalBounds(String label) =>
+        tester.getRect(find.widgetWithText(OutlinedButton, label));
+    final build = goalBounds('Build on my land');
+    final buy = goalBounds('Find an affordable home');
+    final rentDesktop = goalBounds('Find affordable rental housing');
+    expect(build.width, buy.width);
+    expect(build.top, buy.top);
+    expect(build.left, rentDesktop.left);
+    expect(build.width, rentDesktop.width);
+    expect(rentDesktop.top, greaterThan(build.top));
+
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    final buildMobile = goalBounds('Build on my land');
+    final buyMobile = goalBounds('Find an affordable home');
+    expect(buildMobile.left, buyMobile.left);
+    expect(buildMobile.width, buyMobile.width);
+    expect(buyMobile.top, greaterThan(buildMobile.top));
+    final rent = find.text('Find affordable rental housing');
+    await tester.ensureVisible(rent);
+    await tester.tap(rent);
+    await tester.pumpAndSettle();
+    expect(find.text('Affordable Rental Housing (ARH)'), findsOneWidget);
+    expect(
+      find.textContaining('Ask where participating rental projects are listed'),
+      findsOneWidget,
+    );
+    expect(api.benefitRequest, isNull);
+
+    final demo = find.text('Try the fictional demo check');
+    await tester.ensureVisible(demo);
+    await tester.tap(demo);
+    await tester.pumpAndSettle();
+    final run = find.text('Run sample check');
+    await tester.ensureVisible(run);
+    await tester.tap(run);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Does not meet the fictional rule'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('rule review explains the change before demo activation', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1380, 940);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = DemoApi()..showRuleChange = true;
+
+    Future<void> click(String label) async {
+      final target = find.text(label);
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await openDemoWorkspace(tester, api);
+    await openWorkspacePage(tester, 'Rule review');
+    expect(find.text('At least 2 m'), findsOneWidget);
+    expect(find.text('At least 3 m'), findsOneWidget);
+    expect(find.textContaining('a 2.5 m front setback'), findsOneWidget);
+    await click('Read the archived rule text · Front setback');
+    expect(find.textContaining('ge 3 m'), findsOneWidget);
+
+    expect(find.text('Prepare update for review'), findsNothing);
+    expect(
+      find.text('A demo admin can prepare and activate this update.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    await click('Demo admin sign-in');
+    await finishDemoSignIn(tester, admin: true);
+    await click('Rule review');
+    await click('Prepare update for review');
+    expect(find.text('Ready to review'), findsOneWidget);
+    await click('Activate updated demo rule');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Demo reviewer name'),
+      'Demo reviewer',
+    );
+    await tester.pumpAndSettle();
+    await click('Activate updated rule');
+    expect(api.ruleReviewer, 'Demo reviewer');
+    expect(find.text('Updated rule active in the demo'), findsOneWidget);
+    expect(
+      find.textContaining('Earlier reports still use the original minimum'),
+      findsOneWidget,
+    );
+    await click('See effect on saved properties');
+    expect(find.text('Effect on saved demo properties'), findsOneWidget);
+  });
+
+  testWidgets('current rules translates the active measurements for readers', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1380, 940);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = DemoApi()
+      ..rules = [
+        for (final (id, field, op, value, unit) in [
+          ('road', 'road_width', 'ge', '6', 'm'),
+          ('height', 'height', 'le', '10', 'm'),
+          ('area', 'plot_area', 'ge', '80', 'm2'),
+          ('floors', 'floors', 'le', '3', 'count'),
+          ('front', 'front', 'ge', '3.5', 'm'),
+        ])
+          {
+            'id': id,
+            'assertion': {
+              'field': field,
+              'op': op,
+              'value': value,
+              'unit': unit,
+            },
+            'version': 2,
+            'effective_from': '2026-07-01',
+            'source': {
+              'source_id': 'synthetic-guntur',
+              'clause': id,
+              'page': 1,
+              'excerpt': '$field: $op $value $unit',
+            },
+          },
+      ];
+    await openDemoWorkspace(tester, api);
+    await openWorkspacePage(tester, 'Current rules');
+    for (final summary in [
+      'At least 6 m',
+      'At most 10 m',
+      'At least 80 m²',
+      'At most 3 floors',
+      'At least 3.5 m',
+    ]) {
+      expect(find.text(summary), findsOneWidget);
+    }
+    expect(find.text('road_width: ge 6 m'), findsNothing);
+    await tester.tap(find.text('Width of the road beside the plot'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'Compare the entered road width with the limit shown above.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Archived rule text'));
+    await tester.pumpAndSettle();
+    expect(find.text('road_width: ge 6 m'), findsOneWidget);
+  });
+
+  testWidgets('preflight shows conflicting plot areas', (tester) async {
+    final api = DemoApi()
+      ..areaConflict = true
+      ..saved = {
+        'id': 'demo',
+        'profile': {'name': 'Example plot', 'jurisdiction': 'guntur_demo'},
+      };
+    await openDemoWorkspace(tester, api);
+    await tester.ensureVisible(find.text('Preflight report'));
+    await tester.tap(find.text('Preflight report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Property inputs conflict'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Declared area (85 m²) differs from width × depth (99 m²)',
+      ),
+      findsOneWidget,
+    );
+  });
   testWidgets('starts owned-property paperwork with a document upload', (
     tester,
   ) async {
@@ -476,6 +1023,18 @@ void main() {
     expect(find.text('Review suggested details'), findsOneWidget);
     expect(find.textContaining('Records disagree'), findsOneWidget);
     expect(api.saved, isNull);
+    final area = find.byKey(const ValueKey('measurement-value-plot_area'));
+    final unit = find.byKey(const ValueKey('measurement-unit-plot_area-yd2'));
+    await tester.ensureVisible(area);
+    await tester.enterText(area, '-1');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a nonnegative number'), findsOneWidget);
+    await tester.enterText(area, '100.35');
+    await tester.tap(unit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('m²').last);
+    await tester.pumpAndSettle();
+    expect(api.saved, isNull);
     await tester.ensureVisible(find.text('Use these details'));
     await tester.tap(find.text('Use these details'));
     await tester.pumpAndSettle();
@@ -487,18 +1046,21 @@ void main() {
     expect(profile['jurisdiction'], 'unconfirmed');
     expect(profile['facts'], {
       'plot_area': {
-        'value': '120',
-        'unit': 'yd2',
-        'provenance': 'user_confirmed',
+        'value': '100.35',
+        'unit': 'm2',
+        'provenance': 'user_declared',
       },
+      'depth': {'value': '11.15', 'unit': 'm', 'provenance': 'user_confirmed'},
     });
     expect(find.text('Paperwork for an existing property'), findsOneWidget);
     expect(find.text('Document plot'), findsOneWidget);
     expect(find.text('Choose a captain'), findsOneWidget);
     await tester.tap(find.text('Manage property documents'));
     await tester.pumpAndSettle();
-    expect(find.text('Upload synthetic text'), findsOneWidget);
-    await tester.tap(find.text('Track paperwork with a captain'));
+    expect(find.text('Add a demo record'), findsOneWidget);
+    final trackPaperwork = find.text('Track paperwork with a captain');
+    await tester.ensureVisible(trackPaperwork);
+    await tester.tap(trackPaperwork);
     await tester.pumpAndSettle();
     expect(find.text('Choose a captain'), findsOneWidget);
   });
@@ -519,7 +1081,7 @@ void main() {
     await tester.tap(find.text('Land'));
     await tester.pumpAndSettle();
     expect(tester.getSize(plotCard), originalSize);
-    await tester.tap(find.text('View Garden Lane Plot'));
+    await tester.tap(find.text('Garden Lane Plot'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Plan this property'));
     await tester.pumpAndSettle();
