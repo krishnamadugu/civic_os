@@ -186,9 +186,6 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final walkthrough = GlobalKey<_PublicWalkthroughState>();
   final plans = GlobalKey();
 
-  double get pageGutter =>
-      math.max(16, (MediaQuery.sizeOf(context).width - 1300) / 2);
-
   double get sectionGap => MediaQuery.sizeOf(context).width >= 850 ? 56 : 30;
 
   void scrollTo(GlobalKey section) {
@@ -221,173 +218,150 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: paper,
-    appBar: AppBar(
-      backgroundColor: cream,
-      titleSpacing: pageGutter,
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1),
-      ),
-      title: Row(
+  Widget build(BuildContext context) => Material(
+    color: paper,
+    child: SafeArea(
+      child: Column(
         children: [
-          const _IconTile(Icons.location_city_outlined, size: 32),
-          const SizedBox(width: 9),
-          const Flexible(
-            child: Text(
-              'CivicOS',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w700, color: ink),
+          _homeWidth(_header()),
+          const Divider(height: 1, color: line),
+          Expanded(
+            child: CustomScrollView(
+              physics: const ClampingScrollPhysics(),
+              slivers: [
+                for (final section in [
+                  _hero(),
+                  SizedBox(height: sectionGap),
+                  _ScrollReveal(
+                    key: const ValueKey('demo-plans-reveal'),
+                    child: _DemoPlans(key: plans, preview: previewStage),
+                  ),
+                  SizedBox(height: sectionGap),
+                  _ScrollReveal(child: _PublicWalkthrough(key: walkthrough)),
+                  SizedBox(height: sectionGap),
+                  _ScrollReveal(
+                    buildContent: (progress) => _PlotStudy(
+                      progress: progress,
+                      open: () => previewStage(_WalkthroughStage.preflight),
+                    ),
+                  ),
+                  SizedBox(height: sectionGap),
+                  _ScrollReveal(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Sample properties',
+                          key: listings,
+                          style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w700,
+                            color: ink,
+                          ),
+                        ),
+                        _ListingBrowser(
+                          api: widget.registry.api,
+                          signInRequired: true,
+                          onSelect: (listing) =>
+                              widget.signIn(selected: listing),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: sectionGap),
+                  _ScrollReveal(child: _PartnerBanner(apply: apply)),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: widget.signInAsAdmin,
+                      child: const Text('Demo admin sign-in'),
+                    ),
+                  ),
+                ])
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverToBoxAdapter(child: _homeWidth(section)),
+                  ),
+                const SliverToBoxAdapter(child: SizedBox(height: 40)),
+              ],
             ),
           ),
-          if (MediaQuery.sizeOf(context).width >= 960) ...[
-            const SizedBox(width: 30),
-            TextButton(
-              onPressed: () => scrollTo(walkthrough),
-              child: const Text('How it works'),
-            ),
-            TextButton(
-              onPressed: () => scrollTo(listings),
-              child: const Text('Sample listings'),
-            ),
-            TextButton(
-              onPressed: () => scrollTo(plans),
-              child: const Text('Demo plans'),
-            ),
-          ],
         ],
-      ),
-      actions: [
-        if (MediaQuery.sizeOf(context).width < 960)
-          PopupMenuButton<VoidCallback>(
-            tooltip: 'Explore CivicOS',
-            onSelected: (action) => action(),
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: () => scrollTo(walkthrough),
-                child: const Text('How it works'),
-              ),
-              PopupMenuItem(
-                value: () => scrollTo(listings),
-                child: const Text('Sample listings'),
-              ),
-              PopupMenuItem(
-                value: () => scrollTo(plans),
-                child: const Text('Demo plans'),
-              ),
-              PopupMenuItem(
-                value: apply,
-                child: const Text('Become a partner'),
-              ),
-            ],
-          )
-        else
-          OutlinedButton.icon(
-            onPressed: apply,
-            icon: const Icon(Icons.badge_outlined),
-            label: const Text('Become a partner'),
-          ),
-        Padding(
-          padding: EdgeInsets.only(right: pageGutter, left: 8),
-          child: FilledButton(
-            onPressed: () => widget.signIn(),
-            child: const Text('Sign in'),
-          ),
-        ),
-      ],
-    ),
-    body: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1300),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _hero(),
-              SizedBox(height: sectionGap),
-              _ScrollReveal(
-                key: const ValueKey('demo-plans-reveal'),
-                child: _DemoPlans(key: plans, preview: previewStage),
-              ),
-              SizedBox(height: sectionGap),
-              _ScrollReveal(child: _PublicWalkthrough(key: walkthrough)),
-              SizedBox(height: sectionGap),
-              _ScrollReveal(
-                buildContent: (progress) => _PlotStudy(
-                  progress: progress,
-                  open: () => previewStage(_WalkthroughStage.preflight),
-                ),
-              ),
-              SizedBox(height: sectionGap),
-              _ScrollReveal(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Sample properties',
-                      key: listings,
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                        color: ink,
-                      ),
-                    ),
-                    _ListingBrowser(
-                      api: widget.registry.api,
-                      signInRequired: true,
-                      onSelect: (listing) => widget.signIn(selected: listing),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: sectionGap),
-              _ScrollReveal(child: _PartnerBanner(apply: apply)),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: widget.signInAsAdmin,
-                  child: const Text('Demo admin sign-in'),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     ),
   );
 
+  Widget _homeWidth(Widget child) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1200),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
+  );
+
+  Widget _header() => LayoutBuilder(
+    builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 1040;
+      final links = <(String, VoidCallback)>[
+        ('How it works', () => scrollTo(walkthrough)),
+        ('Sample listings', () => scrollTo(listings)),
+        ('Demo plans', () => scrollTo(plans)),
+        ('Become a partner', apply),
+      ];
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 12, 10),
+        child: Row(
+          children: [
+            const _IconTile(Icons.location_city_outlined, size: 32),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'CivicOS',
+                style: TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 23,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  color: ink,
+                ),
+              ),
+            ),
+            if (wide)
+              for (final (label, action) in links) _HomeAction(label, action)
+            else
+              PopupMenuButton<VoidCallback>(
+                tooltip: 'Explore CivicOS',
+                onSelected: (action) => action(),
+                itemBuilder: (_) => [
+                  for (final (label, action) in links)
+                    PopupMenuItem(value: action, child: Text(label)),
+                ],
+              ),
+            const SizedBox(width: 8),
+            _HomeAction('Sign in', () => widget.signIn(), primary: true),
+          ],
+        ),
+      );
+    },
+  );
+
   Widget _hero() => LayoutBuilder(
     builder: (context, constraints) {
-      final wide = constraints.maxWidth >= 830;
+      final wide = MediaQuery.sizeOf(context).width > 800;
       final actions = [
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: accentGreen,
-            foregroundColor: cream,
-          ),
-          onPressed: () => widget.signIn(owned: true),
-          icon: const Icon(Icons.add_home_outlined),
-          label: const Text('Add an existing property'),
+        _HomeAction(
+          'Add an existing property',
+          () => widget.signIn(owned: true),
+          primary: true,
         ),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: accentGreen),
-          onPressed: () => scrollTo(walkthrough),
-          icon: const Icon(Icons.play_circle_outline),
-          label: const Text('Try the walkthrough'),
-        ),
-        TextButton.icon(
-          style: TextButton.styleFrom(foregroundColor: accentGreen),
-          onPressed: () => scrollTo(listings),
-          icon: const Icon(Icons.search),
-          label: const Text('Browse demo listings'),
-        ),
+        _HomeAction('Try the walkthrough', () => scrollTo(walkthrough)),
+        _HomeAction('Browse demo listings', () => scrollTo(listings)),
       ];
       final copy = Padding(
-        padding: EdgeInsets.all(wide ? 38 : 22),
+        padding: wide
+            ? const EdgeInsets.fromLTRB(32, 36, 18, 26)
+            : const EdgeInsets.fromLTRB(20, 24, 16, 18),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,7 +385,8 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             Text(
               'See what changes for your plot',
               style: TextStyle(
-                fontSize: wide ? 62 : 36,
+                fontSize: wide ? 54 : 36,
+                fontFamily: 'Roboto',
                 height: 1.07,
                 letterSpacing: -1.5,
                 fontWeight: FontWeight.w700,
@@ -421,7 +396,12 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             const SizedBox(height: 16),
             const Text(
               'Compare property records, see how a rule applies to your plot, and plan your paperwork with a demo Captain.',
-              style: TextStyle(fontSize: 16, height: 1.5, color: muted),
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                fontSize: 18,
+                height: 1.5,
+                color: muted,
+              ),
             ),
             const SizedBox(height: 24),
             if (constraints.maxWidth < 420)
@@ -1191,4 +1171,67 @@ class _DemoSignInState extends State<_DemoSignIn> {
       ),
     ],
   );
+}
+
+class _HomeAction extends StatefulWidget {
+  const _HomeAction(this.label, this.onTap, {this.primary = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  State<_HomeAction> createState() => _HomeActionState();
+}
+
+class _HomeActionState extends State<_HomeAction> {
+  bool hovered = false;
+  bool focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = hovered || focused;
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    const radius = BorderRadius.all(Radius.circular(10));
+    return MouseRegion(
+      onEnter: (_) => setState(() => hovered = true),
+      onExit: (_) => setState(() => hovered = false),
+      child: AnimatedContainer(
+        duration: animate ? const Duration(milliseconds: 160) : Duration.zero,
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, animate && hovered ? -2 : 0, 0),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          color: widget.primary
+              ? (active ? ink : accentGreen)
+              : (active ? sageTint : cream),
+          border: Border.all(color: focused ? accentGreen : line),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: widget.onTap,
+            onFocusChange: (value) => setState(() => focused = value),
+            mouseCursor: SystemMouseCursors.click,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 46),
+              padding: const EdgeInsets.fromLTRB(14, 10, 13, 9),
+
+              child: Text(
+                widget.label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: 16,
+                  height: 1.25,
+                  fontWeight: FontWeight.w700,
+                  color: widget.primary ? cream : accentGreen,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

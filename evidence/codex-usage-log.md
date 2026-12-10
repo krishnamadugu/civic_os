@@ -274,3 +274,7 @@ and commit unknown.
 Date 4 December 2026. Codex replaced the separate demo-plan table with
 comparable, responsive cards featuring concrete examples and preview
 actions. Model, reasoning effort, cost and commit unknown.
+
+On 5 December 2026, Codex adapted the current homepage to custom header
+and hero controls and sliver scrolling, preserving the walkthrough and
+listing routes. Model, reasoning effort, cost and commit unknown.

@@ -387,3 +387,8 @@ On 4 December 2026, the interactive homepage hero passed Flutter analysis,
 15 native widget tests, the focused Chrome phone interaction test, 49 backend
 tests, Ruff, mypy, the 256-evaluation benchmark and the stamped web build.
 Desktop and phone Chrome screenshots verified the interactive preview layout.
+
+On 5 December 2026, the custom homepage passed the 375 px public
+walkthrough and listing sign-in test and the desktop partner flow.
+All 15 native Flutter tests, 49 backend tests, the web build and the
+256-evaluation benchmark passed.

@@ -206,3 +206,10 @@ groups the plot options into responsive cards and has a distinct save area.
 The homepage opens with an interactive isometric Riverstone Plot preview.
 The earlier and updated rule controls move the setback line and show the
 result for the same fictional proposal.
+
+The public marketplace uses a custom header, a 1200 px content column and
+clamped sliver scrolling. The hero switches to two columns above 800 px.
+Header and hero actions use custom focus and hover styling and respect
+reduced-motion settings. The browser API stays same-origin. Session
+cookies are server-managed, and browser storage holds demo drafts and
+preferences. The Flutter source has no platform HTML views or HTML sinks.

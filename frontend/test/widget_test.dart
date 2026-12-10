@@ -358,9 +358,15 @@ void main() {
       await tester.pumpWidget(CivicOS(api: DemoApi()));
       await tester.pumpAndSettle();
       expect(find.text('Dashboard'), findsNothing);
-      final plans = find.byKey(const ValueKey('demo-plans-reveal'));
+      final plans = find.byKey(
+        const ValueKey('demo-plans-reveal'),
+        skipOffstage: false,
+      );
       final fade = find
-          .descendant(of: plans, matching: find.byType(Opacity))
+          .descendant(
+            of: plans,
+            matching: find.byType(Opacity, skipOffstage: false),
+          )
           .first;
       expect(tester.widget<Opacity>(fade).opacity, closeTo(.12, .01));
       await tester.ensureVisible(plans);
@@ -380,26 +386,33 @@ void main() {
       );
       final plan = find.text('Preview a plot check');
       await tester.ensureVisible(plan);
+      await tester.pumpAndSettle();
       await tester.tap(plan);
       await tester.pumpAndSettle();
       expect(find.text('2.5 m'), findsOneWidget);
-      final earlier = find.text('Earlier rule');
+      final earlier = find.text('Earlier rule', skipOffstage: false);
       await tester.ensureVisible(earlier);
+      await tester.pumpAndSettle();
       await tester.tap(earlier);
       await tester.pumpAndSettle();
       expect(find.textContaining('Clears by 0.5 m'), findsOneWidget);
       await tester.tap(find.text('Updated rule'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Falls short by 0.5 m'), findsOneWidget);
-      final home = find.text('See what changes for your plot');
+      final home = find.text(
+        'See what changes for your plot',
+        skipOffstage: false,
+      );
       await tester.ensureVisible(home);
       await tester.pumpAndSettle();
-      final records = find.text('Compare records');
+      final records = find.text('Compare records', skipOffstage: false);
       await tester.ensureVisible(records);
+      await tester.pumpAndSettle();
       await tester.tap(records);
       await tester.pumpAndSettle();
-      final walkthrough = find.text('Try the walkthrough');
+      final walkthrough = find.text('Try the walkthrough', skipOffstage: false);
       await tester.ensureVisible(walkthrough);
+      await tester.pumpAndSettle();
       await tester.tap(walkthrough);
       await tester.pumpAndSettle();
       expect(find.text('162 m²'), findsOneWidget);
@@ -418,15 +431,20 @@ void main() {
       expect(find.text('Enter the demo email and password.'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Browse demo listings'));
-      await tester.tap(find.text('Browse demo listings'));
+      await tester.ensureVisible(
+        find.text('Browse demo listings', skipOffstage: false),
+      );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Flats'));
+      await tester.tap(find.text('Browse demo listings', skipOffstage: false));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Flats', skipOffstage: false));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Flats'));
       await tester.pumpAndSettle();
       expect(find.text('Jasmine Grove Plot'), findsNothing);
-      final listing = find.text('Deccan Terrace Flat');
+      final listing = find.text('Deccan Terrace Flat', skipOffstage: false);
       await tester.ensureVisible(listing);
+      await tester.pumpAndSettle();
       await tester.tap(listing);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign in to plan this property'));
@@ -458,7 +476,7 @@ void main() {
     });
 
     Future<void> tapText(String text) async {
-      final target = find.text(text).last;
+      final target = find.text(text, skipOffstage: false).last;
       await tester.ensureVisible(target);
       await tester.pumpAndSettle();
       await tester.tap(target);
@@ -468,7 +486,10 @@ void main() {
     await tester.pumpWidget(CivicOS(api: DemoApi()));
     await tester.pumpAndSettle();
     expect(find.text('Become a partner'), findsOneWidget);
-    expect(find.text('Become a CivicOS partner'), findsOneWidget);
+    expect(
+      find.text('Become a CivicOS partner', skipOffstage: false),
+      findsOneWidget,
+    );
     await tapText('Apply as a partner');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Fictional display name'),
@@ -1064,8 +1085,9 @@ void main() {
     final api = DemoApi()..showRuleChange = true;
 
     Future<void> click(String label) async {
-      final target = find.text(label);
+      final target = find.text(label, skipOffstage: false);
       await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
       await tester.tap(target);
       await tester.pumpAndSettle();
     }
