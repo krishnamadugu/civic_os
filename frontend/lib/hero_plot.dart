@@ -12,10 +12,11 @@ class _HeroPlotState extends State<_HeroPlot> {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: const Color(0xff142b24),
-      borderRadius: BorderRadius.circular(22),
+      color: cream,
+      border: Border.all(color: line),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -23,14 +24,14 @@ class _HeroPlotState extends State<_HeroPlot> {
         const Text(
           'Riverstone Plot',
           style: TextStyle(
-            color: cream,
+            color: ink,
             fontSize: 22,
             fontWeight: FontWeight.w700,
           ),
         ),
         const Text(
-          'Front setback · fictional Guntur example',
-          style: TextStyle(color: Color(0xffc3dacf)),
+          'Try an example rule for the space in front of a building.',
+          style: TextStyle(color: muted, fontSize: 18),
         ),
         const SizedBox(height: 10),
         ExcludeSemantics(
@@ -38,10 +39,10 @@ class _HeroPlotState extends State<_HeroPlot> {
             tween: Tween(end: updated ? 3 : 2),
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
-                : const Duration(milliseconds: 440),
-            curve: Curves.easeInOutCubic,
+                : const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
             builder: (context, minimum, _) => SizedBox(
-              height: 225,
+              height: MediaQuery.sizeOf(context).width < 800 ? 140 : 188,
               child: CustomPaint(painter: _PlotDrawing(minimum)),
             ),
           ),
@@ -61,7 +62,8 @@ class _HeroPlotState extends State<_HeroPlot> {
                   label: Text(label),
                   selected: updated == change,
                   backgroundColor: cream,
-                  selectedColor: const Color(0xffb9e9cb),
+                  selectedColor: sageTint,
+                  labelStyle: const TextStyle(fontSize: 16, color: ink),
                   onSelected: (_) => setState(() => updated = change),
                 ),
             ],
@@ -75,9 +77,8 @@ class _HeroPlotState extends State<_HeroPlot> {
                 ? '2.5 m proposed · 3 m minimum · Falls short by 0.5 m'
                 : '2.5 m proposed · 2 m minimum · Clears by 0.5 m',
             style: TextStyle(
-              color: updated
-                  ? const Color(0xffffc58d)
-                  : const Color(0xffb9e9cb),
+              color: updated ? rust : accentGreen,
+              fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -94,28 +95,21 @@ class _PlotDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final scale = math.min(size.width / 27, size.height / 19);
+    final scale = math.min(size.width / 29, size.height / 15);
     canvas.clipRect(Offset.zero & size);
-    final origin = size.center(Offset(0, 2.6 * scale));
+    final origin = size.center(Offset(0, 1.1 * scale));
     Offset point(double x, double y, [double z = 0]) =>
         origin + Offset((x - y) * scale, (x + y) * scale * .40 - z * scale);
     Path quad(Offset a, Offset b, Offset c, Offset d) =>
         Path()..addPolygon([a, b, c, d], true);
-    final grid = Paint()
-      ..color = const Color(0xff28483b)
-      ..strokeWidth = 1;
-    for (var index = -11; index <= 11; index++) {
-      final x = index.toDouble();
-      canvas.drawLine(point(x, -11), point(x, 11), grid);
-      canvas.drawLine(point(-11, x), point(11, x), grid);
-    }
-
+    final road = quad(point(-6, 7), point(6, 7), point(6, 9), point(-6, 9));
+    canvas.drawPath(road, Paint()..color = const Color(0xffded8c9));
     final plot = quad(point(-6, -6), point(6, -6), point(6, 7), point(-6, 7));
-    canvas.drawPath(plot, Paint()..color = const Color(0xff244839));
+    canvas.drawPath(plot, Paint()..color = sageTint);
     canvas.drawPath(
       plot,
       Paint()
-        ..color = const Color(0xff9cd8b1)
+        ..color = muted
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5,
     );
@@ -162,9 +156,7 @@ class _PlotDrawing extends CustomPainter {
 
     final limit = 7 - minimum;
     final line = Paint()
-      ..color = minimum > 2.5
-          ? const Color(0xffffb675)
-          : const Color(0xffb9e9cb)
+      ..color = minimum > 2.5 ? rust : accentGreen
       ..strokeWidth = 2.5;
     for (var x = -6.0; x < 6; x += .84) {
       canvas.drawLine(

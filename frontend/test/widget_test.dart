@@ -358,24 +358,14 @@ void main() {
       await tester.pumpWidget(CivicOS(api: DemoApi()));
       await tester.pumpAndSettle();
       expect(find.text('Dashboard'), findsNothing);
-      final plans = find.byKey(
-        const ValueKey('demo-plans-reveal'),
+      expect(find.text('Become a partner'), findsWidgets);
+      final plans = find.text(
+        'What would you like to do?',
         skipOffstage: false,
       );
-      final fade = find
-          .descendant(
-            of: plans,
-            matching: find.byType(Opacity, skipOffstage: false),
-          )
-          .first;
-      expect(tester.widget<Opacity>(fade).opacity, closeTo(.12, .01));
       await tester.ensureVisible(plans);
-      await tester.pump();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(tester.widget<Opacity>(fade).opacity, inExclusiveRange(.12, 1));
       await tester.pumpAndSettle();
-      expect(tester.widget<Opacity>(fade).opacity, 1);
+      expect(tester.takeException(), isNull);
 
       expect(find.text('Plot dimensions and a proposal'), findsOneWidget);
       expect(
@@ -486,6 +476,15 @@ void main() {
     await tester.pumpWidget(CivicOS(api: DemoApi()));
     await tester.pumpAndSettle();
     expect(find.text('Become a partner'), findsOneWidget);
+    expect(find.text('How it works'), findsNothing);
+    expect(find.text('Sample listings'), findsNothing);
+    expect(find.text('Demo plans'), findsNothing);
+    expect(tester.getTopLeft(find.text('CivicOS').first).dx, 16);
+    expect(tester.getTopRight(find.text('Sign in')).dx, greaterThan(1400));
+    expect(
+      tester.getTopLeft(find.text('See what changes for your plot')).dx,
+      16,
+    );
     expect(
       find.text('Become a CivicOS partner', skipOffstage: false),
       findsOneWidget,

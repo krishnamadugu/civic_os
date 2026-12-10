@@ -48,7 +48,7 @@ enum _DemoPlan {
 }
 
 class _DemoPlans extends StatelessWidget {
-  const _DemoPlans({super.key, required this.preview});
+  const _DemoPlans({required this.preview});
   final ValueChanged<_WalkthroughStage> preview;
 
   @override
@@ -56,13 +56,13 @@ class _DemoPlans extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       const Text(
-        'Choose a demo plan',
+        'What would you like to do?',
         style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: ink),
       ),
       const SizedBox(height: 8),
       const Text(
-        'Compare what each workflow needs and what you’ll get. Open any preview without signing in.',
-        style: TextStyle(color: muted),
+        'Explore each task with sample information before you sign in.',
+        style: TextStyle(color: muted, fontSize: 18),
       ),
       const SizedBox(height: 20),
       LayoutBuilder(
@@ -100,32 +100,30 @@ class _DemoPlans extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: cream,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: featured ? accentGreen : line),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(color: featured ? ink : sageTint),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _IconTile(plan.icon, background: cream, size: 38),
-                  const SizedBox(height: 12),
-                  Text(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Row(
+              children: [
+                _IconTile(plan.icon, size: 36),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
                     plan.title,
-                    style: TextStyle(
-                      color: featured ? cream : ink,
-                      fontSize: 22,
+                    style: const TextStyle(
+                      color: ink,
+                      fontSize: 21,
                       fontWeight: FontWeight.w700,
                       height: 1.15,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -195,147 +193,4 @@ class _DemoPlans extends StatelessWidget {
       ),
     ],
   );
-}
-
-class _PlotStudy extends StatelessWidget {
-  const _PlotStudy({required this.progress, required this.open});
-  final double progress;
-  final VoidCallback open;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(24),
-    decoration: BoxDecoration(
-      color: sageTint,
-      border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final copy = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'See a rule change on a plot',
-              style: TextStyle(
-                fontSize: 29,
-                fontWeight: FontWeight.w700,
-                color: ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Riverstone’s proposed front setback is 2.5 m. It clears the earlier 2 m minimum and falls short of the updated 3 m minimum in this fictional example.',
-              style: TextStyle(color: muted, height: 1.45),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: open,
-              icon: const Icon(Icons.arrow_forward),
-              iconAlignment: IconAlignment.end,
-              label: const Text('See the rule comparison'),
-            ),
-          ],
-        );
-        final diagram = DecoratedBox(
-          decoration: BoxDecoration(
-            color: cream,
-            border: Border.all(color: line),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Front edge of Riverstone Plot',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  height: 158,
-                  child: CustomPaint(painter: _SetbackStudyPainter(progress)),
-                ),
-                const SizedBox(height: 8),
-                const Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _StatusTag('2 m earlier minimum', tone: muted),
-                    _StatusTag('2.5 m proposed'),
-                    _StatusTag('3 m updated minimum', tone: rust),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-        return constraints.maxWidth >= 680
-            ? Row(
-                children: [
-                  Expanded(child: copy),
-                  const SizedBox(width: 24),
-                  Expanded(flex: 2, child: diagram),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [copy, const SizedBox(height: 16), diagram],
-              );
-      },
-    ),
-  );
-}
-
-class _SetbackStudyPainter extends CustomPainter {
-  const _SetbackStudyPainter(this.progress);
-  final double progress;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width <= 32 || size.height <= 46) return;
-    final plot = Rect.fromLTRB(8, 26, size.width - 8, size.height - 10);
-    canvas.drawRect(
-      Rect.fromLTWH(plot.left, 10, plot.width, 16),
-      Paint()..color = line,
-    );
-    final boundary = Paint()
-      ..color = muted
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    canvas.drawRect(plot, boundary);
-
-    double atDepth(double metres) => plot.top + metres * plot.height / 5;
-    final envelope = Rect.fromLTRB(
-      plot.left + plot.width * .18,
-      atDepth(2.5),
-      plot.right - plot.width * .18,
-      plot.bottom - 5,
-    );
-    canvas.drawRect(
-      envelope,
-      Paint()..color = sageTint.withValues(alpha: progress),
-    );
-    for (final (distance, tone) in const [
-      (2.0, muted),
-      (2.5, accentGreen),
-      (3.0, rust),
-    ]) {
-      final y = atDepth(distance);
-      final stroke = Paint()
-        ..color = tone
-        ..strokeWidth = distance == 2.5 ? 2.5 : 1.5;
-      canvas.drawLine(
-        Offset(plot.left + 8, y),
-        Offset(plot.left + 8 + (plot.width - 16) * progress, y),
-        stroke,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SetbackStudyPainter oldDelegate) =>
-      progress != oldDelegate.progress;
 }

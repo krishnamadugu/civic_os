@@ -278,3 +278,11 @@ actions. Model, reasoning effort, cost and commit unknown.
 On 5 December 2026, Codex adapted the current homepage to custom header
 and hero controls and sliver scrolling, preserving the walkthrough and
 listing routes. Model, reasoning effort, cost and commit unknown.
+
+On 10 December 2026, Codex simplified the public header, widened the
+content grid, restyled the Riverstone plot preview and removed scroll
+reveals. Model, reasoning effort, cost and commit unknown.
+
+On 10 December 2026, Codex removed the public homepage width cap and
+configured web entry files to revalidate on reload. Model, reasoning
+effort, cost and commit unknown.

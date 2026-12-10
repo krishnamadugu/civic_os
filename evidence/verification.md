@@ -392,3 +392,15 @@ On 5 December 2026, the custom homepage passed the 375 px public
 walkthrough and listing sign-in test and the desktop partner flow.
 All 15 native Flutter tests, 49 backend tests, the web build and the
 256-evaluation benchmark passed.
+
+On 10 December 2026, the homepage passed Flutter analysis, 15 native
+widget tests, and the 375 px Chrome walkthrough and listing sign-in
+test. The 49 backend tests, Ruff, mypy, and integrity-stamped web build
+passed. Chrome captures at 1440 and 375 CSS pixels verified the header,
+hero, rule controls, and desktop task grid.
+
+The full-width homepage passed the native desktop header alignment check
+and the 375 px Chrome flow. A 1920 px Chrome capture of the rebuilt
+loopback release showed the 16 px gutters and both account actions.
+FastAPI checks confirmed revalidation and conditional 304 responses for
+the four web entry URLs. The full test suite and release build passed.

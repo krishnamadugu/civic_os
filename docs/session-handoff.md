@@ -207,9 +207,14 @@ The homepage opens with an interactive isometric Riverstone Plot preview.
 The earlier and updated rule controls move the setback line and show the
 result for the same fictional proposal.
 
-The public marketplace uses a custom header, a 1200 px content column and
-clamped sliver scrolling. The hero switches to two columns above 800 px.
+The public marketplace uses a custom header and clamped sliver scrolling. The hero switches to two columns above 800 px.
 Header and hero actions use custom focus and hover styling and respect
 reduced-motion settings. The browser API stays same-origin. Session
 cookies are server-managed, and browser storage holds demo drafts and
 preferences. The Flutter source has no platform HTML views or HTML sinks.
+
+The public homepage uses a shared 16 px gutter on each side at every
+viewport width. Browser reloads revalidate the HTML and Flutter startup files. The header keeps the partner
+and sign-in actions. The Riverstone illustration animates only when a
+visitor switches rules. Homepage sections display immediately as visitors
+scroll, and the walkthrough still includes the detailed rule comparison.

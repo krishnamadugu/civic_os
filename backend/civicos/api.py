@@ -149,6 +149,8 @@ async def protect_api(request: Request, call_next):
         response = await call_next(request)
     if api_route:
         response.headers["Cache-Control"] = "no-store"
+    elif path in {"", "/index.html", "/flutter_bootstrap.js", "/main.dart.js"}:
+        response.headers["Cache-Control"] = "no-cache"
     response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
     if request.url.scheme == "https":
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
