@@ -404,3 +404,11 @@ and the 375 px Chrome flow. A 1920 px Chrome capture of the rebuilt
 loopback release showed the 16 px gutters and both account actions.
 FastAPI checks confirmed revalidation and conditional 304 responses for
 the four web entry URLs. The full test suite and release build passed.
+
+On 10 December 2026, 49 backend tests, Ruff, mypy, Flutter analysis,
+15 native Flutter tests, the 256-evaluation benchmark and the
+integrity-stamped web build passed. The new container workflow parsed
+as YAML and its smoke script passed Bash syntax validation. Docker was
+unavailable locally, so container execution remains pending. The
+APCRDA G.O.119 download parsed as a 313-page PDF and its SHA-256 is
+recorded in the source manifest.

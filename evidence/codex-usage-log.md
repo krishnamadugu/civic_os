@@ -75,6 +75,11 @@ implemented the district selector, three journey checklists and a simulated
 concierge pickup, and rebuilt and tested the local app. Model, reasoning
 effort, cost and commit unknown.
 
+On 10 December 2026, Codex committed the pending homepage work as
+`46465e9`, added a Docker Compose smoke test to CI and checked Andhra
+Pradesh Building Rules source leads. Model, reasoning effort, cost and
+follow-up commit unknown at recording.
+
 Date 30 November 2026. Codex moved district selection onto the dashboard and
 verified the shared selection with desktop navigation closed. Model, reasoning
 effort, cost and commit unknown.

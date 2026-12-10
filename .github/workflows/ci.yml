@@ -36,3 +36,32 @@ jobs:
         with:
           name: civicos-flutter-web
           path: frontend/build/web
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the loopback release
+        run: docker compose up --build --detach
+      - name: Verify the packaged release
+        shell: bash
+        run: |
+          base=http://127.0.0.1:8000
+          curl --fail --silent --show-error --retry 15 --retry-connrefused \
+            --retry-max-time 45 --max-time 5 "$base/api/listings" |
+            jq -e '.listings | type == "array" and length > 0' >/dev/null
+          curl --fail --silent --show-error --max-time 10 \
+            --dump-header "$RUNNER_TEMP/civicos-headers" \
+            --output "$RUNNER_TEMP/civicos-index.html" "$base/"
+          curl --fail --silent --show-error --max-time 10 \
+            --output "$RUNNER_TEMP/civicos-bootstrap.js" "$base/flutter_bootstrap.js"
+          digest=$(openssl dgst -sha384 -binary "$RUNNER_TEMP/civicos-bootstrap.js" | openssl base64 -A)
+          grep -Fq "integrity=\"sha384-$digest\"" "$RUNNER_TEMP/civicos-index.html"
+          grep -iq '^content-security-policy:' "$RUNNER_TEMP/civicos-headers"
+          grep -iq '^cache-control: no-cache' "$RUNNER_TEMP/civicos-headers"
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Remove CI containers and volumes
+        if: always()
+        run: docker compose down --volumes

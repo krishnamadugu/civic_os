@@ -146,9 +146,11 @@ scope, and concierge operations and payments are simulated.
 
 The next implementation task is to capture and checksum the permitted gazette
 source set and define a small independently checked coverage package with a
-qualified local reviewer. Validate Docker in an environment with Docker
-installed. Confirm the competition lifecycle stages and publication authority
-before creating a public submission.
+qualified local reviewer. The CI container job builds and starts Docker
+Compose, probes the SQLite-backed listings API and verifies the served
+bootstrap digest and release headers. Confirm its first successful run on
+a Docker-enabled runner. Confirm the competition lifecycle stages and
+publication authority before creating a public submission.
 
 ## Milestone 6 continuation
 

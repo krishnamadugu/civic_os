@@ -45,9 +45,9 @@ land-use confirmation. Postal locality alone is insufficient.
 | [PMAY-U 2.0](https://pmay-urban.gov.in/guideline) | Ministry publishes scheme guidelines. Verify local implementation and the selected vertical before offering eligibility. |
 
 The [research manifest](../regulatory-data/source-manifest.json) records the
-document leads and open checks. Official files were consulted through indexed
-government copies. Source bytes and checksums remain pending. Professional
-interpretation, parcel applicability and jurisdiction remain unverified.
+document leads and open checks. The APCRDA copies of G.O.119 and G.O.4
+have validated downloads and SHA-256 entries. Professional interpretation,
+parcel applicability and jurisdiction remain unverified.
 
 ## Guntur feasibility dossier
 
@@ -59,8 +59,10 @@ candidate gives its clause, page where established, applicability, threshold
 where supported, exceptions, dependencies and uncertainty. Source records
 provide amendment relationships. Null indicates a detail that still needs
 verification. Printed page numbers below follow the source pagination.
-The previous note about pending checksums still applies to most documents.
-The official G.O.4 PDF was downloaded, parsed as 15 pages and checksummed.
+Checksums remain pending for most documents. The official G.O.4 PDF was
+parsed as 15 pages. On 10 December 2026 the APCRDA copy of the historical
+G.O.119 base order was parsed as 313 pages and checksummed. The repository
+records the retrieval URL and digest for each verified copy.
 The attempted PMAY and India Code downloads did not yield validated local
 copies. Their government-hosted text was read through the browser tool.
 
@@ -92,10 +94,14 @@ G.O.114 and 273 in 2025 and reported G.O.161 in July 2026. The first two
 government download links timed out. The 2026 lead is a non-government
 transcription of a Gazette item and the official Gazette site returned 403.
 The resulting chain is insufficient to publish current limits or savings
-provisions.
+provisions. The January 2025 G.O.7 gazette mirror and the DTCP-hosted
+G.O.114 link surfaced in the December follow-up and need official-byte
+verification alongside the later orders.
 [Historical consolidation](https://www.amrut.mohua.gov.in/uploads/reform/ulb/AP-Building-Rules-2017-GOMsNo119pdf.pdf) ·
 [Official G.O.4](https://crda.ap.gov.in/APCRDADOCS/GOSACTSRULES/Rules/01~15422025MAUD_35090_MS4.pdf) ·
-[Official Gazette portal](https://apegazette.cgg.gov.in/)
+[Official Gazette portal](https://apegazette.cgg.gov.in/) ·
+[G.O.7 mirror](https://egazette.servantsofknowledge.in/details/in.gazette.andhra_extraordinary.2025-01-20.804/) ·
+[DTCP G.O.114 lead](https://dtcp.ap.gov.in/admin/upload_files/gos_circular/Jul2025/11Jul2025/UgNA98dk.pdf)
 
 Historical Rule 53/Table 14 treats access differently for existing built-up
 sites and new/approved layouts. Rule 57/Table 17 ties non-high-rise plot size,

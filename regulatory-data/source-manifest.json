@@ -8,7 +8,7 @@
     "order_date": "2017-03-28",
     "effective_from": null,
     "researched_on": "2026-11-29",
-    "checksum": null,
+    "checksum": "40dd341d38e43736d3e3b4b4440eaa3f5ea4ec395354cf1dabd2ef786fa4dd5c",
     "supersession": "amended; consolidated status pending",
     "related": [
       "ap-building-consolidation-2020",
@@ -17,7 +17,9 @@
       "ap-maud-go-273-2025",
       "ap-maud-go-161-2026"
     ],
-    "verification": "official historical base text; effective gazette date and consolidated chain pending"
+    "verification": "APCRDA-hosted historical base order downloaded and validated on 2026-12-10; effective gazette date and consolidated chain pending",
+    "checksum_algorithm": "SHA-256",
+    "pdf_pages": 313
   },
   {
     "id": "ap-maud-go-4-2025",
