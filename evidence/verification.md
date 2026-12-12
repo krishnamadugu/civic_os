@@ -564,3 +564,11 @@ The public walkthrough release passed Flutter analysis, 18 native
 widget tests, 50 backend tests, Ruff and mypy. The production Firebase
 workspace is outside this release. The hosted build disables backend
 actions and restricts browser connections to the Hosting origin.
+
+The Google-first dialog passed the web build, 50 backend tests and 18
+Flutter widget tests. Chrome verified that Use demo credentials navigates
+to the separate loopback host and immediately opens the original form.
+
+The CI/CD workflow parsed as YAML and the local synthetic benchmark
+passed. The deploy job requires a cloud workload identity provider and
+a dedicated Hosting service account before GitHub can run it.

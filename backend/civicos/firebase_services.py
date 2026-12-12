@@ -49,6 +49,14 @@ def web_options() -> dict[str, str] | None:
     }
 
 
+def local_demo_url() -> str | None:
+    port = os.environ.get("CIVICOS_LOCAL_DEMO_PORT", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,4}", port) or int(port) > 65535:
+        return None
+    # Different loopback hostnames keep the two servers' cookies separate.
+    return f"http://127.0.0.1:{port}/?demo=sign-in"
+
+
 def _app(project: str) -> firebase_admin.App:
     with _APP_LOCK:
         try:

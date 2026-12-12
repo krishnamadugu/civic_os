@@ -20,3 +20,4 @@ frontend/.dart_tool/
 application_default_credentials.json
 .firebase/
 firebase-debug.log*
+gha-creds-*.json

@@ -73,6 +73,7 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
   late final registry = _ProviderRegistry(widget.api);
   String? role;
   Json? firebaseOptions;
+  Uri? localDemoUrl;
   bool loading = true;
   bool adminRules = false;
   _SampleListing? listing;
@@ -83,7 +84,15 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
     super.initState();
     removeJourneyState(key: 'civicos.demo-session.v1');
     widget.api.onSessionExpired = clearSession;
-    restoreSession();
+    restoreSession().then((_) {
+      if (mounted &&
+          role == null &&
+          firebaseOptions == null &&
+          Uri.base.host == '127.0.0.1' &&
+          Uri.base.queryParameters['demo'] == 'sign-in') {
+        openSignIn();
+      }
+    });
   }
 
   @override
@@ -97,6 +106,9 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
       final session = await widget.api.call('session') as Json;
       if (!mounted) return;
       firebaseOptions = session['firebase'] as Json?;
+      final demoUrl = session['local_demo_url'] as String?;
+      localDemoUrl = demoUrl == null ? null : Uri.tryParse(demoUrl);
+
       setJourneyStorageGeneration(session['workspace_generation'] as String?);
       final serverRole = session['role'] as String?;
       if (serverRole != null) await registry.load(admin: serverRole == 'admin');
@@ -147,7 +159,11 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
       barrierDismissible: options == null,
       builder: (_) => options == null
           ? _DemoSignIn(api: widget.api, admin: admin)
-          : _GoogleSignIn(api: widget.api, options: options),
+          : _GoogleSignIn(
+              api: widget.api,
+              options: options,
+              demoUrl: localDemoUrl,
+            ),
     );
     if (!mounted || accepted == null) return;
     setState(() {

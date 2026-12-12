@@ -1,10 +1,11 @@
 part of 'main.dart';
 
 class _GoogleSignIn extends StatefulWidget {
-  const _GoogleSignIn({required this.api, required this.options});
+  const _GoogleSignIn({required this.api, required this.options, this.demoUrl});
 
   final CivicApi api;
   final Json options;
+  final Uri? demoUrl;
 
   @override
   State<_GoogleSignIn> createState() => _GoogleSignInState();
@@ -90,22 +91,32 @@ class _GoogleSignInState extends State<_GoogleSignIn> {
     future: auth,
     builder: (context, snapshot) => AlertDialog(
       title: const Text('Sign in to CivicOS'),
-      content: Text(
-        error ??
-            (snapshot.hasError
-                ? 'Firebase sign-in is unavailable.'
-                : 'Use Google to open your own fictional demo workspace.'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [
+          if (error != null || snapshot.hasError)
+            Text(error ?? 'Google sign-in is unavailable.'),
+          FilledButton(
+            onPressed: busy || !snapshot.hasData
+                ? null
+                : () => signIn(snapshot.requireData),
+            child: Text(busy ? 'Signing in…' : 'Sign in with Google'),
+          ),
+          if (widget.demoUrl case final url?)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () => launchUrl(url, webOnlyWindowName: '_self'),
+              child: const Text('Use demo credentials'),
+            ),
+        ],
       ),
       actions: [
         TextButton(
           onPressed: busy ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: busy || !snapshot.hasData
-              ? null
-              : () => signIn(snapshot.requireData),
-          child: Text(busy ? 'Signing in…' : 'Continue with Google'),
         ),
       ],
     ),

@@ -293,3 +293,21 @@ makes no API requests and offers no sign-in, uploads, or saved workspace.
 The Hosting configuration deploys only `frontend/build/public-preview`.
 The Firebase web key is runtime configuration for the local sign-in
 client. Admin credentials stay server-side outside the build and Git.
+
+With `CIVICOS_LOCAL_DEMO_PORT=8173` on the Firebase preview server, the
+dialog shows Google sign-in first and offers the original demo form at
+`127.0.0.1:8173`. Open the Firebase preview via `localhost` to keep the
+demo and Firebase session cookies on separate hostnames.
+
+GitHub Actions builds and scans the same public artifact that Hosting
+deploys. The deploy job runs on a successful push to main when the
+repository variables `FIREBASE_WORKLOAD_IDENTITY_PROVIDER` and
+`FIREBASE_HOSTING_SERVICE_ACCOUNT` are set. Configure a Google Workload
+Identity pool provider for GitHub's OIDC issuer and restrict its trust
+condition to `krishnamadugu/civic_os` and `refs/heads/main`, preferably
+using the numeric repository ID. Grant that principal
+`roles/iam.workloadIdentityUser` on a dedicated deploy account. Grant
+the deploy account Firebase Hosting Admin and API Keys Viewer on the
+CivicOS project. Store the full provider resource name and service
+account email as the two repository variables. No JSON key is needed.
+Restrict the `firebase-hosting` environment to main when available.

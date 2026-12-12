@@ -223,6 +223,7 @@ def session(request: Request):
             "role": role,
             "workspace_generation": owner,
             "firebase": options,
+            "local_demo_url": firebase_services.local_demo_url(),
         }
     generation = store.get("workspace", "generation")
     return {

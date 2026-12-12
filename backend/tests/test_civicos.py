@@ -720,6 +720,7 @@ def test_reset_demo_backs_up_existing_workspace_and_seeds_workflows(client):
 def test_firebase_workspace_isolation(client, monkeypatch):
     demo_cookie = client.cookies[auth.COOKIE]
     monkeypatch.setenv("CIVICOS_FIREBASE_PROJECT", "civicos-test-project")
+    monkeypatch.setenv("CIVICOS_LOCAL_DEMO_PORT", "8173")
     monkeypatch.setenv("CIVICOS_FIREBASE_WEB_API_KEY", "synthetic-example-api-key")
     monkeypatch.setenv("CIVICOS_FIREBASE_WEB_APP_ID", "1:12345:web:abc")
     token_one, token_two = "1" * 40, "2" * 40
@@ -769,6 +770,7 @@ def test_firebase_workspace_isolation(client, monkeypatch):
     assert cloud_cookie != demo_cookie
     session = client.get("/api/session")
     assert session.json()["workspace_generation"] == "workspace-one"
+    assert session.json()["local_demo_url"] == "http://127.0.0.1:8173/?demo=sign-in"
     assert (
         "https://civicos-test-project.firebaseapp.com"
         in session.headers["content-security-policy"]

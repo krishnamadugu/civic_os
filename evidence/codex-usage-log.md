@@ -394,3 +394,11 @@ On 12 December 2026, Codex prepared a separate public walkthrough build,
 added Hosting security headers and credential exclusions, and checked
 the staged release for common credential signatures. Model, reasoning
 effort, cost and change commit unknown.
+
+On 12 December 2026, Codex added a Google-first sign-in dialog with a
+separate local demo credentials option. Model, reasoning effort, cost
+and change commit unknown.
+
+Codex added a gated Firebase Hosting deploy job to CivicOS CI with
+short-lived workload identity credentials. Model, effort, cost and
+change commit unknown.

@@ -2,6 +2,9 @@ name: CivicOS CI
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: civicos-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -17,6 +20,9 @@ jobs:
       - run: uv run --frozen ruff check
       - run: uv run --frozen ruff format --check
       - run: uv run --frozen mypy civicos
+      - name: Run the synthetic benchmark
+        working-directory: .
+        run: make benchmark
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -36,6 +42,31 @@ jobs:
         with:
           name: civicos-flutter-web
           path: frontend/build/web
+      - name: Build public walkthrough
+        working-directory: .
+        run: make web-public
+      - name: Check public artifact for credential signatures
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          signatures = re.compile(
+              rb'AIza[A-Za-z0-9_-]{35}|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----'
+              rb'|"type"\s*:\s*"service_account"|gh[pousr]_[A-Za-z0-9]{30,}'
+              rb'|github_pat_[A-Za-z0-9_]{30,}|CivicOS-demo-2026'
+          )
+          root = Path("frontend/build/public-preview")
+          for path in root.rglob("*"):
+              if path.is_file() and signatures.search(path.read_bytes()):
+                  raise SystemExit(f"Credential-like content in {path.relative_to(root)}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: civicos-public-preview
+          path: frontend/build/public-preview
+          if-no-files-found: error
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -65,3 +96,54 @@ jobs:
       - name: Remove CI containers and volumes
         if: always()
         run: docker compose down --volumes
+  deploy:
+    name: Deploy public walkthrough
+    needs: [backend, frontend, container]
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER != '' &&
+      vars.FIREBASE_HOSTING_SERVICE_ACCOUNT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: firebase-hosting
+      url: https://civicos-demo-krishna.web.app/
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: civicos-public-preview
+          path: frontend/build/public-preview
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.22.4
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_HOSTING_SERVICE_ACCOUNT }}
+      - name: Release to Firebase Hosting
+        run: firebase deploy --only hosting --project civicos-demo-krishna --non-interactive
+      - name: Verify the live artifact
+        env:
+          LIVE_URL: https://civicos-demo-krishna.web.app
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --max-time 15 \
+            --dump-header "$RUNNER_TEMP/headers" \
+            --output "$RUNNER_TEMP/index.html" "$LIVE_URL/?release=$GITHUB_SHA"
+          grep -iq '^content-security-policy:' "$RUNNER_TEMP/headers"
+          grep -iq '^strict-transport-security:' "$RUNNER_TEMP/headers"
+          curl --fail --silent --show-error --retry 5 --max-time 30 \
+            --output "$RUNNER_TEMP/main.dart.js" "$LIVE_URL/main.dart.js?release=$GITHUB_SHA"
+          cmp frontend/build/public-preview/main.dart.js "$RUNNER_TEMP/main.dart.js"
+          status=$(curl --silent --show-error --max-time 15 \
+            --output /dev/null --write-out '%{http_code}' "$LIVE_URL/api/session")
+          test "$status" = 404
