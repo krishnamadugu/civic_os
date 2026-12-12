@@ -78,9 +78,12 @@ jobs:
         shell: bash
         run: |
           base=http://127.0.0.1:8000
-          curl --fail --silent --show-error --retry 15 --retry-connrefused \
-            --retry-max-time 45 --max-time 5 "$base/api/listings" |
-            jq -e '.listings | type == "array" and length > 0' >/dev/null
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 20 --retry-all-errors \
+            --retry-delay 2 --retry-max-time 45 --max-time 5 \
+            --output "$RUNNER_TEMP/civicos-listings.json" "$base/api/listings"
+          jq -e '.listings | type == "array" and length > 0' \
+            "$RUNNER_TEMP/civicos-listings.json" >/dev/null
           curl --fail --silent --show-error --max-time 10 \
             --dump-header "$RUNNER_TEMP/civicos-headers" \
             --output "$RUNNER_TEMP/civicos-index.html" "$base/"
