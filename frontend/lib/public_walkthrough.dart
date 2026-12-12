@@ -4,8 +4,8 @@ enum _WalkthroughStage {
   records(
     'Compare records',
     'property-record',
-    'Review the details that identify your plot',
-    'CivicOS extracts values from fictional records so you can check whether the deed and tax record describe the same property.',
+    'The records disagree on plot area',
+    'The sample deed and tax record differ by 8 m². Check the area on the original records before using it in a report.',
     [
       ('Deed', '154 m²'),
       ('Tax record', '162 m²'),
@@ -15,8 +15,8 @@ enum _WalkthroughStage {
   preflight(
     'Run a preflight',
     'paperwork-check',
-    'See what changed in a sample rule',
-    'A proposed increase to the front setback would change the result for Riverstone Plot. The report shows the measurement, the limit and the rule source.',
+    'The setback minimum rises by 1 m',
+    'Riverstone’s 2.5 m proposal clears the earlier minimum by 0.5 m and falls short of the updated minimum by 0.5 m.',
     [
       ('Proposed setback', '2.5 m'),
       ('Earlier minimum', '2 m'),
@@ -26,8 +26,8 @@ enum _WalkthroughStage {
   concierge(
     'Plan a pickup',
     'document-pickup',
-    'Organize a handover with a demo captain',
-    'Choose a fictional captain, specify which records you need help with, and follow the simulated pickup and return.',
+    'Prepare a document handoff',
+    'Select the records you need help with and use the brief to plan a simulated pickup and return.',
     [
       ('Sample captain', 'Asha · Jasmine Records Desk'),
       ('Request', 'Ownership records'),
@@ -60,90 +60,118 @@ class _PublicWalkthrough extends StatefulWidget {
 class _PublicWalkthroughState extends State<_PublicWalkthrough> {
   _WalkthroughStage stage = _WalkthroughStage.records;
 
-  void selectStage(_WalkthroughStage option) => setState(() => stage = option);
+  void selectStage(_WalkthroughStage option) {
+    if (stage != option) setState(() => stage = option);
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 760;
       final reduceMotion = MediaQuery.disableAnimationsOf(context);
-      final controls = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'See CivicOS in action',
-            style: TextStyle(
-              color: ink,
-              fontSize: wide ? 32 : 26,
-              height: 1.1,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          const Text(
-            'Explore three steps using fictional property data.',
-            style: TextStyle(color: muted),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final option in _WalkthroughStage.values)
-                Semantics(
-                  selected: stage == option,
-                  child: OutlinedButton(
-                    onPressed: () => selectStage(option),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: stage == option ? cream : accentGreen,
-                      backgroundColor: stage == option ? accentGreen : cream,
-                      side: BorderSide(
-                        color: stage == option ? accentGreen : line,
-                      ),
-                    ),
-                    child: Text(option.label),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      );
-      final selected = _WalkthroughPreview(key: ValueKey(stage), stage: stage);
-      final preview = reduceMotion
-          ? selected
-          : AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeIn,
-              layoutBuilder: (current, previous) => Stack(
-                alignment: Alignment.topLeft,
+      final options = [
+        for (final option in _WalkthroughStage.values)
+          Semantics(
+            selected: stage == option,
+            child: OutlinedButton(
+              onPressed: () => selectStage(option),
+              style: OutlinedButton.styleFrom(
+                alignment: wide ? Alignment.centerLeft : Alignment.center,
+                foregroundColor: stage == option ? _homeGreen : cream,
+                backgroundColor: stage == option ? cream : _homeGreen,
+                side: BorderSide(color: stage == option ? cream : _homeSage),
+              ),
+              child: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  for (final child in previous) ExcludeSemantics(child: child),
-                  ?current,
+                  ExcludeSemantics(child: Text('${option.index + 1}.')),
+                  Text(option.label),
                 ],
               ),
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween(
-                    begin: const Offset(.025, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
+            ),
+          ),
+      ];
+      final controls = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              'Demo walkthrough',
+              style: _homeHeading.copyWith(color: cream),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Follow a sample plot from record review to pickup.',
+            style: TextStyle(color: _homeSage),
+          ),
+          const SizedBox(height: 14),
+          if (wide)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: options,
+            )
+          else
+            Wrap(spacing: 8, runSpacing: 8, children: options),
+        ],
+      );
+      final next = _WalkthroughStage.values.skip(stage.index + 1).firstOrNull;
+      final selected = _WalkthroughPreview(
+        key: ValueKey(stage),
+        stage: stage,
+        next: next == null ? null : () => selectStage(next),
+      );
+      final preview = reduceMotion
+          ? selected
+          : AnimatedSize(
+              alignment: Alignment.topCenter,
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOutCubic,
+                reverseDuration: const Duration(milliseconds: 150),
+                switchOutCurve: Curves.easeOutCubic,
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topLeft,
+                  children: [
+                    for (final child in previous)
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: IgnorePointer(
+                          child: ExcludeSemantics(child: child),
+                        ),
+                      ),
+                    ?current,
+                  ],
                 ),
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(.025, 0),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: selected,
               ),
-              child: selected,
             );
       return Container(
         padding: EdgeInsets.all(wide ? 28 : 16),
         decoration: BoxDecoration(
-          color: sageTint,
-          border: Border.all(color: line),
-          borderRadius: BorderRadius.circular(20),
+          color: _homeGreen,
+          borderRadius: BorderRadius.circular(4),
         ),
         child: wide
             ? Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(flex: 2, child: controls),
                   const SizedBox(width: 28),
@@ -160,9 +188,14 @@ class _PublicWalkthroughState extends State<_PublicWalkthrough> {
 }
 
 class _WalkthroughPreview extends StatelessWidget {
-  const _WalkthroughPreview({super.key, required this.stage});
+  const _WalkthroughPreview({
+    super.key,
+    required this.stage,
+    required this.next,
+  });
 
   final _WalkthroughStage stage;
+  final VoidCallback? next;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -172,7 +205,7 @@ class _WalkthroughPreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: cream,
         border: Border.all(color: line),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,21 +233,38 @@ class _WalkthroughPreview extends StatelessWidget {
           for (final (label, value) in stage.facts)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 2,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: const TextStyle(color: muted)),
-                  Text(
-                    value,
-                    style: const TextStyle(
-                      color: ink,
-                      fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: Text(label, style: const TextStyle(color: muted)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: ink,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
+          if (next != null) ...[
+            const Divider(height: 20, color: _homeRule),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: next,
+                icon: const Icon(Icons.arrow_forward, size: 17),
+                iconAlignment: IconAlignment.end,
+                label: const Text('Continue walkthrough'),
+              ),
+            ),
+          ],
         ],
       ),
     ),

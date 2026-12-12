@@ -24,8 +24,15 @@
   and receive no live verification.
 
 
-Presentation listings, prices, profiles and service providers are fictional.
-Listing photos illustrate the property type. The provider directory and
+Presentation listings, plan prices, profiles and service providers are fictional.
+Plan buttons open walkthroughs. The demo has no billing or checkout.
+The Riverstone and listing photos illustrate property types. The provider directory and
 application review exercise simulated checks. Each database reset creates a
 private backup. Older browser drafts and checklist entries remain in their
 previous workspace namespace.
+
+
+Firebase mode is optional and remains loopback-only. It uses Google
+authentication and per-account Firestore records for the synthetic
+workspace. Live verification requires an enabled Google provider and
+server credentials. Existing local SQLite records are not migrated.

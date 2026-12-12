@@ -11,81 +11,165 @@ class _HeroPlotState extends State<_HeroPlot> {
   bool updated = true;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: cream,
-      border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Column(
+  Widget build(BuildContext context) {
+    final transition = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
+    Widget figure(String caption, Widget visual) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'Riverstone Plot',
-          style: TextStyle(
-            color: ink,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-          ),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(height: 176, child: visual),
         ),
-        const Text(
-          'Try an example rule for the space in front of a building.',
-          style: TextStyle(color: muted, fontSize: 18),
-        ),
-        const SizedBox(height: 10),
-        ExcludeSemantics(
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: updated ? 3 : 2),
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            builder: (context, minimum, _) => SizedBox(
-              height: MediaQuery.sizeOf(context).width < 800 ? 140 : 188,
-              child: CustomPaint(painter: _PlotDrawing(minimum)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final (label, change) in const [
-                ('Earlier rule', false),
-                ('Updated rule', true),
-              ])
-                ChoiceChip(
-                  label: Text(label),
-                  selected: updated == change,
-                  backgroundColor: cream,
-                  selectedColor: sageTint,
-                  labelStyle: const TextStyle(fontSize: 16, color: ink),
-                  onSelected: (_) => setState(() => updated = change),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            updated
-                ? '2.5 m proposed · 3 m minimum · Falls short by 0.5 m'
-                : '2.5 m proposed · 2 m minimum · Clears by 0.5 m',
-            style: TextStyle(
-              color: updated ? rust : accentGreen,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
+        const SizedBox(height: 4),
+        Text(caption, style: const TextStyle(color: muted, fontSize: 13)),
       ],
-    ),
-  );
+    );
+
+    final photo = figure(
+      'Illustrative site photo',
+      Image.asset(
+        _plotPhoto,
+        fit: BoxFit.cover,
+        alignment: Alignment.bottomRight,
+        semanticLabel: 'Illustrative view of a vacant plot beside a road',
+        errorBuilder: (context, error, stackTrace) =>
+            const Center(child: Text('Site photo unavailable')),
+      ),
+    );
+    final diagram = figure(
+      'Setback diagram',
+      ExcludeSemantics(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: updated ? 3 : 2),
+          duration: transition,
+          curve: Curves.easeOutCubic,
+          builder: (context, minimum, _) => CustomPaint(
+            key: const ValueKey('riverstone-setback-drawing'),
+            painter: _PlotDrawing(minimum),
+          ),
+        ),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: cream,
+        border: Border.all(color: _homeRule),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final sideBySide = constraints.maxWidth >= 490;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Riverstone Plot',
+                style: TextStyle(
+                  color: ink,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Text(
+                'Front setback from the road',
+                style: TextStyle(color: muted, fontSize: 15),
+              ),
+              const Divider(height: 26, color: _homeRule),
+              if (sideBySide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: photo),
+                    const SizedBox(width: 12),
+                    Expanded(child: diagram),
+                  ],
+                )
+              else
+                photo,
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final (label, change) in const [
+                      ('Earlier rule', false),
+                      ('Updated rule', true),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: updated == change,
+                        backgroundColor: cream,
+                        selectedColor: _homeSage,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        labelStyle: const TextStyle(fontSize: 14, color: ink),
+                        onSelected: (_) => setState(() => updated = change),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Semantics(
+                liveRegion: true,
+                child: AnimatedContainer(
+                  duration: transition,
+                  curve: Curves.easeOutCubic,
+                  decoration: BoxDecoration(
+                    color: updated ? _homeClayTint : _homeSage,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        updated
+                            ? Icons.info_outline
+                            : Icons.check_circle_outline,
+                        size: 21,
+                        color: updated ? _homeClay : _homeGreen,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              updated
+                                  ? 'Falls short by 0.5 m'
+                                  : 'Clears by 0.5 m',
+                              style: TextStyle(
+                                color: updated ? _homeClay : _homeGreen,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              updated
+                                  ? '2.5 m proposed · 3 m minimum'
+                                  : '2.5 m proposed · 2 m minimum',
+                              style: const TextStyle(color: ink, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (!sideBySide) ...[const SizedBox(height: 12), diagram],
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _PlotDrawing extends CustomPainter {
@@ -95,74 +179,77 @@ class _PlotDrawing extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    final scale = math.min(size.width / 29, size.height / 15);
+    const sheet = Color(0xffeeeee4);
+    const grid = Color(0xffdddfd0);
+    const roadColor = Color(0xffdddacc);
     canvas.clipRect(Offset.zero & size);
-    final origin = size.center(Offset(0, 1.1 * scale));
-    Offset point(double x, double y, [double z = 0]) =>
-        origin + Offset((x - y) * scale, (x + y) * scale * .40 - z * scale);
-    Path quad(Offset a, Offset b, Offset c, Offset d) =>
-        Path()..addPolygon([a, b, c, d], true);
-    final road = quad(point(-6, 7), point(6, 7), point(6, 9), point(-6, 9));
-    canvas.drawPath(road, Paint()..color = const Color(0xffded8c9));
-    final plot = quad(point(-6, -6), point(6, -6), point(6, 7), point(-6, 7));
-    canvas.drawPath(plot, Paint()..color = sageTint);
-    canvas.drawPath(
-      plot,
+    canvas.drawColor(sheet, BlendMode.src);
+    for (double x = 0; x < size.width; x += 12) {
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        Paint()..color = grid,
+      );
+    }
+    for (double y = 0; y < size.height; y += 12) {
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        Paint()..color = grid,
+      );
+    }
+
+    final scale = math.min(size.width / 19, size.height / 13);
+    final origin = size.center(Offset(-8 * scale, -5.8 * scale));
+    Offset point(double x, double y) => origin + Offset(x * scale, y * scale);
+    Rect rectangle(double left, double top, double right, double bottom) =>
+        Rect.fromPoints(point(left, top), point(right, bottom));
+
+    final lot = rectangle(0, 0, 16, 9);
+    canvas.drawRect(lot, Paint()..color = cream);
+    canvas.drawRect(rectangle(0, 9, 16, 11.4), Paint()..color = roadColor);
+    final ruleProgress = minimum - 2;
+    canvas.drawRect(
+      rectangle(0, 9 - minimum, 16, 9),
+      Paint()..color = Color.lerp(_homeSage, _homeClayTint, ruleProgress)!,
+    );
+    canvas.drawRect(
+      lot,
       Paint()
         ..color = muted
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
+        ..style = PaintingStyle.stroke,
     );
+    final house = rectangle(3, 1.2, 13, 6.5);
+    canvas.drawRect(house, Paint()..color = _homeGreen);
 
-    const front = 7 - 2.5;
-    final left = quad(
-      point(-3.5, front),
-      point(-3.5, -3),
-      point(-3.5, -3, 5),
-      point(-3.5, front, 5),
-    );
-    final face = quad(
-      point(-3.5, front),
-      point(3.5, front),
-      point(3.5, front, 5),
-      point(-3.5, front, 5),
-    );
-    final right = quad(
-      point(3.5, -3),
-      point(3.5, front),
-      point(3.5, front, 5),
-      point(3.5, -3, 5),
-    );
-    final roof = quad(
-      point(-3.5, -3, 5),
-      point(3.5, -3, 5),
-      point(3.5, front, 5),
-      point(-3.5, front, 5),
-    );
-    canvas.drawPath(left, Paint()..color = const Color(0xff396855));
-    canvas.drawPath(face, Paint()..color = const Color(0xff44866a));
-    canvas.drawPath(right, Paint()..color = const Color(0xff2f6955));
-    canvas.drawPath(roof, Paint()..color = const Color(0xff83bc9b));
-    final edges = Paint()
-      ..color = const Color(0xffa8d7ba)
-      ..style = PaintingStyle.stroke;
-    for (final path in [face, right, roof]) {
-      canvas.drawPath(path, edges);
-    }
-    for (final z in [1.7, 3.4]) {
-      canvas.drawLine(point(-3.5, front, z), point(3.5, front, z), edges);
-      canvas.drawLine(point(3.5, front, z), point(3.5, -3, z), edges);
+    void drawLabel(String label, Offset center, Color color) {
+      final text = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: TextStyle(
+            color: color,
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
+      text.dispose();
     }
 
-    final limit = 7 - minimum;
-    final line = Paint()
-      ..color = minimum > 2.5 ? rust : accentGreen
-      ..strokeWidth = 2.5;
-    for (var x = -6.0; x < 6; x += .84) {
+    drawLabel('Building footprint', house.center, Colors.white);
+    drawLabel('Road', point(8, 10.2), ink);
+
+    final limit = 9 - minimum;
+    final limitPaint = Paint()
+      ..color = Color.lerp(_homeGreen, _homeClay, ruleProgress)!
+      ..strokeWidth = 2;
+    for (double x = 0; x < 16; x += .7) {
       canvas.drawLine(
         point(x, limit),
-        point(math.min(x + .48, 6), limit),
-        line,
+        point(math.min(x + .44, 16), limit),
+        limitPaint,
       );
     }
   }

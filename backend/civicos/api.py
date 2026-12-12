@@ -12,6 +12,9 @@ from fastapi import Path as PathParameter
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from firebase_admin.exceptions import FirebaseError  # type: ignore[import-untyped]
+from google.api_core.exceptions import GoogleAPIError
+from google.auth.exceptions import GoogleAuthError
 from pydantic import Field, StrictBool
 from sqlalchemy.exc import IntegrityError
 from starlette.concurrency import run_in_threadpool
@@ -19,7 +22,7 @@ from starlette.datastructures import Headers
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import auth, store
+from . import auth, firebase_services, store
 from .archive import compare, ingest
 from .compiler import compile_mock
 from .demo import AMENDMENT_DATE, benefit, package
@@ -35,11 +38,20 @@ STEPS = (
     ("compare", "Review synthetic record discrepancies", ("collect",)),
     ("contact", "Confirm the transaction checklist with the district registrar", ()),
 )
+# FlutterFire 4.2.0 emits fixed core and auth imports with two indentation
+# variants for browsers with and without Trusted Types.
+_FIREBASE_LOADER_HASHES = (
+    "'sha256-k9B74s4HHrP7qsWLxbghlSaym+z4iZhIgo+kxF4g9d4=' "
+    "'sha256-7tDkSCDe5DW5/kf4TTDKmkk5h7vbSL8Y4ucIvVt6Xo4=' "
+    "'sha256-b9cYi649gu7hyz5JsxLwe4DAi5xoxETEPFyy+lQi2hU=' "
+    "'sha256-7yHurI20JEJ0QMXlofZYIa+i8zd1LxHH1W8hHQKt97I=' "
+)
 REGISTRAR = "https://guntur.ap.gov.in/registrations-and-stamps-department/"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    firebase_services.web_options()
     store.initialize()
     yield
 
@@ -115,6 +127,7 @@ _PUBLIC_API = {
     ("GET", "/api/session"),
     ("GET", "/api/listings"),
     ("POST", "/api/session/sign-in"),
+    ("POST", "/api/session/google"),
     ("POST", "/api/session/sign-out"),
     ("POST", "/api/partners"),
 }
@@ -130,8 +143,12 @@ async def protect_api(request: Request, call_next):
     path = request.scope["path"].rstrip("/")
     endpoint = (request.method, path)
     api_route = path == "/api" or path.startswith("/api/")
-    if api_route and endpoint not in _PUBLIC_API:
-        role = await run_in_threadpool(auth.session_role, request)
+    project = firebase_services.project_id()
+    public = endpoint in _PUBLIC_API and not (
+        project and endpoint == ("POST", "/api/partners")
+    )
+    if api_route and not public:
+        role, owner = await run_in_threadpool(auth.identity, request)
         admin_required = (
             path == "/api/admin"
             or path.startswith("/api/admin/")
@@ -144,14 +161,38 @@ async def protect_api(request: Request, call_next):
                 {"detail": "Admin access is required"}, status_code=403
             )
         else:
-            response = await call_next(request)
+            scope_token = firebase_services.workspace.set(owner)
+            try:
+                response = await call_next(request)
+            finally:
+                firebase_services.workspace.reset(scope_token)
     else:
         response = await call_next(request)
     if api_route:
         response.headers["Cache-Control"] = "no-store"
     elif path in {"", "/index.html", "/flutter_bootstrap.js", "/main.dart.js"}:
         response.headers["Cache-Control"] = "no-cache"
-    response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+    policy = CONTENT_SECURITY_POLICY
+    if project:
+        auth_origin = f"https://{project}.firebaseapp.com"
+        policy = (
+            policy.replace(
+                "script-src 'self'",
+                "script-src 'self' https://www.gstatic.com/firebasejs/ "
+                "https://apis.google.com/js/api.js "
+                "https://apis.google.com/_/scs/abc-static/_/js/ "
+                + _FIREBASE_LOADER_HASHES.strip(),
+            )
+            .replace(
+                "connect-src 'self';",
+                f"connect-src 'self' {auth_origin} https://identitytoolkit.googleapis.com "
+                "https://securetoken.googleapis.com https://www.googleapis.com; "
+                f"frame-src {auth_origin};",
+            )
+            .replace("frame-src 'none'; ", "")
+        )
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
+    response.headers["Content-Security-Policy"] = policy
     if request.url.scheme == "https":
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     response.headers["Permissions-Policy"] = (
@@ -163,11 +204,29 @@ async def protect_api(request: Request, call_next):
     return response
 
 
+@app.exception_handler(FirebaseError)
+@app.exception_handler(GoogleAPIError)
+@app.exception_handler(GoogleAuthError)
+async def firebase_unavailable(request: Request, error: Exception):
+    return JSONResponse(
+        {"detail": "Firebase is unavailable. Check the server configuration."},
+        status_code=503,
+    )
+
+
 @app.get("/api/session")
 def session(request: Request):
+    role, owner = auth.identity(request)
+    options = firebase_services.web_options()
+    if options is not None:
+        return {
+            "role": role,
+            "workspace_generation": owner,
+            "firebase": options,
+        }
     generation = store.get("workspace", "generation")
     return {
-        "role": auth.session_role(request),
+        "role": role,
         **({"workspace_generation": generation["id"]} if generation else {}),
     }
 
@@ -180,7 +239,10 @@ def listings():
     return {
         "listings": [
             {field: entry[field] for field in fields}
-            for entry in store.list_records("listing") or LISTINGS
+            for entry in (
+                [] if firebase_services.project_id() else store.list_records("listing")
+            )
+            or LISTINGS
         ]
     }
 
@@ -188,6 +250,19 @@ def listings():
 @app.post("/api/session/sign-in")
 def sign_in(request: Request, response: Response, payload: auth.SignIn):
     return {"role": auth.start_session(request, response, payload)}
+
+
+@app.post("/api/session/google")
+def sign_in_google(
+    request: Request, response: Response, payload: firebase_services.GoogleSignIn
+):
+    project = firebase_services.project_id()
+    if project is None:
+        raise HTTPException(404, "Google sign-in is not enabled")
+    owner = firebase_services.google_workspace(payload.id_token, project)
+    if owner is None:
+        raise HTTPException(401, "Google sign-in was not accepted")
+    return {"role": auth.issue_cookie(request, response, "user", owner)}
 
 
 @app.post("/api/session/sign-out")
@@ -365,7 +440,9 @@ def results_for(profile: Property, rules: list[Rule], as_of: date):
 
 def active_package(as_of: date) -> list[Rule]:
     base = package()
-    approval = store.get("approval", "front-v2")
+    approval = (
+        None if firebase_services.project_id() else store.get("approval", "front-v2")
+    )
     if approval and as_of >= AMENDMENT_DATE:
         rule = Rule.model_validate(approval["rule"])
         expected = amendment_candidate().model_dump()
@@ -476,7 +553,7 @@ def upload_document(id_: PropertyId, payload: SyntheticText):
     kind = f"document:{id_}"
     try:
         store.put(kind, entry["id"], entry)
-    except IntegrityError as exc:
+    except (IntegrityError, firebase_services.RecordExists) as exc:
         raise HTTPException(409, "Document already exists") from exc
     return entry
 
@@ -487,6 +564,12 @@ def confirm_document(id_: PropertyId, doc_id: DocumentId, payload: Confirm):
     entry = require(kind, doc_id)
     if payload.field not in entry["fields"]:
         raise HTTPException(422, "Field is absent")
+    if firebase_services.workspace.get() is not None:
+        confirmed = firebase_services.confirm_field(kind, doc_id, payload.field)
+        if confirmed is None:
+            raise HTTPException(404, "Document not found")
+        confirmed["confirmed"] = sorted(confirmed["confirmed"])
+        return confirmed
     entry["confirmed"] = sorted(set(entry["confirmed"]) | {payload.field})
     store.put(kind, doc_id, entry, replace=True)
     return entry
@@ -530,7 +613,7 @@ def complete_step(id_: PropertyId, step: Annotated[str, PathParameter(max_length
         raise HTTPException(404, "Step not found")
     try:
         store.put(f"progress:{id_}", step, {"step": step})
-    except IntegrityError:
+    except (IntegrityError, firebase_services.RecordExists):
         pass
     return registration(id_)
 
@@ -648,8 +731,12 @@ def amendment():
         "synthetic": True,
         "changes": changes,
         "effective_from": AMENDMENT_DATE,
-        "candidate": store.get("candidate", "front-v2"),
-        "approval": store.get("approval", "front-v2"),
+        "candidate": None
+        if firebase_services.project_id()
+        else store.get("candidate", "front-v2"),
+        "approval": None
+        if firebase_services.project_id()
+        else store.get("approval", "front-v2"),
         "projected_changes": statuses,
     }
 

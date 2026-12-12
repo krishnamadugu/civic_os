@@ -17,6 +17,8 @@ from sqlalchemy import (
     update,
 )
 
+from . import firebase_services
+
 DEFAULT_DB = Path(__file__).resolve().parents[1] / "civicos.sqlite"
 engine = create_engine(os.environ.get("CIVICOS_DATABASE", f"sqlite:///{DEFAULT_DB}"))
 metadata = MetaData()
@@ -33,7 +35,16 @@ def initialize() -> None:
     metadata.create_all(engine)
 
 
+def _cloud_record(kind: str) -> bool:
+    return firebase_services.workspace.get() is not None and (
+        kind in {"property", "partner"} or kind.startswith(("document:", "progress:"))
+    )
+
+
 def put(kind: str, id_: str, body: dict, *, replace: bool = False) -> None:
+    if _cloud_record(kind):
+        firebase_services.put(kind, id_, body, replace=replace)
+        return
     with engine.begin() as connection:
         statement = (
             update(records)
@@ -48,6 +59,8 @@ def put(kind: str, id_: str, body: dict, *, replace: bool = False) -> None:
 
 
 def get(kind: str, id_: str) -> dict | None:
+    if _cloud_record(kind):
+        return firebase_services.get(kind, id_)
     with engine.connect() as connection:
         return connection.scalar(
             select(records.c.body).where(records.c.kind == kind, records.c.id == id_)
@@ -55,6 +68,8 @@ def get(kind: str, id_: str) -> dict | None:
 
 
 def list_records(kind: str) -> list[dict]:
+    if _cloud_record(kind):
+        return firebase_services.list_records(kind)
     with engine.connect() as connection:
         return list(
             connection.scalars(
@@ -66,6 +81,8 @@ def list_records(kind: str) -> list[dict]:
 
 
 def remove(kind: str, id_: str) -> bool:
+    if _cloud_record(kind):
+        return firebase_services.remove(kind, id_)
     with engine.begin() as connection:
         result = connection.execute(
             delete(records).where(records.c.kind == kind, records.c.id == id_)
@@ -74,7 +91,12 @@ def remove(kind: str, id_: str) -> bool:
 
 
 def issue_session(
-    previous: str | None, key: str, role: str, now: int, expires: int
+    previous: str | None,
+    key: str,
+    role: str,
+    now: int,
+    expires: int,
+    owner: str | None = None,
 ) -> None:
     with engine.begin() as connection:
         expired = records.c.body["expires_at"].as_integer() <= now
@@ -86,7 +108,14 @@ def issue_session(
         )
         connection.execute(
             insert(records).values(
-                kind="session", id=key, body={"role": role, "expires_at": expires}
+                kind="session",
+                id=key,
+                body={
+                    "role": role,
+                    "expires_at": expires,
+                    "owner": owner,
+                    "project": firebase_services.project_id(),
+                },
             )
         )
 

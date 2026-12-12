@@ -291,3 +291,106 @@ reveals. Model, reasoning effort, cost and commit unknown.
 On 10 December 2026, Codex removed the public homepage width cap and
 configured web entry files to revalidate on reload. Model, reasoning
 effort, cost and commit unknown.
+
+On 12 December 2026, Codex redesigned the public homepage around a
+labeled Riverstone site plan and a compact walkthrough index. Model,
+reasoning effort, cost and change commit unknown. Starting revision 3385a32.
+
+On 12 December 2026, Codex refined the homepage palette and added brief
+hero and setback-result transitions that respect reduced motion. Model,
+reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex put an illustrative roadside plot photo in the
+Riverstone preview and moved the interactive drawing into a disclosure.
+Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex laid out Riverstone’s photo and animated diagram
+side by side on desktop and stacked them on narrow screens. Model,
+reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex added a one-time scroll reveal to the major
+public homepage sections with reduced-motion support. Model, reasoning
+effort, cost and change commit unknown.
+
+On 12 December 2026, Codex used Framer’s pricing page as a layout reference,
+built three illustrative CivicOS pricing cards and revised the walkthrough.
+Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex added a plain-language homepage feature overview
+and moved illustrative pricing below the walkthrough and other public
+sections. Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex used the signed-in Firebase CLI to create the
+CivicOS project `civicos-demo-krishna` and register the CivicOS Web app.
+Model, reasoning effort, cost and commit unknown.
+
+On 12 December 2026, Codex moved the public partner banner after pricing
+and added a footer with six routed information pages. Model, reasoning
+effort, cost and change commit unknown.
+
+On 12 December 2026, Codex installed the Animate, Accessible Animation
+and 60fps Animation skills, and built three illustrated homepage features
+with independent viewport-triggered Flutter reveals. Model, reasoning
+effort, cost and commit unknown.
+
+On 12 December 2026, Codex reviewed Notion and GOV.UK information pages,
+expanded the six CivicOS information routes and added scoped Flutter
+motion, help search and a feedback template. Model, effort, cost and
+change commit unknown.
+
+On 12 December 2026, Codex connected the pickup illustration into a
+timeline and updated the public walkthrough with numbered steps,
+sequential advance, and shorter exit transitions. Model, reasoning
+effort, cost and change commit unknown.
+
+On 12 December 2026, Codex implemented optional Firebase Google sign-in
+and per-account Firestore storage, and checked the provider configuration.
+Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex reviewed Netflix and NoBroker information
+patterns, generated a fictional record-review illustration, and revised
+the homepage scroll reveal, feature artwork and support navigation.
+Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex enabled Google sign-in with Firebase CLI auth
+deployment and verified that localhost is authorized. Approval review
+rejected the proposed local service account key provisioning. Model,
+reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex generated a new document handoff illustration
+and changed the homepage pickup card to show the complete image.
+Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex redesigned the CivicOS homepage hero, refined
+the Riverstone result panel and added desktop navigation to features and
+pricing. Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex used Animate and Accessible Animation guidance
+to delay feature reveals until the section is in view, simplified the
+public header and made the CivicOS wordmark return visitors home. Model,
+reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex compacted the homepage layout and applied
+Animate and Accessible Animation guidance to the feature gallery and
+reading indicator. Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex redesigned the Company and Resources pages
+and applied Animate and Accessible Animation guidance to their
+transitions. Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex revised About to describe the CivicOS mission,
+the work behind the project, and the Riverstone demo. Model, reasoning
+effort, cost and change commit unknown.
+
+On 12 December 2026, Codex applied Animate and Accessible Animation
+guidance to scroll-linked movement for Company and Resources cards.
+Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex started a separate loopback Firebase preview,
+corrected the allowed browser loader scripts, and initiated the authorized
+Google Cloud setup. Model, reasoning effort, cost and change commit unknown.
+
+On 12 December 2026, Codex prepared a separate public walkthrough build,
+added Hosting security headers and credential exclusions, and checked
+the staged release for common credential signatures. Model, reasoning
+effort, cost and change commit unknown.

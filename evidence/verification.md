@@ -412,3 +412,155 @@ as YAML and its smoke script passed Bash syntax validation. Docker was
 unavailable locally, so container execution remains pending. The
 APCRDA G.O.119 download parsed as a 313-page PDF and its SHA-256 is
 recorded in the source manifest.
+
+## Public homepage redesign · 12 December 2026
+
+- `make test` passed with 49 backend tests and 15 Flutter widget tests.
+  Flutter analysis, Ruff lint and format, and mypy passed. The existing
+  browser-only session restoration test was skipped by the native Flutter
+  runner. The phone flow covered the setback toggle, walkthrough, listing
+  filters and sign-in. The desktop flow checked header and hero alignment
+  and completed the partner application path.
+- Dart formatting passed for all five edited Dart files. `make web` built
+  the release and stamped bootstrap integrity. The loopback server returned
+  HTTP 200 with the updated title, integrity attribute and content security
+  policy. The browser access host was unavailable for visual inspection.
+- `make benchmark` returned 256 exact matches and 256 deterministic repeat
+  matches across 128 synthetic scenarios, with zero false-satisfied results.
+
+The follow-up palette and motion changes passed Dart formatting, Flutter
+analysis, 49 backend tests, 15 Flutter widget tests, and the integrity-stamped
+web build. The browser-only restoration test remained skipped by the native
+runner.
+
+The Riverstone photo update passed Dart formatting, Flutter analysis,
+49 backend tests, 15 Flutter widget tests, and the benchmark. The phone
+widget test checks the illustrated preview, both rule results, and the
+expanded drawing's width. The integrity-stamped web release contains the
+same roadside image bytes as the bundled asset.
+
+The side-by-side Riverstone layout passed Dart formatting, Flutter analysis,
+49 backend tests, 15 Flutter widget tests, the web build and the benchmark.
+The desktop test checks that the photo and diagram captions share a row.
+The phone test checks that the drawing sits below the rule controls and
+that both rule results remain reachable.
+
+The homepage scroll reveal passed Dart formatting, Flutter analysis, 49
+backend tests, 15 Flutter widget tests, the web build and the benchmark.
+The existing phone flow exercised scrolling to the walkthrough and listings
+with the reveal enabled.
+
+The pricing cards and walkthrough update passed Dart formatting, Flutter
+analysis, 49 backend tests, 15 Flutter widget tests, the benchmark and the
+integrity-stamped web build. The phone flow opens the Plot Preflight card
+and verifies the walkthrough selection and measurements.
+
+The feature-first homepage passed Flutter analysis, 49 backend tests, 15
+Flutter widget tests, the benchmark and the web build. The phone test
+asserts that features and walkthrough precede pricing and that the
+Plot Preflight card lists its features above its price.
+
+## Firebase provisioning · 12 December 2026
+
+The Firebase CLI confirmed creation of project `civicos-demo-krishna`,
+registration of the CivicOS Web app, and creation of the default Standard
+Firestore database in Mumbai with closed rules. No user records were
+uploaded. The browser host was unavailable for Google provider setup.
+
+The partner banner and footer update passed Dart formatting, Flutter
+analysis, 49 backend tests, 16 Flutter widget tests, the benchmark and the
+web build. The new widget test verifies that the partner banner follows
+pricing and opens each of the six public information pages from the footer.
+
+The illustrated homepage features passed Dart formatting, Flutter
+analysis, 49 backend tests, 16 Flutter widget tests, the web build and
+the benchmark. The phone flow scrolls to the setback illustration and
+opens its corresponding walkthrough. The browser access host was
+unavailable for visual inspection.
+
+The six revised information pages passed Dart formatting, Flutter
+analysis, 49 backend tests, 16 Flutter widget tests, the benchmark and
+the web build. The footer test also verifies Help topic filtering,
+opening an answer, and the no-results state.
+
+The revised walkthrough passed Dart formatting, Flutter analysis, 49 backend
+tests, 16 Flutter widget tests, the benchmark and the web build. The phone
+flow verifies sequential advance from records to preflight and direct
+navigation to pickup, including the animated panel change.
+
+Optional Firebase mode passed 50 backend tests, 16 Flutter widget tests,
+Flutter analysis, Ruff, mypy, the integrity-stamped web build and the
+benchmark. The Firebase isolation test substitutes identity verification
+and Firestore calls, then checks that two accounts cannot access the same
+property and that demo cookies cannot enter Firebase mode. The live Google
+provider lookup returned 404, no local Application Default Credentials
+source was configured, and the browser host could not open the console.
+Live login and Firestore round-trip verification remain pending.
+
+The illustrated feature and footer update passed 50 backend tests, 17
+Flutter widget tests, static checks, the release build and the benchmark.
+The scroll test verifies intermediate reveal progress and that the visual
+stays settled when scrolling back. The browser host could not open the
+local preview for visual inspection.
+
+The Firebase CLI deployed only Google Authentication to
+`civicos-demo-krishna`. An authenticated read confirmed the Google
+provider was enabled and `localhost` was authorized. Automatic approval
+review rejected creating the proposed service account, granting its IAM
+roles and generating a private key. No service credential was created by
+that action.
+
+The existing web app settings were saved in the user's private local
+configuration directory outside the repository. A Firebase-mode HTTP
+smoke check with these settings verified the project ID, authentication
+domain policy and rejection of unauthenticated property access.
+
+The replacement pickup illustration is 960 × 640 and uses a contained
+3:2 image on the homepage. Dart formatting, Flutter analysis, the web
+build and the benchmark passed. The built asset matches the source file.
+All 50 backend tests and 17 Flutter widget tests also passed.
+
+The forest-green homepage redesign passed Dart formatting, Flutter
+analysis, 50 backend tests, 17 Flutter widget tests, the web build and
+the benchmark. Desktop tests covered the navigation links and aligned
+Riverstone figures. Phone tests covered the rule toggle and stacked
+diagram. The local server returned HTTP 200. Browser visual inspection
+was unavailable.
+
+The updated reveal and public wordmark passed 50 backend tests, 17 Flutter
+widget tests, static checks, the build and the benchmark. The phone test
+measures opacity before and during the timed reveal and verifies the
+wordmark returns the scroll position to zero. The footer test visits all
+six information pages and returns home through the wordmark.
+
+The compact homepage passed the web build, Flutter analysis, 17 native
+widget tests, 50 backend tests and the benchmark. The phone widget test
+verified the reading indicator against the scroll position, measured the
+illustration reveal in progress and checked the reset through the CivicOS
+wordmark. The local preview and web bundle returned HTTP 200. Browser
+visual inspection was unavailable.
+
+The Company and Resources redesign passed Flutter analysis, 17 native
+widget tests, 50 backend tests, the web build and the benchmark. The
+footer widget test opened all six routes, checked Help search and opened
+a matching answer. Chrome screenshots verified About at 1360 pixels and
+Help centre at 390 pixels.
+
+The About copy revision passed the public footer route test and the web
+build. The test opens About and returns home through the CivicOS wordmark.
+
+The public card scroll change passed the web build, benchmark, static
+checks, 50 backend tests and 18 native Flutter widget tests. The About
+widget test measured the lift before and after scrolling. Chrome captures
+showed the About page before and after a 155-pixel wheel scroll.
+
+The separate Firebase preview identified its configured project and denied
+unsigned property access. Chrome verified the enabled Google button and
+the redirect to accounts.google.com after the Firebase-only CSP fix.
+Live session exchange and Firestore persistence require the authorized
+server credential.
+
+The public walkthrough release passed Flutter analysis, 18 native
+widget tests, 50 backend tests, Ruff and mypy. The production Firebase
+workspace is outside this release. The hosted build disables backend
+actions and restricts browser connections to the Hosting origin.

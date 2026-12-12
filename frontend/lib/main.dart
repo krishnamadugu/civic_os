@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:firebase_core/firebase_core.dart' as firebase_core;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -16,7 +18,10 @@ part 'journey_catalog.dart';
 part 'input_validation.dart';
 part 'housing_assistance.dart';
 part 'marketplace.dart';
+part 'google_sign_in.dart';
+part 'public_information.dart';
 part 'hero_plot.dart';
+part 'home_features.dart';
 part 'demo_plans.dart';
 part 'public_walkthrough.dart';
 part 'property_partners.dart';
@@ -27,6 +32,8 @@ part 'rule_review.dart';
 part 'workspace_design.dart';
 part 'toast.dart';
 part 'workspace_guides.dart';
+
+const _publicPreview = bool.fromEnvironment('CIVICOS_PUBLIC_PREVIEW');
 
 void main() => runApp(const CivicOS());
 
@@ -212,7 +219,25 @@ class CivicOS extends StatelessWidget {
         fillColor: cream,
       ),
     ),
-    home: _MarketplaceShell(api: api ?? CivicApi()),
+    onGenerateRoute: (settings) {
+      for (final page in _PublicPage.values) {
+        if (settings.name == page.path) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => _PublicInformation(
+              page: page,
+              home: settings.arguments is VoidCallback
+                  ? settings.arguments as VoidCallback
+                  : null,
+            ),
+          );
+        }
+      }
+      return null;
+    },
+    home: _publicPreview
+        ? const _MarketplaceHome()
+        : _MarketplaceShell(api: api ?? CivicApi()),
   );
 }
 

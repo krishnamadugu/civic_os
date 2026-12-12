@@ -8,3 +8,15 @@ __pycache__/
 frontend/build/
 frontend/.dart_tool/
 /.toolchains/
+
+# Local credentials and deployment tooling
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*service-account*.json
+*serviceAccount*.json
+application_default_credentials.json
+.firebase/
+firebase-debug.log*

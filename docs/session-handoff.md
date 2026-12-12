@@ -98,8 +98,8 @@ The hero and walkthrough respect the browser’s reduced-motion setting.
 Registration shows the next action and progress first, then the checklist,
 document register and full-width record guide. The guide uses two columns
 when there is room and stacks on phones.
-At phone widths the hero actions stack at full width, and the workspace
-puts the state and district selectors on a separate row below its title.
+At phone widths the workspace puts the state and district selectors on a
+separate row below its title.
 
 Workspace pages share a page header, panel hierarchy and status styling.
 Government process surfaces the next unfinished stage, checklist progress and
@@ -193,30 +193,103 @@ in Concierge and copy a task-only brief. The selection is stored locally
 for that property and journey.
 
 
-The public homepage has section navigation, a responsive forest-green hero,
-and listing search by name or district. Listing cards animate on hover and
-keyboard focus and respect reduced motion. Signed-in property tools share a
-toolbar with the property selector and shortcuts to all six property pages.
+The public homepage opens with a full-width forest-green hero, a warm
+primary action and an inset Riverstone comparison. The CivicOS wordmark returns visitors to the top of the homepage from the
+homepage and public information pages. The illustrated feature
+sections use distinct surfaces and retain their scroll reveals. On narrow screens the headline and actions
+sit above Riverstone’s illustrative roadside plot photo. The rule controls
+compare the same fictional proposal. On wider cards the photo sits beside the
+setback diagram. On narrower cards the diagram sits below the rule controls. The plan and its text result use sage for clearance
+and clay for a shortfall. The hero and each major section settle into place once as they enter view.
+The setback boundary and result tint transition together on selection.
+These transitions respect reduced motion.
+
+Three illustrated features show a record mismatch, a setback shortfall and
+a simulated document handoff. Each links to its matching walkthrough. The
+visual panels fade and rise over 520 ms after enough of the feature section
+is in view. The effect resets when the section scrolls fully below the
+viewport. Headings and buttons stay fixed, and reduced motion shows the
+visuals immediately. The pickup card shows an uncropped doorstep illustration above a timeline
+that connects the brief, pickup and return. The walkthrough supports direct step
+selection and sequential advance with short transitions. Both sections appear
+before pricing near the bottom of the homepage. Each card lists its features
+above the price. The partner banner and footer follow pricing. The footer
+links to About, Careers, Contact, Help, Privacy and Demo Guidelines pages.
+The footer leads with a help shortcut and groups underlined product,
+company and resource links. The information pages have topic-specific
+content and reduced-motion-aware section reveals. The Help search sits in
+the illustrated page header, and results expand in place. Contact provides a copyable
+feedback template to share with the demo organiser. The cards open the matching Record Review, Plot
+Preflight or Captain Assist walkthrough. The demo prices are ₹0, ₹499 per
+plot check and ₹1,499 per pickup request. All previews are free. Listings retain search by name or district, type
+filters and keyboard-accessible previews. Create property groups the plot
+options into responsive cards with a distinct save area.
+
+Browser reloads revalidate the HTML and Flutter startup files. The browser
+API stays same-origin. Session cookies are server-managed, and browser
+storage holds demo drafts and preferences. The Flutter source has no
+platform HTML views or HTML sinks.
+
+## Optional Firebase mode
+
+The project `civicos-demo-krishna` contains the CivicOS Web registration
+and an empty default Cloud Firestore Standard database in Mumbai
+(`asia-south1`). Firestore has closed client rules. No billing upgrade
+or SQLite migration was applied.
+
+The default local release uses SQLite and synthetic sign-in. To enable
+Firebase mode on the loopback preview, configure the server credentials
+and run the preview at `http://localhost:8173/`. The Firebase CLI enabled
+the Google provider and the Authentication settings now authorize
+`localhost`. The authenticated web app runs on the local backend.
+
+Supply `CIVICOS_FIREBASE_PROJECT`, `CIVICOS_FIREBASE_WEB_API_KEY` and
+`CIVICOS_FIREBASE_WEB_APP_ID` from CivicOS Web's Firebase SDK configuration
+to the server environment. Use server-side Application Default Credentials
+for an authorized service identity with Firestore read/write access and
+Firebase Auth user-read access for revocation checks. Keep any credential
+file outside the repository. The server passes only the Firebase web
+settings and derived auth domain to Flutter.
+
+The Google popup exchanges a verified Firebase ID token for the normal
+server session cookie. Firestore properties, document summaries, checklist
+progress and partner applications are scoped to that Google account.
+The API keeps session records in SQLite. Firebase mode uses the built-in
+listing and rule fixtures, and demo admin decisions remain available only
+in local mode. Browser drafts use an account-specific storage namespace.
+The release still requires fictional inputs.
+
+The provider and authorized domain are verified. The owner authorized a
+dedicated service account for local testing. Provisioning still requires
+a Google Cloud CLI sign-in by a project administrator. A live Google login
+and Firestore round trip remain pending server credentials.
+
+The public homepage uses a compact three-column feature gallery at viewport
+widths of 1100 pixels and above. Narrower screens keep stacked examples.
+The fixed header shows reading progress, and feature illustrations reveal
+as they enter the viewport. Reduced-motion preferences remove the reveal
+movement and preserve the reading indicator.
+
+The Company and Resources footer pages use a shared directory and
+page-specific layouts. About explains why CivicOS exists, describes the
+work behind it, and introduces the fictional Riverstone release.
+Careers leads with job availability, Contact pairs help and feedback
+actions, Help offers searchable questions, and Privacy and Demo guidelines
+summarise their key points in responsive grids.
+
+Company and Resources content cards rise into place as they enter the
+viewport. The movement follows the scroll position and is bypassed when
+the visitor has enabled reduced motion.
+
+The Firebase browser preview can run beside the demo using the existing
+web settings. Use `localhost` on the Firebase port. Its security policy
+permits the pinned FlutterFire loader hashes and the Google popup script
+paths. Recheck those hashes when updating FlutterFire Web or its JS SDK.
 
 
-The homepage compares three fictional demo plans on cards that show their
-inputs, outcomes, and sample scenarios, with links to the matching walkthroughs. Below-the-fold sections animate once as
-they enter the scroll viewport, including an illustrated setback comparison.
-Reduced-motion mode shows the same content immediately. Create property
-groups the plot options into responsive cards and has a distinct save area.
-
-The homepage opens with an interactive isometric Riverstone Plot preview.
-The earlier and updated rule controls move the setback line and show the
-result for the same fictional proposal.
-
-The public marketplace uses a custom header and clamped sliver scrolling. The hero switches to two columns above 800 px.
-Header and hero actions use custom focus and hover styling and respect
-reduced-motion settings. The browser API stays same-origin. Session
-cookies are server-managed, and browser storage holds demo drafts and
-preferences. The Flutter source has no platform HTML views or HTML sinks.
-
-The public homepage uses a shared 16 px gutter on each side at every
-viewport width. Browser reloads revalidate the HTML and Flutter startup files. The header keeps the partner
-and sign-in actions. The Riverstone illustration animates only when a
-visitor switches rules. Homepage sections display immediately as visitors
-scroll, and the walkthrough still includes the detailed rule comparison.
+The separate public Firebase Hosting build uses `make web-public`. It
+includes the fictional walkthrough and public information pages. It
+makes no API requests and offers no sign-in, uploads, or saved workspace.
+The Hosting configuration deploys only `frontend/build/public-preview`.
+The Firebase web key is runtime configuration for the local sign-in
+client. Admin credentials stay server-side outside the build and Git.

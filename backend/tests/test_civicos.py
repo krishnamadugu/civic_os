@@ -7,7 +7,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
-from civicos import auth, store
+from civicos import auth, firebase_services, store
 from civicos.api import app
 from civicos.archive import compare, ingest
 from civicos.demo import AMENDMENT_DATE, DEMO_DATE, benefit, package
@@ -156,6 +156,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "engine", engine)
     monkeypatch.setenv("CIVICOS_DEMO_ADMIN_PASSWORD", _TEST_ADMIN_PASSWORD)
     monkeypatch.delenv("CIVICOS_DEMO_USER_PASSWORD", raising=False)
+    monkeypatch.delenv("CIVICOS_FIREBASE_PROJECT", raising=False)
     with TestClient(app, base_url="https://testserver") as test:
         sign_in_as(test)
         yield test
@@ -305,6 +306,7 @@ def test_all_restricted_api_routes_require_server_session(client):
         ("GET", "/api/session"),
         ("GET", "/api/listings"),
         ("POST", "/api/session/sign-in"),
+        ("POST", "/api/session/google"),
         ("POST", "/api/session/sign-out"),
         ("POST", "/api/partners"),
     }
@@ -713,3 +715,92 @@ def test_reset_demo_backs_up_existing_workspace_and_seeds_workflows(client):
         f"/api/admin/partners/{pending['id']}/decision", json={"status": "verified"}
     )
     assert decision.status_code == 200
+
+
+def test_firebase_workspace_isolation(client, monkeypatch):
+    demo_cookie = client.cookies[auth.COOKIE]
+    monkeypatch.setenv("CIVICOS_FIREBASE_PROJECT", "civicos-test-project")
+    monkeypatch.setenv("CIVICOS_FIREBASE_WEB_API_KEY", "synthetic-example-api-key")
+    monkeypatch.setenv("CIVICOS_FIREBASE_WEB_APP_ID", "1:12345:web:abc")
+    token_one, token_two = "1" * 40, "2" * 40
+    monkeypatch.setattr(
+        firebase_services,
+        "google_workspace",
+        lambda token, project: {
+            token_one: "workspace-one",
+            token_two: "workspace-two",
+        }.get(token),
+    )
+    remote_records = {}
+
+    def get(kind, id_):
+        return remote_records.get((firebase_services.workspace.get(), kind, id_))
+
+    def put(kind, id_, body, *, replace):
+        remote_records[firebase_services.workspace.get(), kind, id_] = body
+
+    def list_records(kind):
+        return [
+            body
+            for (owner, category, _), body in remote_records.items()
+            if owner == firebase_services.workspace.get() and category == kind
+        ]
+
+    monkeypatch.setattr(firebase_services, "get", get)
+    monkeypatch.setattr(firebase_services, "put", put)
+    monkeypatch.setattr(firebase_services, "list_records", list_records)
+    assert client.get("/api/properties").status_code == 401
+    assert (
+        client.post(
+            "/api/session/sign-in",
+            json={"email": "demo@civicos.test", "password": "demo", "code": "000000"},
+        ).status_code
+        == 403
+    )
+    assert (
+        client.post("/api/session/google", json={"id_token": "x" * 40}).status_code
+        == 401
+    )
+    assert (
+        client.post("/api/session/google", json={"id_token": token_one}).status_code
+        == 200
+    )
+    cloud_cookie = client.cookies[auth.COOKIE]
+    assert cloud_cookie != demo_cookie
+    session = client.get("/api/session")
+    assert session.json()["workspace_generation"] == "workspace-one"
+    assert (
+        "https://civicos-test-project.firebaseapp.com"
+        in session.headers["content-security-policy"]
+    )
+    policy = session.headers["content-security-policy"]
+    assert "'sha256-k9B74s4HHrP7qsWLxbghlSaym+z4iZhIgo+kxF4g9d4='" in policy
+    assert "https://apis.google.com/js/api.js" in policy
+    script_policy = next(
+        part for part in policy.split(";") if part.strip().startswith("script-src ")
+    )
+    assert "'unsafe-inline'" not in script_policy
+    assert client.get("/api/admin/partners").status_code == 403
+    profile = Property(name="Fictional workspace plot").model_dump(mode="json")
+    created = client.post("/api/properties", json=profile)
+    assert created.status_code == 201
+    id_ = created.json()["id"]
+    assert store.get("property", id_) is None
+
+    assert (
+        client.post("/api/session/google", json={"id_token": token_two}).status_code
+        == 200
+    )
+    assert client.get("/api/properties").json() == []
+    assert client.put(f"/api/properties/{id_}", json=profile).status_code == 404
+    assert client.get(f"/api/properties/{id_}/registration").status_code == 404
+    assert client.post("/api/session/sign-out").status_code == 200
+    assert client.get("/api/properties").status_code == 401
+
+    monkeypatch.delenv("CIVICOS_FIREBASE_PROJECT")
+    assert (
+        client.get(
+            "/api/properties", headers={"Cookie": f"{auth.COOKIE}={cloud_cookie}"}
+        ).status_code
+        == 401
+    )

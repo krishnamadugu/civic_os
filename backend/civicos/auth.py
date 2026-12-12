@@ -12,7 +12,7 @@ from typing import Literal
 from fastapi import HTTPException, Request, Response
 from pydantic import Field
 
-from . import store
+from . import firebase_services, store
 from .rules import Contract
 
 Role = Literal["user", "admin"]
@@ -38,20 +38,25 @@ def _session_key(request: Request) -> str | None:
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
 
-def session_role(request: Request) -> Role | None:
+def identity(request: Request) -> tuple[Role | None, str | None]:
     key = _session_key(request)
-    if key is None:
-        return None
-    record = store.get(SESSION_KIND, key)
+    record = store.get(SESSION_KIND, key) if key is not None else None
     if not record:
-        return None
+        return None, None
     if record["expires_at"] <= int(time.time()):
+        assert key is not None
         store.remove(SESSION_KIND, key)
-        return None
+        return None, None
+    owner = record.get("owner")
+    project = firebase_services.project_id()
+    if project is not None:
+        if isinstance(owner, str) and record.get("project") == project:
+            return "user", owner
+        return None, None
     role = record.get("role")
-    if role in ("user", "admin"):
-        return role
-    return None
+    if owner is None and role in ("user", "admin"):
+        return role, None
+    return None, None
 
 
 def _authenticate(payload: SignIn) -> Role:
@@ -92,7 +97,14 @@ def _authenticate(payload: SignIn) -> Role:
 
 
 def start_session(request: Request, response: Response, payload: SignIn) -> Role:
-    role = _authenticate(payload)
+    if firebase_services.project_id() is not None:
+        raise HTTPException(403, "Use Google sign-in")
+    return issue_cookie(request, response, _authenticate(payload))
+
+
+def issue_cookie(
+    request: Request, response: Response, role: Role, owner: str | None = None
+) -> Role:
     key = _session_key(request)
     token = secrets.token_urlsafe(32)
     now = int(time.time())
@@ -102,6 +114,7 @@ def start_session(request: Request, response: Response, payload: SignIn) -> Role
         role,
         now,
         now + LIFETIME,
+        owner,
     )
     response.set_cookie(
         COOKIE, token, max_age=LIFETIME, secure=True, httponly=True, samesite="strict"

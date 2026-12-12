@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from base64 import b64encode
 from hashlib import sha384
 from html.parser import HTMLParser
@@ -25,8 +26,8 @@ class Scripts(HTMLParser):
             self.sources.append(dict(attrs).get("src"))
 
 
-def stamp() -> None:
-    index = WEB / "index.html"
+def stamp(output: Path = WEB) -> None:
+    index = output / "index.html"
     markup = index.read_text(encoding="utf-8")
     parser = Scripts()
     parser.feed(markup)
@@ -38,7 +39,7 @@ def stamp() -> None:
             "Unexpected web scripts. Review and pin their integrity before release."
         )
     digest = b64encode(
-        sha384((WEB / "flutter_bootstrap.js").read_bytes()).digest()
+        sha384((output / "flutter_bootstrap.js").read_bytes()).digest()
     ).decode("ascii")
     index.write_text(
         BOOTSTRAP.sub(
@@ -50,4 +51,4 @@ def stamp() -> None:
 
 
 if __name__ == "__main__":
-    stamp()
+    stamp(Path(sys.argv[1]) if len(sys.argv) > 1 else WEB)

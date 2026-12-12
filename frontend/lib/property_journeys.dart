@@ -1,5 +1,7 @@
 part of 'main.dart';
 
+const _demoCoordinationFee = '₹1,499';
+
 class _JourneyTracker {
   _JourneyTracker() {
     try {
@@ -440,7 +442,7 @@ class _PropertyJourneyPage extends StatelessWidget {
       primaryFirst: true,
       primary: panel('Home document pickup', [
         const Text(
-          '₹1,499 example coordination fee',
+          '$_demoCoordinationFee example coordination fee',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const Text(

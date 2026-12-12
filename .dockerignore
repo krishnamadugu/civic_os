@@ -6,3 +6,12 @@
 **/__pycache__
 **/*.sqlite*
 **/.env
+**/.env.*
+**/*.pem
+**/*.p12
+**/*.key
+**/*service-account*.json
+**/*serviceAccount*.json
+**/application_default_credentials.json
+.firebase
+firebase-debug.log*
