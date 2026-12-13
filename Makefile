@@ -15,7 +15,7 @@ web:
 	python3 frontend/tool/stamp_web_integrity.py
 
 web-public:
-	cd frontend && $(FLUTTER_ENV) "$(FLUTTER)" build web --no-web-resources-cdn --dart-define=CIVICOS_PUBLIC_PREVIEW=true --output=build/public-preview
+	cd frontend && $(FLUTTER_ENV) "$(FLUTTER)" build web --no-web-resources-cdn --dart-define=CIVICOS_PUBLIC_PREVIEW=true --dart-define="CIVICOS_PARTNER_APPLICATION_URL=$${CIVICOS_PARTNER_APPLICATION_URL}" --output=build/public-preview
 	python3 frontend/tool/stamp_web_integrity.py frontend/build/public-preview
 
 serve:

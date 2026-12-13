@@ -329,3 +329,12 @@ accepts GitHub push tokens only from the numeric CivicOS repository
 and owner IDs for `ci.yml` on `main`. The repository variables contain
 the provider resource name and deploy account email. This identity
 deploys the static walkthrough and has no Firestore workspace role.
+
+The public site offers Demo sign-in and a sample partner application.
+Both run in memory, and the form opens with fictional inputs and sample
+evidence. No demo application is sent or persisted. To add real intake,
+set the GitHub Actions repository variable `CIVICOS_PARTNER_APPLICATION_URL`
+to the owner's public HTTPS form URL or a `mailto:` link to the owner-approved
+inbox. Set the equivalent environment variable before `make web-public`
+for a local build. The public artifact exposes this destination, so use
+only a public form link or public inbox address.

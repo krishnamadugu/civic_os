@@ -155,12 +155,19 @@ Future<bool?> _applyAsPartner(
   _ProviderRegistry registry,
 ) => showDialog<bool>(
   context: context,
-  builder: (_) => _PartnerApplication(registry: registry),
+  builder: (_) => _PartnerApplication(submitApplication: registry.apply),
 );
 
 class _PartnerApplication extends StatefulWidget {
-  const _PartnerApplication({required this.registry});
-  final _ProviderRegistry registry;
+  const _PartnerApplication({this.submitApplication});
+  final Future<void> Function(
+    String,
+    _PartnerRole,
+    _Region,
+    _DemoIdentity,
+    _DemoWork?,
+  )?
+  submitApplication;
 
   @override
   State<_PartnerApplication> createState() => _PartnerApplicationState();
@@ -185,8 +192,10 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const _DialogHeading(
-      'Apply as a property partner',
+    title: _DialogHeading(
+      widget.submitApplication == null
+          ? 'Try a sample partner application'
+          : 'Apply as a property partner',
       Icons.badge_outlined,
     ),
     scrollable: true,
@@ -306,7 +315,7 @@ class _PartnerApplicationState extends State<_PartnerApplication> {
       submitError = null;
     });
     try {
-      await widget.registry.apply(
+      await widget.submitApplication?.call(
         name.text.trim(),
         role,
         region,

@@ -602,3 +602,8 @@ signed-out local access, scanned 385 reachable Git blobs and 53 public
 build files for credential signatures, and checked local evidence links
 and commit IDs in the pack. See [the pack](../docs/CODEX_EVIDENCE_PACK.md)
 for scope and attribution limits.
+
+The public demo build passed the focused sign-in and sample partner
+application widget test. It opened the fictional session and submitted
+sample evidence without a backend. The regular release passed 50 backend
+cases, 19 native Flutter widget tests, analysis, and the synthetic benchmark.

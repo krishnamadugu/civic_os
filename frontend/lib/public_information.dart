@@ -473,7 +473,7 @@ class _PublicInformationState extends State<_PublicInformation> {
                 sections[0],
                 (
                   'Can I sign in or save property data here?',
-                  'This public walkthrough runs in your browser with fictional examples. Sign-in, uploads and saved workspaces are available through a separately configured CivicOS server.',
+                  'Use Demo sign-in on the homepage to start a fictional session. The public site does not upload documents or save property records.',
                 ),
                 sections[3],
               ]
@@ -499,7 +499,7 @@ class _PublicInformationState extends State<_PublicInformation> {
           if (_publicPreview)
             _card((
               'Public walkthrough',
-              'This site runs fictional examples in your browser and offers no sign-in, uploads, or saved property workspaces.',
+              'The demo session and sample application stay in memory until you reload or close the page. The public demo accepts no uploads and saves no property records. If a real application link is provided, its destination handles the information you submit there.',
             ), Icons.shield_outlined)
           else ...[
             ...cards(265, [

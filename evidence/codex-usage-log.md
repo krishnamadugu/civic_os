@@ -422,3 +422,7 @@ On 13 December 2026, Codex audited 26 reachable commits, the tests,
 workflow and public release and prepared the challenge evidence pack.
 Historical model IDs, reasoning effort and costs remain unknown.
 Evidence pack change commit unknown.
+
+Codex added browser-only demo sign-in and a simulated partner application
+to the public walkthrough, and an optional public application destination
+for real intake. Model, reasoning effort, cost and change commit unknown.

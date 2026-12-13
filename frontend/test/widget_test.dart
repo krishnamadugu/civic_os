@@ -539,6 +539,30 @@ void main() {
     },
   );
 
+  testWidgets('public demo sign-in and partner application work locally', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Demo sign-in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue as demo visitor'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exit demo session'), findsOneWidget);
+
+    await tester.tap(find.text('Become a partner'));
+    await tester.pumpAndSettle();
+    expect(find.text('Try a sample partner application'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'Sample Partner');
+    final evidence = find.text('Use sample evidence');
+    await tester.ensureVisible(evidence);
+    await tester.tap(evidence);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit demo application'));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo application complete'), findsOneWidget);
+  }, skip: !const bool.fromEnvironment('CIVICOS_PUBLIC_PREVIEW'));
+
   testWidgets('scrolling advances and reverses the walkthrough tabs', (
     tester,
   ) async {

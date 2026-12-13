@@ -36,6 +36,8 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       - run: flutter test
+      - name: Test browser-only demo entry points
+        run: flutter test --dart-define=CIVICOS_PUBLIC_PREVIEW=true --plain-name 'public demo sign-in and partner application work locally'
       - run: flutter build web --no-web-resources-cdn
       - run: python3 tool/stamp_web_integrity.py
       - uses: actions/upload-artifact@v4
@@ -44,6 +46,8 @@ jobs:
           path: frontend/build/web
       - name: Build public walkthrough
         working-directory: .
+        env:
+          CIVICOS_PARTNER_APPLICATION_URL: ${{ vars.CIVICOS_PARTNER_APPLICATION_URL }}
         run: make web-public
       - name: Check public artifact for credential signatures
         working-directory: .

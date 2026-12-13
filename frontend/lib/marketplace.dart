@@ -223,6 +223,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final scrollController = ScrollController();
   final partnerSection = GlobalKey();
   final walkthrough = GlobalKey<_PublicWalkthroughState>();
+  bool _demoSignedIn = false;
 
   _WalkthroughStage? _scrollStage;
   bool _walkthroughSyncScheduled = false;
@@ -314,6 +315,71 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   }
 
   Future<void> apply() async {
+    if (_publicPreview) {
+      final destination = Uri.tryParse(
+        const String.fromEnvironment('CIVICOS_PARTNER_APPLICATION_URL'),
+      );
+      final hasForm =
+          destination != null &&
+          destination.scheme == 'https' &&
+          destination.host.isNotEmpty &&
+          destination.userInfo.isEmpty;
+      final hasInbox =
+          destination != null &&
+          destination.scheme == 'mailto' &&
+          destination.path.contains('@') &&
+          !destination.hasAuthority;
+      if (hasForm || hasInbox) {
+        final tryDemo = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Become a CivicOS partner'),
+            content: const Text(
+              'Apply for real or try the process here with fictional details.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Try the demo'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(
+                  hasForm ? 'Open application form' : 'Apply by email',
+                ),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || tryDemo == null) return;
+        if (!tryDemo) {
+          final opened = await launchUrl(
+            destination,
+            webOnlyWindowName: '_self',
+          );
+          if (!opened && mounted) {
+            _showToast(
+              context,
+              'Could not open the application destination.',
+              error: true,
+            );
+          }
+          return;
+        }
+      }
+      final completed = await showDialog<bool>(
+        context: context,
+        builder: (_) => const _PartnerApplication(),
+      );
+      if (mounted && completed == true) {
+        _showToast(
+          context,
+          'You completed the sample application. No information was sent.',
+          title: 'Demo application complete',
+        );
+      }
+      return;
+    }
     if (widget.signInAsAdmin == null) {
       await widget.signIn?.call();
       return;
@@ -326,6 +392,32 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         title: 'Application saved',
       );
     }
+  }
+
+  Future<void> _openBrowserDemo() async {
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign in to the demo'),
+        content: const Text(
+          'Use a fictional session to explore Riverstone and try the partner '
+          'application. The session ends when you reload or sign out.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue as demo visitor'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || accepted != true) return;
+    setState(() => _demoSignedIn = true);
+    previewStage(_WalkthroughStage.records);
   }
 
   @override
@@ -437,7 +529,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                     _DemoPlans(key: pricing, preview: previewStage),
                   ),
                 ),
-                if (widget.signIn != null) ...[
+                if (_publicPreview || widget.signIn != null) ...[
                   SliverToBoxAdapter(child: SizedBox(height: sectionGap)),
                   _HomeSectionReveal(
                     child: _withHomeGutters(
@@ -456,7 +548,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                             ? null
                             : () => scrollTo(listings),
                         pricing: () => scrollTo(pricing),
-                        partners: widget.signIn == null
+                        partners: !_publicPreview && widget.signIn == null
                             ? null
                             : () => scrollTo(partnerSection),
                         adminSignIn: widget.signInAsAdmin,
@@ -493,7 +585,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
       spacing: 8,
       children: [
         _PublicWordmark(onTap: scrollHome),
-        if (widget.signIn != null)
+        if (_publicPreview || widget.signIn != null)
           Wrap(
             spacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -502,10 +594,18 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                 onPressed: apply,
                 child: const Text('Become a partner'),
               ),
-              OutlinedButton(
-                onPressed: () => widget.signIn?.call(),
-                child: const Text('Sign in'),
-              ),
+              if (_publicPreview && _demoSignedIn)
+                OutlinedButton(
+                  onPressed: () => setState(() => _demoSignedIn = false),
+                  child: const Text('Exit demo session'),
+                )
+              else
+                OutlinedButton(
+                  onPressed: _publicPreview
+                      ? _openBrowserDemo
+                      : () => widget.signIn?.call(),
+                  child: Text(_publicPreview ? 'Demo sign-in' : 'Sign in'),
+                ),
             ],
           ),
       ],
@@ -731,7 +831,9 @@ class _PartnerBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Become a CivicOS partner',
+                    _publicPreview
+                        ? 'Try the partner application'
+                        : 'Become a CivicOS partner',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: wide ? 30 : 24,
@@ -740,9 +842,11 @@ class _PartnerBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Help property owners get their paperwork in order. Apply as a captain, agent, engineer or lending partner.',
-                    style: TextStyle(color: sageTint, height: 1.45),
+                  Text(
+                    _publicPreview
+                        ? 'Explore the application as a sample captain, agent, engineer or lender. Use fictional details.'
+                        : 'Help property owners get their paperwork in order. Apply as a captain, agent, engineer or lending partner.',
+                    style: const TextStyle(color: sageTint, height: 1.45),
                   ),
                   const SizedBox(height: 18),
                   FilledButton.icon(
@@ -752,7 +856,11 @@ class _PartnerBanner extends StatelessWidget {
                     ),
                     onPressed: apply,
                     icon: const Icon(Icons.badge_outlined),
-                    label: const Text('Apply as a partner'),
+                    label: Text(
+                      _publicPreview
+                          ? 'Try a demo application'
+                          : 'Apply as a partner',
+                    ),
                   ),
                 ],
               ),
@@ -782,26 +890,33 @@ class _PartnerBanner extends StatelessWidget {
             );
           },
         ),
-        const Padding(
-          padding: EdgeInsets.all(20),
+        Padding(
+          padding: const EdgeInsets.all(20),
           child: _ResponsiveGrid(
             minColumnWidth: 230,
             children: [
-              _PartnerStep(
+              const _PartnerStep(
                 '1',
                 'Choose your role',
                 'Pick your service and state.',
               ),
-              _PartnerStep(
+              const _PartnerStep(
                 '2',
                 'Add sample evidence',
                 'Select the sample documents for your role.',
               ),
-              _PartnerStep(
-                '3',
-                'Review your status',
-                'See the demo decision in Property partners.',
-              ),
+              if (_publicPreview)
+                const _PartnerStep(
+                  '3',
+                  'Finish the demo',
+                  'See a confirmation in your browser.',
+                )
+              else
+                const _PartnerStep(
+                  '3',
+                  'Review your status',
+                  'See the demo decision in Property partners.',
+                ),
             ],
           ),
         ),
