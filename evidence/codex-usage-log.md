@@ -402,3 +402,23 @@ and change commit unknown.
 Codex added a gated Firebase Hosting deploy job to CivicOS CI with
 short-lived workload identity credentials. Model, effort, cost and
 change commit unknown.
+
+On 13 December 2026, Codex reviewed container startup and added Compose
+status and bounded logs to CI failure diagnostics. Model, effort, cost
+and change commit unknown.
+
+On 13 December 2026, Codex compacted the public walkthrough layout.
+Model, effort, cost and change commit unknown.
+
+On 13 December 2026, Codex linked walkthrough selection to homepage
+scrolling and verified manual tab selection. Model, effort, cost and
+change commit unknown.
+
+On 13 December 2026, Codex pushed the container diagnostics and configured
+keyless GitHub Actions deployment for Firebase Hosting. Model, effort
+and cost unknown. Workflow diagnostics commit 3090abf.
+
+On 13 December 2026, Codex audited 26 reachable commits, the tests,
+workflow and public release and prepared the challenge evidence pack.
+Historical model IDs, reasoning effort and costs remain unknown.
+Evidence pack change commit unknown.

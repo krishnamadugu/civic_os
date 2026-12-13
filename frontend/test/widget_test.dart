@@ -539,6 +539,43 @@ void main() {
     },
   );
 
+  testWidgets('scrolling advances and reverses the walkthrough tabs', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1360, 960);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    await tester.pumpAndSettle();
+
+    final heading = find.text('Demo walkthrough', skipOffstage: false);
+    final position =
+        Scrollable.of(tester.element(heading)).position
+            as ScrollPositionWithSingleContext;
+
+    Future<void> wheel(double amount) async {
+      position.pointerScroll(amount);
+      await tester.pumpAndSettle();
+    }
+
+    position.jumpTo(tester.getTopLeft(heading).dy - 600);
+    await tester.pumpAndSettle();
+    await wheel(100);
+    expect(find.text('The records disagree on plot area'), findsOneWidget);
+    await wheel(145);
+    expect(find.text('The setback minimum rises by 1 m'), findsOneWidget);
+    await wheel(145);
+    expect(find.text('Prepare a document handoff'), findsOneWidget);
+    await wheel(-145);
+    expect(find.text('The setback minimum rises by 1 m'), findsOneWidget);
+
+    await tester.tap(find.text('Compare records'));
+    await tester.pumpAndSettle();
+    await wheel(10);
+    expect(find.text('The records disagree on plot area'), findsOneWidget);
+  });
+
   testWidgets('About cards lift as they scroll into view', (tester) async {
     tester.view.physicalSize = const Size(390, 520);
     tester.view.devicePixelRatio = 1;

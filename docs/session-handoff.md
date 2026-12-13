@@ -311,3 +311,21 @@ the deploy account Firebase Hosting Admin and API Keys Viewer on the
 CivicOS project. Store the full provider resource name and service
 account email as the two repository variables. No JSON key is needed.
 Restrict the `firebase-hosting` environment to main when available.
+
+The container smoke job retries transient HTTP transport failures into
+a file before validating the listings JSON. On failure it prints all
+Compose container statuses and the last 200 log lines before cleanup.
+
+The home walkthrough places the three step buttons above a light result
+panel. The result uses a two-column desktop layout and stacks the
+explanation and sample figures on narrow screens.
+
+The walkthrough selects its tabs as the section moves through the home
+viewport. Manual tab picks remain selected until the visitor crosses
+another scroll threshold. Homepage jumps preserve the requested example.
+
+The Hosting identity is provisioned in the CivicOS project. Its provider
+accepts GitHub push tokens only from the numeric CivicOS repository
+and owner IDs for `ci.yml` on `main`. The repository variables contain
+the provider resource name and deploy account email. This identity
+deploys the static walkthrough and has no Firestore workspace role.

@@ -224,6 +224,56 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final partnerSection = GlobalKey();
   final walkthrough = GlobalKey<_PublicWalkthroughState>();
 
+  _WalkthroughStage? _scrollStage;
+  bool _walkthroughSyncScheduled = false;
+  bool _userScrolled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    scrollController.addListener(_scheduleWalkthroughSync);
+  }
+
+  void _scheduleWalkthroughSync() {
+    _userScrolled |=
+        scrollController.position.userScrollDirection != ScrollDirection.idle;
+    if (_walkthroughSyncScheduled) return;
+    _walkthroughSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _walkthroughSyncScheduled = false;
+      final userScrolled = _userScrolled;
+      _userScrolled = false;
+      if (!mounted || !scrollController.hasClients) return;
+      final position = scrollController.position;
+      final section = walkthrough.currentContext?.findRenderObject();
+      final viewport = section == null
+          ? null
+          : RenderAbstractViewport.maybeOf(section);
+      if (section is! RenderBox || !section.hasSize || viewport == null) return;
+
+      final top =
+          viewport.getOffsetToReveal(section, 0).offset - position.pixels;
+      final startsAt = position.viewportDimension * .56;
+      final stepDistance = math.min(144.0, position.viewportDimension * .21);
+      final previous = _scrollStage;
+      if (top > startsAt ||
+          top + section.size.height <= 0 ||
+          stepDistance <= 0) {
+        _scrollStage = null;
+        return;
+      }
+      final stages = _WalkthroughStage.values;
+      final index = ((startsAt - top) / stepDistance).floor().clamp(
+        0,
+        stages.length - 1,
+      );
+      _scrollStage = stages[index];
+      if (userScrolled && _scrollStage != previous) {
+        walkthrough.currentState?.selectStage(stages[index]);
+      }
+    });
+  }
+
   double get sectionGap => MediaQuery.sizeOf(context).width >= 850 ? 40 : 28;
 
   @override

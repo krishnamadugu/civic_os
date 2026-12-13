@@ -572,3 +572,33 @@ to the separate loopback host and immediately opens the original form.
 The CI/CD workflow parsed as YAML and the local synthetic benchmark
 passed. The deploy job requires a cloud workload identity provider and
 a dedicated Hosting service account before GitHub can run it.
+
+On 13 December 2026, the exact container smoke script recovered from an
+injected TCP reset (curl exit 56), then passed the listings, security
+header, cache header, and bootstrap integrity assertions against Uvicorn
+on port 8000 with Firebase settings unset. Docker was unavailable on the
+local host. The preceding GitHub Actions run for fd2221d passed the
+actual container job.
+
+The walkthrough redesign passed the web build, 50 backend tests, 18
+Flutter widget tests and the synthetic benchmark. A desktop Chrome check
+opened the walkthrough from the homepage.
+
+The scroll-linked walkthrough passed the web build, 50 backend tests,
+19 Flutter widget tests, and the synthetic benchmark. The widget
+regression test checks forward and reverse scrolling and verifies that
+a direct tab selection survives scrolling within the same threshold.
+
+GitHub Actions run 49115718756, attempt 2, passed backend, frontend,
+container, and the first automated Firebase Hosting deployment. The
+deployment job matched the live bundle to the CI artifact and checked
+the HTTPS security headers. A separate request confirmed HTTP 200.
+The deploy service account has zero user-managed keys.
+
+The challenge evidence audit passed 50 backend cases, 19 native Flutter
+widget cases, the targeted browser-only Chrome case, both web builds and
+the synthetic benchmark. It verified the public HTTPS release and
+signed-out local access, scanned 385 reachable Git blobs and 53 public
+build files for credential signatures, and checked local evidence links
+and commit IDs in the pack. See [the pack](../docs/CODEX_EVIDENCE_PACK.md)
+for scope and attribution limits.
