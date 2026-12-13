@@ -70,7 +70,8 @@ class _MarketplaceShell extends StatefulWidget {
 }
 
 class _MarketplaceShellState extends State<_MarketplaceShell> {
-  late final registry = _ProviderRegistry(widget.api);
+  late final api = _publicPreview ? _BrowserDemoApi() : widget.api;
+  late final registry = _ProviderRegistry(api);
   String? role;
   Json? firebaseOptions;
   Uri? localDemoUrl;
@@ -83,7 +84,7 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
   void initState() {
     super.initState();
     removeJourneyState(key: 'civicos.demo-session.v1');
-    widget.api.onSessionExpired = clearSession;
+    api.onSessionExpired = clearSession;
     restoreSession().then((_) {
       if (mounted &&
           role == null &&
@@ -97,13 +98,13 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
 
   @override
   void dispose() {
-    widget.api.onSessionExpired = null;
+    api.onSessionExpired = null;
     super.dispose();
   }
 
   Future<void> restoreSession() async {
     try {
-      final session = await widget.api.call('session') as Json;
+      final session = await api.call('session') as Json;
       if (!mounted) return;
       firebaseOptions = session['firebase'] as Json?;
       final demoUrl = session['local_demo_url'] as String?;
@@ -122,7 +123,9 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
 
   void clearSession() {
     if (!mounted) return;
-    if (firebaseOptions != null) setJourneyStorageGeneration(null);
+    if (_publicPreview || firebaseOptions != null) {
+      setJourneyStorageGeneration(null);
+    }
     setState(() {
       role = null;
       adminRules = false;
@@ -134,7 +137,7 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
 
   Future<void> signOut() async {
     try {
-      await widget.api.call('session/sign-out', method: 'POST');
+      await api.call('session/sign-out', method: 'POST');
       clearSession();
     } catch (_) {
       if (mounted) {
@@ -157,15 +160,47 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
     final accepted = await showDialog<String>(
       context: context,
       barrierDismissible: options == null,
-      builder: (_) => options == null
-          ? _DemoSignIn(api: widget.api, admin: admin)
-          : _GoogleSignIn(
-              api: widget.api,
-              options: options,
-              demoUrl: localDemoUrl,
-            ),
+      builder: (context) => _publicPreview
+          ? AlertDialog(
+              title: const Text('Sign in to the demo'),
+              content: const SizedBox(
+                width: 400,
+                child: Text(
+                  'Open the CivicOS workspace with fictional properties and '
+                  'reports. Changes last until you reload or sign out.',
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, 'user'),
+                  child: const Text('Continue as demo visitor'),
+                ),
+              ],
+            )
+          : options == null
+          ? _DemoSignIn(api: api, admin: admin)
+          : _GoogleSignIn(api: api, options: options, demoUrl: localDemoUrl),
     );
     if (!mounted || accepted == null) return;
+    if (_publicPreview) {
+      try {
+        await api.call('session/browser-demo', method: 'POST');
+      } catch (_) {
+        if (mounted) {
+          _showToast(
+            context,
+            'Could not load the demo samples. Try again.',
+            error: true,
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
     setState(() {
       listing = selected;
       addOwnedProperty = owned;
@@ -188,7 +223,7 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
     }
     if (role != null) {
       return _Workspace(
-        api: widget.api,
+        api: api,
         registry: registry,
         listing: listing,
         addOwnedProperty: addOwnedProperty,
@@ -202,7 +237,9 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
     return _MarketplaceHome(
       registry: registry,
       signIn: signIn,
-      signInAsAdmin: firebaseOptions == null ? signInAsAdmin : null,
+      signInAsAdmin: !_publicPreview && firebaseOptions == null
+          ? signInAsAdmin
+          : null,
     );
   }
 }
@@ -223,7 +260,6 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final scrollController = ScrollController();
   final partnerSection = GlobalKey();
   final walkthrough = GlobalKey<_PublicWalkthroughState>();
-  bool _demoSignedIn = false;
 
   _WalkthroughStage? _scrollStage;
   bool _walkthroughSyncScheduled = false;
@@ -392,32 +428,6 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         title: 'Application saved',
       );
     }
-  }
-
-  Future<void> _openBrowserDemo() async {
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign in to the demo'),
-        content: const Text(
-          'Use a fictional session to explore Riverstone and try the partner '
-          'application. The session ends when you reload or sign out.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Continue as demo visitor'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || accepted != true) return;
-    setState(() => _demoSignedIn = true);
-    previewStage(_WalkthroughStage.records);
   }
 
   @override
@@ -594,18 +604,10 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                 onPressed: apply,
                 child: const Text('Become a partner'),
               ),
-              if (_publicPreview && _demoSignedIn)
-                OutlinedButton(
-                  onPressed: () => setState(() => _demoSignedIn = false),
-                  child: const Text('Exit demo session'),
-                )
-              else
-                OutlinedButton(
-                  onPressed: _publicPreview
-                      ? _openBrowserDemo
-                      : () => widget.signIn?.call(),
-                  child: Text(_publicPreview ? 'Demo sign-in' : 'Sign in'),
-                ),
+              OutlinedButton(
+                onPressed: () => widget.signIn?.call(),
+                child: Text(_publicPreview ? 'Demo sign-in' : 'Sign in'),
+              ),
             ],
           ),
       ],
@@ -654,8 +656,8 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.signIn == null
-                ? 'Public walkthrough · Fictional Guntur plot'
+            _publicPreview
+                ? 'Browser demo · Fictional Guntur plot'
                 : 'Guntur, Andhra Pradesh · Fictional demo',
             style: const TextStyle(
               color: _heroAccent,

@@ -607,3 +607,9 @@ The public demo build passed the focused sign-in and sample partner
 application widget test. It opened the fictional session and submitted
 sample evidence without a backend. The regular release passed 50 backend
 cases, 19 native Flutter widget tests, analysis, and the synthetic benchmark.
+
+The public workspace test opened the shared dashboard and Riverstone
+sample, signed out, and completed the fictional partner form. The
+production artifact also opened the shared dashboard in Chrome over
+a static server. The regular suite, synthetic benchmark and public
+artifact credential scan passed. Fixture regeneration is deterministic.

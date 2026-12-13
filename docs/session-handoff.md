@@ -289,7 +289,7 @@ paths. Recheck those hashes when updating FlutterFire Web or its JS SDK.
 
 The separate public Firebase Hosting build uses `make web-public`. It
 includes the fictional walkthrough and public information pages. It
-makes no API requests and offers no sign-in, uploads, or saved workspace.
+makes no API requests. Demo sign-in opens a temporary fictional workspace.
 The Hosting configuration deploys only `frontend/build/public-preview`.
 The Firebase web key is runtime configuration for the local sign-in
 client. Admin credentials stay server-side outside the build and Git.
@@ -338,3 +338,14 @@ to the owner's public HTTPS form URL or a `mailto:` link to the owner-approved
 inbox. Set the equivalent environment variable before `make web-public`
 for a local build. The public artifact exposes this destination, so use
 only a public form link or public inbox address.
+
+Public Demo sign-in opens the same Flutter workspace shell as the
+loopback app. The browser build includes six listings, five sample
+properties and their server-generated preflight reports, sample partners,
+source archives, registration steps, and regulation-change examples.
+The browser can edit fictional records and checklist progress in memory.
+Seeded reports are exact snapshots. Recalculating reports after changes,
+rule approvals, and live partner verification require the backend.
+Regenerate the fixture with `PYTHONPATH=backend uv run --project backend
+--frozen python frontend/tool/export_browser_demo.py` after changing the
+seed or response contracts. CI checks the generated file for drift.

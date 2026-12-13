@@ -426,3 +426,7 @@ Evidence pack change commit unknown.
 Codex added browser-only demo sign-in and a simulated partner application
 to the public walkthrough, and an optional public application destination
 for real intake. Model, reasoning effort, cost and change commit unknown.
+
+Codex connected the public demo to the shared Flutter workspace and
+exported sample records and reports from the FastAPI fixtures. Model,
+reasoning effort, cost, and change commit unknown.

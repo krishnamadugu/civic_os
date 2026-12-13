@@ -473,7 +473,7 @@ class _PublicInformationState extends State<_PublicInformation> {
                 sections[0],
                 (
                   'Can I sign in or save property data here?',
-                  'Use Demo sign-in on the homepage to start a fictional session. The public site does not upload documents or save property records.',
+                  'Use Demo sign-in to open the sample workspace. You can edit fictional properties and records for the current session. New or edited plots require the local app to calculate a preflight.',
                 ),
                 sections[3],
               ]
@@ -499,7 +499,7 @@ class _PublicInformationState extends State<_PublicInformation> {
           if (_publicPreview)
             _card((
               'Public walkthrough',
-              'The demo session and sample application stay in memory until you reload or close the page. The public demo accepts no uploads and saves no property records. If a real application link is provided, its destination handles the information you submit there.',
+              'Demo property changes and sample documents stay in this tab’s memory. Reload or sign out to clear the session. If a real application link is provided, its destination handles submissions.',
             ), Icons.shield_outlined)
           else ...[
             ...cards(265, [

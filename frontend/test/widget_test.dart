@@ -542,13 +542,31 @@ void main() {
   testWidgets('public demo sign-in and partner application work locally', (
     tester,
   ) async {
-    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(CivicOS(api: DemoApi()));
+      await rootBundle.loadString('assets/demo/workspace.json');
+      await tester.pump();
+    });
     await tester.pumpAndSettle();
     await tester.tap(find.text('Demo sign-in'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue as demo visitor'));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Continue as demo visitor'));
+      await tester.pump();
+      await rootBundle.loadString('assets/demo/workspace.json');
+    });
     await tester.pumpAndSettle();
-    expect(find.text('Exit demo session'), findsOneWidget);
+    expect(find.text('Workspace tools'), findsOneWidget);
+    await openWorkspacePage(tester, 'My properties');
+    expect(find.textContaining('Riverstone Plot'), findsWidgets);
+
+    await tester.tap(find.byTooltip('Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Demo sign-in'), findsOneWidget);
 
     await tester.tap(find.text('Become a partner'));
     await tester.pumpAndSettle();

@@ -23,6 +23,11 @@ jobs:
       - name: Run the synthetic benchmark
         working-directory: .
         run: make benchmark
+      - name: Verify browser workspace matches the synthetic fixtures
+        working-directory: .
+        run: |
+          PYTHONPATH=backend uv run --project backend --frozen python frontend/tool/export_browser_demo.py
+          git diff --exit-code -- frontend/assets/demo/workspace.json
   frontend:
     runs-on: ubuntu-latest
     defaults:

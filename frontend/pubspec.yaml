@@ -28,6 +28,7 @@ flutter:
     - assets/fonts/Roboto_LICENSE.txt
     - assets/properties/
     - assets/icons/
+    - assets/demo/workspace.json
   fonts:
     - family: Roboto
       fonts:

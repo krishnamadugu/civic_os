@@ -7,6 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:firebase_core/firebase_core.dart' as firebase_core;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, ScrollDirection;
 import 'package:http/http.dart' as http;
@@ -20,6 +21,7 @@ part 'journey_catalog.dart';
 part 'input_validation.dart';
 part 'housing_assistance.dart';
 part 'marketplace.dart';
+part 'browser_demo.dart';
 part 'google_sign_in.dart';
 part 'public_information.dart';
 part 'hero_plot.dart';
@@ -237,9 +239,7 @@ class CivicOS extends StatelessWidget {
       }
       return null;
     },
-    home: _publicPreview
-        ? const _MarketplaceHome()
-        : _MarketplaceShell(api: api ?? CivicApi()),
+    home: _MarketplaceShell(api: api ?? CivicApi()),
   );
 }
 
@@ -679,7 +679,9 @@ class _WorkspaceState extends State<_Workspace> {
                         concierge => 'Organize missing paperwork and track a simulated pickup and return.',
                         _ => null,
                       },
-                      scope: districtPage
+                      scope: _publicPreview
+                          ? 'Browser demo · Fictional data'
+                          : districtPage
                           ? '${journeyTracker.districtName} · District guidance'
                           : 'Guntur · Synthetic demonstration',
                     ),
