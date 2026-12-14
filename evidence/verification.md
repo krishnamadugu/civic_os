@@ -628,3 +628,9 @@ The expanded walkthrough passed Flutter analysis and 19 widget tests,
 including scroll-linked tab selection in both directions, manual
 navigation and narrow layouts. The public build passed. Chrome showed
 all three panels and the pinned tabs with normal and reduced motion.
+
+For the expanded walkthrough release, the first GitHub Actions live
+verification failed after Hosting deployed successfully. The matching
+bundle, font assets, response headers, and browser walkthrough were
+verified directly against production afterward. The verifier now retries
+the full check and reports the failing assertion.

@@ -150,6 +150,10 @@ jobs:
           LIVE_URL: https://civicos-demo-krishna.web.app
         run: |
           set -euo pipefail
+          verifier="$RUNNER_TEMP/verify-live.sh"
+          cat > "$verifier" <<'VERIFY'
+          set -euo pipefail
+          trap 'echo "Live verification failed at: $BASH_COMMAND" >&2' ERR
           curl --fail --silent --show-error --retry 5 --max-time 15 \
             --dump-header "$RUNNER_TEMP/headers" \
             --output "$RUNNER_TEMP/index.html" "$LIVE_URL/?release=$GITHUB_SHA"
@@ -173,3 +177,15 @@ jobs:
           status=$(curl --silent --show-error --max-time 15 \
             --output /dev/null --write-out '%{http_code}' "$LIVE_URL/api/session")
           test "$status" = 404
+          VERIFY
+          # The Hosting release can take time to propagate to the runner's edge.
+          for attempt in 1 2 3 4 5; do
+            if bash "$verifier"; then
+              exit 0
+            fi
+            if [[ "$attempt" != 5 ]]; then
+              echo "Live verification attempt $attempt failed. Retrying in 8 seconds."
+              sleep 8
+            fi
+          done
+          exit 1
