@@ -441,13 +441,13 @@ void main() {
       await tester.tap(walkthrough);
       await tester.pumpAndSettle();
       expect(find.text('162 m²'), findsOneWidget);
-      final continueWalkthrough = find.text('Continue walkthrough');
+      final continueWalkthrough = find.text('Continue walkthrough').first;
       await tester.ensureVisible(continueWalkthrough);
       await tester.pumpAndSettle();
       await tester.tap(continueWalkthrough);
       await tester.pumpAndSettle();
       expect(find.text('2.5 m'), findsOneWidget);
-      expect(find.text('162 m²'), findsNothing);
+      expect(find.text('162 m²').hitTestable(), findsNothing);
       final pickupStep = find.text('Plan a pickup');
       await tester.ensureVisible(pickupStep);
       await tester.pumpAndSettle();
@@ -611,21 +611,40 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    position.jumpTo(tester.getTopLeft(heading).dy - 600);
+    Semantics tab(String label) => tester.widget<Semantics>(
+      find.ancestor(
+        of: find.widgetWithText(OutlinedButton, label),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Semantics && widget.properties.selected != null,
+        ),
+      ),
+    );
+    bool selected(String label) => tab(label).properties.selected!;
+
+    position.jumpTo(tester.getTopLeft(heading).dy);
     await tester.pumpAndSettle();
-    await wheel(100);
-    expect(find.text('The records disagree on plot area'), findsOneWidget);
-    await wheel(145);
-    expect(find.text('The setback minimum rises by 1 m'), findsOneWidget);
-    await wheel(145);
-    expect(find.text('Prepare a document handoff'), findsOneWidget);
-    await wheel(-145);
-    expect(find.text('The setback minimum rises by 1 m'), findsOneWidget);
+    expect(selected('Compare records'), isTrue);
+    await wheel(180);
+    expect(selected('Compare records'), isTrue);
+    Future<void> scrollToChapter(String title) async {
+      final chapter = find.text(title, skipOffstage: false);
+      final tabBottom = tester.getBottomLeft(find.text('Compare records')).dy;
+      await wheel(tester.getTopLeft(chapter).dy - tabBottom - 24);
+    }
+
+    await scrollToChapter('The setback minimum rises by 1 m');
+    expect(selected('Run a preflight'), isTrue);
+    await scrollToChapter('Prepare a document handoff');
+    expect(selected('Plan a pickup'), isTrue);
+    await scrollToChapter('The setback minimum rises by 1 m');
+    expect(selected('Run a preflight'), isTrue);
+    expect(find.text('Compare records').hitTestable(), findsOneWidget);
 
     await tester.tap(find.text('Compare records'));
     await tester.pumpAndSettle();
+    expect(selected('Compare records'), isTrue);
     await wheel(10);
-    expect(find.text('The records disagree on plot area'), findsOneWidget);
+    expect(selected('Compare records'), isTrue);
   });
 
   testWidgets('About cards lift as they scroll into view', (tester) async {

@@ -438,3 +438,7 @@ reasoning effort, cost and change commit unknown.
 Codex set the Dashboard's default navigation state and verified it
 in Chrome and Flutter. Model, reasoning effort, cost and change commit
 unknown.
+
+Codex used the animate and accessible-animation skills to expand the
+walkthrough into illustrated panels with scroll-linked tabs. Model,
+reasoning effort, cost and change commit unknown.

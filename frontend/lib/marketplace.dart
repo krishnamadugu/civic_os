@@ -259,11 +259,12 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final pricing = GlobalKey();
   final scrollController = ScrollController();
   final partnerSection = GlobalKey();
-  final walkthrough = GlobalKey<_PublicWalkthroughState>();
-
-  _WalkthroughStage? _scrollStage;
+  final walkthrough = GlobalKey();
+  final walkthroughChapters = {
+    for (final stage in _WalkthroughStage.values) stage: GlobalKey(),
+  };
+  final walkthroughStage = ValueNotifier(_WalkthroughStage.records);
   bool _walkthroughSyncScheduled = false;
-  bool _userScrolled = false;
 
   @override
   void initState() {
@@ -272,43 +273,31 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   }
 
   void _scheduleWalkthroughSync() {
-    _userScrolled |=
-        scrollController.position.userScrollDirection != ScrollDirection.idle;
     if (_walkthroughSyncScheduled) return;
     _walkthroughSyncScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _walkthroughSyncScheduled = false;
-      final userScrolled = _userScrolled;
-      _userScrolled = false;
       if (!mounted || !scrollController.hasClients) return;
-      final position = scrollController.position;
-      final section = walkthrough.currentContext?.findRenderObject();
-      final viewport = section == null
-          ? null
-          : RenderAbstractViewport.maybeOf(section);
-      if (section is! RenderBox || !section.hasSize || viewport == null) return;
 
-      final top =
-          viewport.getOffsetToReveal(section, 0).offset - position.pixels;
-      final startsAt = position.viewportDimension * .56;
-      final stepDistance = math.min(144.0, position.viewportDimension * .21);
-      final previous = _scrollStage;
-      if (top > startsAt ||
-          top + section.size.height <= 0 ||
-          stepDistance <= 0) {
-        _scrollStage = null;
-        return;
+      final readingLine = scrollController.offset + 24;
+      for (final stage in _WalkthroughStage.values.reversed) {
+        final offset = _walkthroughOffset(walkthroughChapters[stage]!);
+        if (offset != null && offset <= readingLine) {
+          walkthroughStage.value = stage;
+          return;
+        }
       }
-      final stages = _WalkthroughStage.values;
-      final index = ((startsAt - top) / stepDistance).floor().clamp(
-        0,
-        stages.length - 1,
-      );
-      _scrollStage = stages[index];
-      if (userScrolled && _scrollStage != previous) {
-        walkthrough.currentState?.selectStage(stages[index]);
-      }
+      walkthroughStage.value = _WalkthroughStage.records;
     });
+  }
+
+  double? _walkthroughOffset(GlobalKey key) {
+    final target = key.currentContext?.findRenderObject();
+    if (target is! RenderBox || !target.hasSize) return null;
+    // The reveal offset already accounts for the pinned tab bar.
+    return RenderAbstractViewport.maybeOf(target)
+        ?.getOffsetToReveal(target, 0)
+        .offset;
   }
 
   double get sectionGap => MediaQuery.sizeOf(context).width >= 850 ? 40 : 28;
@@ -316,6 +305,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   @override
   void dispose() {
     scrollController.dispose();
+    walkthroughStage.dispose();
     super.dispose();
   }
 
@@ -346,8 +336,22 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   }
 
   void previewStage(_WalkthroughStage stage) {
-    walkthrough.currentState?.selectStage(stage);
-    scrollTo(walkthrough);
+    final offset = _walkthroughOffset(walkthroughChapters[stage]!);
+    if (offset == null || !scrollController.hasClients) return;
+    final position = scrollController.position;
+    final target = (offset - 8).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      position.jumpTo(target);
+    } else {
+      position.animateTo(
+        target,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   Future<void> apply() async {
@@ -507,9 +511,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                     ),
                   ],
                 SliverToBoxAdapter(child: SizedBox(height: sectionGap)),
-                _HomeSectionReveal(
-                  child: _withHomeGutters(_PublicWalkthrough(key: walkthrough)),
-                ),
+                _walkthroughSliver(),
                 if (widget.registry case final registry?) ...[
                   SliverToBoxAdapter(child: SizedBox(height: sectionGap)),
                   _HomeSectionReveal(
@@ -573,6 +575,62 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
         ],
       ),
     ),
+  );
+
+  Widget _walkthroughSliver() => SliverMainAxisGroup(
+    slivers: [
+      SliverToBoxAdapter(
+        child: _withHomeGutters(
+          Column(
+            key: walkthrough,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              Semantics(
+                header: true,
+                child: const Text('Demo walkthrough', style: _homeHeading),
+              ),
+              const Text(
+                'Follow Riverstone Plot from record review to a simulated pickup. Scroll through the steps or choose one below.',
+                style: TextStyle(color: muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+      PinnedHeaderSliver(
+        child: ColoredBox(
+          color: _homePaper,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: _withHomeGutters(
+              ValueListenableBuilder(
+                valueListenable: walkthroughStage,
+                builder: (context, stage, _) =>
+                    _WalkthroughTabs(stage: stage, onSelect: previewStage),
+              ),
+            ),
+          ),
+        ),
+      ),
+      for (final stage in _WalkthroughStage.values)
+        _HomeSectionReveal(
+          child: _withHomeGutters(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: _WalkthroughPreview(
+                key: walkthroughChapters[stage],
+                stage: stage,
+                next: stage == _WalkthroughStage.values.last
+                    ? null
+                    : () => previewStage(
+                        _WalkthroughStage.values[stage.index + 1],
+                      ),
+              ),
+            ),
+          ),
+        ),
+    ],
   );
 
   Widget _withHomeGutters(Widget child) => Center(

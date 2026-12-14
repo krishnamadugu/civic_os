@@ -316,13 +316,12 @@ The container smoke job retries transient HTTP transport failures into
 a file before validating the listings JSON. On failure it prints all
 Compose container statuses and the last 200 log lines before cleanup.
 
-The home walkthrough places the three step buttons above a light result
-panel. The result uses a two-column desktop layout and stacks the
-explanation and sample figures on narrow screens.
-
-The walkthrough selects its tabs as the section moves through the home
-viewport. Manual tab picks remain selected until the visitor crosses
-another scroll threshold. Homepage jumps preserve the requested example.
+The home walkthrough gives record review, building preflight and
+simulated pickup separate illustrated panels. The tab bar stays in view
+within the walkthrough and highlights the panel as it reaches the top.
+Tab clicks and Continue links scroll to the chosen panel. Reduced-motion
+preferences turn those jumps into immediate navigation and suppress the
+panel entrance and tab transition animations.
 
 The Hosting identity is provisioned in the CivicOS project. Its provider
 accepts GitHub push tokens only from the numeric CivicOS repository

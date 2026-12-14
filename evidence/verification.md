@@ -623,3 +623,8 @@ the exact fingerprinted font bytes.
 The public web build opened the full-width Dashboard in Chrome. A
 Flutter widget check verified that the desktop menu opens, returning
 to Dashboard collapses it, and the guide pages remain reachable.
+
+The expanded walkthrough passed Flutter analysis and 19 widget tests,
+including scroll-linked tab selection in both directions, manual
+navigation and narrow layouts. The public build passed. Chrome showed
+all three panels and the pinned tabs with normal and reduced motion.
