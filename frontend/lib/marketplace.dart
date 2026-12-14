@@ -782,13 +782,25 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
           ],
         ],
       );
-      const preview = _HeroPlot();
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      final preview = TweenAnimationBuilder<double>(
+        tween: Tween(begin: reduceMotion ? 1.0 : 0.0, end: 1.0),
+        duration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+        builder: (context, progress, child) => Transform.translate(
+          offset: Offset(0, reduceMotion ? 0 : 14 * (1 - progress)),
+          child: Opacity(opacity: .72 + .28 * progress, child: child),
+        ),
+        child: const _HeroPlot(),
+      );
       return wide
           ? Row(
               children: [
                 Expanded(flex: 2, child: copy),
                 const SizedBox(width: 32),
-                const Expanded(flex: 3, child: preview),
+                Expanded(flex: 3, child: preview),
               ],
             )
           : Column(

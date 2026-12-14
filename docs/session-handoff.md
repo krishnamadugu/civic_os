@@ -357,3 +357,8 @@ and its referenced icon font with the release artifact.
 The Dashboard opens at full width with desktop navigation collapsed,
 including when returning from another workspace page. The app bar
 menu opens the sidebar.
+
+The homepage feature cards use layered isometric SVGs for records,
+building preflight, and document pickup. Their foreground layers settle
+into place on scroll. The hero plot preview has a short entrance, and
+reduced-motion users see the artwork in its resting position.

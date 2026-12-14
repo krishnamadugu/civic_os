@@ -634,3 +634,9 @@ verification failed after Hosting deployed successfully. The matching
 bundle, font assets, response headers, and browser walkthrough were
 verified directly against production afterward. The verifier now retries
 the full check and reports the failing assertion.
+
+The isometric homepage artwork passed Flutter analysis, 19 widget
+tests, and the public web build. The feature reveal test also verified
+that the house moves into place and rests in position with reduced
+motion enabled. Chrome rendered all three vector scenes with normal
+and reduced motion.

@@ -515,6 +515,13 @@ void main() {
 
       final entry = tester.getTopLeft(heading).dy - 840 + 90;
       final offscreenOpacity = opacity();
+      final illustration = find.byKey(
+        const ValueKey('home-illustration-preflight-detail'),
+        skipOffstage: false,
+      );
+      double houseOffset() =>
+          tester.widget<Transform>(illustration).transform.entry(1, 3);
+      expect(houseOffset(), lessThan(0));
       double progress() => tester
           .widget<FractionallySizedBox>(
             find.byKey(const ValueKey('home-scroll-progress')),
@@ -539,11 +546,17 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(opacity(), 1);
+      expect(houseOffset(), 0);
 
       await tester.tap(find.widgetWithText(TextButton, 'CivicOS'));
       await tester.pumpAndSettle();
       expect(position.pixels, 0);
       expect(progress(), 0);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pumpAndSettle();
+      expect(houseOffset(), 0);
     },
   );
 

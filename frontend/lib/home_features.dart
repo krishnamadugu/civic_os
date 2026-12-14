@@ -12,6 +12,55 @@ class _FeatureReveal extends InheritedWidget {
       oldWidget.progress != progress;
 }
 
+class _HomeIllustration extends StatelessWidget {
+  const _HomeIllustration(this.stage, {required this.height});
+
+  final _WalkthroughStage stage;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress =
+        context
+            .dependOnInheritedWidgetOfExactType<_FeatureReveal>()
+            ?.progress ??
+        1.0;
+    final delay = stage.index * .10;
+    final layerProgress = Interval(delay, .8 + delay).transform(progress);
+    final (name, offset) = switch (stage) {
+      _WalkthroughStage.records => ('records', const Offset(22, -16)),
+      _WalkthroughStage.preflight => ('preflight', const Offset(0, -24)),
+      _WalkthroughStage.concierge => ('pickup', const Offset(-38, 12)),
+    };
+
+    Widget layer(String path) => RepaintBoundary(
+      child: SvgPicture.asset(
+        'assets/illustrations/$path.svg',
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+      ),
+    );
+
+    return SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          layer(name),
+          Transform.translate(
+            key: ValueKey('home-illustration-${stage.name}-detail'),
+            offset: offset * (1 - layerProgress),
+            child: Opacity(
+              opacity: .52 + .48 * layerProgress,
+              child: layer('$name-detail'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HomeFeature extends StatelessWidget {
   const _HomeFeature({
     required this.stage,
@@ -59,35 +108,23 @@ class _HomeFeature extends StatelessWidget {
       label: Text(action),
     );
     if (compact) {
-      final (surface, art, result, description) = switch (stage) {
+      final (surface, result, description) = switch (stage) {
         _WalkthroughStage.records => (
           const Color(0xfff0e9d7),
-          Image.asset(
-            _recordIllustration,
-            fit: BoxFit.cover,
-            width: double.infinity,
-          ),
           '154 vs 162 m² · 8 m² difference',
           'Compare the plot area on a deed and tax record before using it in a report.',
         ),
         _WalkthroughStage.preflight => (
           const Color(0xffe7eee5),
-          const SizedBox.expand(child: CustomPaint(painter: _PlotDrawing(3))),
           '2.5 m proposed · 3 m minimum',
           'See how a change in the minimum distance from the road affects a building plan.',
         ),
         _WalkthroughStage.concierge => (
           const Color(0xfff1e7dd),
-          Image.asset(
-            'assets/properties/document-handoff.jpg',
-            fit: BoxFit.contain,
-          ),
-          'Brief → pickup → return',
+          'Brief, pickup and return',
           'Use a checklist to prepare a brief and follow a simulated document pickup.',
         ),
       };
-      final delay = stage.index * .10;
-      final artProgress = Interval(delay, .8 + delay).transform(progress);
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -98,17 +135,7 @@ class _HomeFeature extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(9),
-              child: SizedBox(
-                height: 155,
-                width: double.infinity,
-                child: Transform.translate(
-                  offset: Offset(0, 36 * (1 - artProgress)),
-                  child: Opacity(opacity: .26 + .74 * artProgress, child: art),
-                ),
-              ),
-            ),
+            _HomeIllustration(stage, height: 174),
             const SizedBox(height: 12),
             Text(
               result,
@@ -162,7 +189,7 @@ class _HomeFeature extends StatelessWidget {
       _WalkthroughStage.concierge => const _PickupVisual(),
     };
     final visual = Transform.translate(
-      offset: Offset(0, 56 * (1 - progress)),
+      offset: Offset(0, 18 * (1 - progress)),
       child: Opacity(opacity: .38 + .62 * progress, child: illustration),
     );
 
@@ -239,10 +266,9 @@ class _RecordVisual extends StatelessWidget {
   Widget build(BuildContext context) => _FeatureVisual(
     title: 'Sample plot area comparison',
     surface: const Color(0xfff2ecdc),
-    illustration: const _MarketplacePhoto(
-      _recordIllustration,
+    illustration: const _HomeIllustration(
+      _WalkthroughStage.records,
       height: 210,
-      radius: 4,
     ),
     child: Column(
       spacing: 10,
@@ -297,23 +323,15 @@ class _SetbackVisual extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            const photo = _MarketplacePhoto(_heroPhoto, height: 154, radius: 4);
+            const example = _HomeIllustration(
+              _WalkthroughStage.preflight,
+              height: 166,
+            );
             const diagram = ExcludeSemantics(
               child: SizedBox(
-                height: 154,
+                height: 166,
                 child: CustomPaint(painter: _PlotDrawing(3)),
               ),
-            );
-            const example = Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 4,
-              children: [
-                photo,
-                Text(
-                  'Illustrative home',
-                  style: TextStyle(color: muted, fontSize: 13),
-                ),
-              ],
             );
             return constraints.maxWidth >= 420
                 ? const Row(
@@ -344,22 +362,9 @@ class _PickupVisual extends StatelessWidget {
   Widget build(BuildContext context) => _FeatureVisual(
     title: 'Sample document handoff',
     surface: const Color(0xfff1ebe2),
-    illustration: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
-        child: AspectRatio(
-          aspectRatio: 3 / 2,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: Image.asset(
-              'assets/properties/document-handoff.jpg',
-              fit: BoxFit.contain,
-              semanticLabel:
-                  'A homeowner and courier exchange a document envelope',
-            ),
-          ),
-        ),
-      ),
+    illustration: const _HomeIllustration(
+      _WalkthroughStage.concierge,
+      height: 210,
     ),
     child: Stack(
       children: [

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 232">
+  <defs>
+    <linearGradient id="folder" x2="1" y2="1">
+      <stop stop-color="#f8df9a"/><stop offset="1" stop-color="#dab46a"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="1" y2="1">
+      <stop stop-color="#fffefa"/><stop offset="1" stop-color="#e9e6d4"/>
+    </linearGradient>
+  </defs>
+  <path d="M35 153 218 75l150 62-184 78z" fill="#c4b488" opacity=".28"/>
+  <path d="M37 142 182 81l25 3 28-12 126 53v11l-180 77L37 153z" fill="#95672e"/>
+  <path d="M37 142 182 81l25 3 28-12 126 53-180 77z" fill="url(#folder)"/>
+  <path d="m47 146 134 57 173-74" fill="none" stroke="#f7e5a7" stroke-width="2"/>
+  <path d="M63 122 176 74l98 41v7l-113 49-98-42z" fill="#b6bb9e"/>
+  <path d="m63 122 113-48 98 41-113 49z" fill="url(#paper)" stroke="#818972" stroke-width="1.1"/>
+  <path d="m94 122 45-19 40 17-45 19z" fill="#c9ddc3"/>
+  <path d="m106 127 28-12 22 9-28 12z" fill="#6d9476"/>
+  <path d="m151 145 79-34m-66 40 57-24" fill="none" stroke="#929984" stroke-width="2" stroke-linecap="round"/>
+  <path d="m186 140 71-31m-57 37 71-31" fill="none" stroke="#b98943" stroke-width="2" opacity=".7"/>
+</svg>

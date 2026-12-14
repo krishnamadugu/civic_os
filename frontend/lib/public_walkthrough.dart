@@ -117,10 +117,9 @@ class _WalkthroughPreview extends StatelessWidget {
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 700;
       final visual = switch (stage) {
-        _WalkthroughStage.records => const _MarketplacePhoto(
-          _recordIllustration,
+        _WalkthroughStage.records => const _HomeIllustration(
+          _WalkthroughStage.records,
           height: 174,
-          radius: 10,
         ),
         _WalkthroughStage.preflight => const ClipRRect(
           borderRadius: BorderRadius.all(Radius.circular(10)),
@@ -129,15 +128,9 @@ class _WalkthroughPreview extends StatelessWidget {
             child: CustomPaint(painter: _PlotDrawing(3)),
           ),
         ),
-        _WalkthroughStage.concierge => ClipRRect(
-          borderRadius: const BorderRadius.all(Radius.circular(10)),
-          child: Image.asset(
-            'assets/properties/document-handoff.jpg',
-            width: double.infinity,
-            height: 174,
-            fit: BoxFit.contain,
-            excludeFromSemantics: true,
-          ),
+        _WalkthroughStage.concierge => const _HomeIllustration(
+          _WalkthroughStage.concierge,
+          height: 174,
         ),
       };
       final story = Column(

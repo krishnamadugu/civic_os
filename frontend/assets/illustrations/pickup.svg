@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 232">
+  <defs>
+    <linearGradient id="tile" x2="1" y2="1">
+      <stop stop-color="#f5e1c7"/><stop offset="1" stop-color="#ddb292"/>
+    </linearGradient>
+  </defs>
+  <path d="m27 139 155-66 190 63-168 75z" fill="#a76d50" opacity=".18"/>
+  <path d="m26 128 157-67 188 65v12l-168 75-177-73z" fill="#a97258"/>
+  <path d="m26 128 177 72v13L26 140z" fill="#bc8e71"/>
+  <path d="m26 128 157-67 188 65-168 74z" fill="url(#tile)"/>
+  <path d="M103 122c37 31 70 43 108 36 32-6 41-29 71-31" fill="none" stroke="#a26345" stroke-width="2.7" stroke-dasharray="5 6" stroke-linecap="round"/>
+  <circle cx="103" cy="122" r="5" fill="#8e513c" stroke="#fff1de" stroke-width="2"/>
+  <circle cx="283" cy="127" r="5" fill="#437761" stroke="#e8edd8" stroke-width="2"/>
+  <path d="m55 95 39-17 31 13v26l-39 17-31-13z" fill="#b97f5d"/>
+  <path d="m55 95 31 13v26l-31-13z" fill="#e5b78e"/>
+  <path d="m60 105 13 5v19l-13-5z" fill="#6f654a"/>
+  <path d="m91 110 21-9v13l-21 9z" fill="#466956"/>
+  <path d="m51 95 20-26 44 16 16 8-45 20z" fill="#97563d"/>
+  <path d="m71 69 44 16 16 8-45 20z" fill="#7c4634"/>
+  <path d="m270 100 44-19 36 15v22l-44 19-36-15z" fill="#2c5849"/>
+  <path d="m270 100 36 16v21l-36-15z" fill="#53806b"/>
+  <path d="m270 100 44-19 36 15-44 20z" fill="#86a085"/>
+  <path d="m312 118 29-13" stroke="#e4d9b7" stroke-width="3" stroke-linecap="round"/>
+  <path d="m290 101 22-10 12 5-22 10z" fill="#254b3e"/>
+  <path d="m276 138 23 10 36-16" fill="none" stroke="#805337" stroke-width="1.5" opacity=".35"/>
+</svg>

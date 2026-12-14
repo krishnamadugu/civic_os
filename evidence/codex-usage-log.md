@@ -442,3 +442,7 @@ unknown.
 Codex used the animate and accessible-animation skills to expand the
 walkthrough into illustrated panels with scroll-linked tabs. Model,
 reasoning effort, cost and change commit unknown.
+
+Codex used the animate, 60fps-animation, and accessible-animation skills
+to create the homepage SVG scenes and animate their foreground layers.
+Model, reasoning effort, cost and change commit unknown.
