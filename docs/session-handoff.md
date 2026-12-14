@@ -316,12 +316,12 @@ The container smoke job retries transient HTTP transport failures into
 a file before validating the listings JSON. On failure it prints all
 Compose container statuses and the last 200 log lines before cleanup.
 
-The home walkthrough gives record review, building preflight and
-simulated pickup separate illustrated panels. The tab bar stays in view
-within the walkthrough and highlights the panel as it reaches the top.
-Tab clicks and Continue links scroll to the chosen panel. Reduced-motion
-preferences turn those jumps into immediate navigation and suppress the
-panel entrance and tab transition animations.
+The homepage combines the feature overview and demo walkthrough into
+one scroll-driven slider for property records, building preflight, and
+simulated pickup. Each slide has its own isometric artwork and sample
+details. The arrows and pricing links navigate to specific slides.
+Reduced-motion preferences and compact viewports show the same examples
+in a regular vertical flow.
 
 The Hosting identity is provisioned in the CivicOS project. Its provider
 accepts GitHub push tokens only from the numeric CivicOS repository
@@ -357,8 +357,3 @@ and its referenced icon font with the release artifact.
 The Dashboard opens at full width with desktop navigation collapsed,
 including when returning from another workspace page. The app bar
 menu opens the sidebar.
-
-The homepage feature cards use layered isometric SVGs for records,
-building preflight, and document pickup. Their foreground layers settle
-into place on scroll. The hero plot preview has a short entrance, and
-reduced-motion users see the artwork in its resting position.

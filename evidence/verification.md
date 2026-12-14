@@ -640,3 +640,8 @@ tests, and the public web build. The feature reveal test also verified
 that the house moves into place and rests in position with reduced
 motion enabled. Chrome rendered all three vector scenes with normal
 and reduced motion.
+
+The combined homepage slider passed Flutter analysis, 19 widget tests,
+the public sign-in regression, and the release build. The checks covered
+scrolling through the slides in both directions, the arrows, pricing
+links, and the vertical reading order with reduced motion.

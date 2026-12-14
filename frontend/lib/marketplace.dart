@@ -260,52 +260,16 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final scrollController = ScrollController();
   final partnerSection = GlobalKey();
   final walkthrough = GlobalKey();
+  final walkthroughTrack = GlobalKey();
   final walkthroughChapters = {
     for (final stage in _WalkthroughStage.values) stage: GlobalKey(),
   };
-  final walkthroughStage = ValueNotifier(_WalkthroughStage.records);
-  bool _walkthroughSyncScheduled = false;
-
-  @override
-  void initState() {
-    super.initState();
-    scrollController.addListener(_scheduleWalkthroughSync);
-  }
-
-  void _scheduleWalkthroughSync() {
-    if (_walkthroughSyncScheduled) return;
-    _walkthroughSyncScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _walkthroughSyncScheduled = false;
-      if (!mounted || !scrollController.hasClients) return;
-
-      final readingLine = scrollController.offset + 24;
-      for (final stage in _WalkthroughStage.values.reversed) {
-        final offset = _walkthroughOffset(walkthroughChapters[stage]!);
-        if (offset != null && offset <= readingLine) {
-          walkthroughStage.value = stage;
-          return;
-        }
-      }
-      walkthroughStage.value = _WalkthroughStage.records;
-    });
-  }
-
-  double? _walkthroughOffset(GlobalKey key) {
-    final target = key.currentContext?.findRenderObject();
-    if (target is! RenderBox || !target.hasSize) return null;
-    // The reveal offset already accounts for the pinned tab bar.
-    return RenderAbstractViewport.maybeOf(target)
-        ?.getOffsetToReveal(target, 0)
-        .offset;
-  }
 
   double get sectionGap => MediaQuery.sizeOf(context).width >= 850 ? 40 : 28;
 
   @override
   void dispose() {
     scrollController.dispose();
-    walkthroughStage.dispose();
     super.dispose();
   }
 
@@ -335,23 +299,40 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
     }
   }
 
-  void previewStage(_WalkthroughStage stage) {
-    final offset = _walkthroughOffset(walkthroughChapters[stage]!);
-    if (offset == null || !scrollController.hasClients) return;
-    final position = scrollController.position;
-    final target = (offset - 8).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
-    );
-    if (MediaQuery.disableAnimationsOf(context)) {
-      position.jumpTo(target);
+  void openWalkthrough() {
+    if (scrollController.hasClients &&
+        _useWalkthroughSlider(
+          context,
+          scrollController.position.viewportDimension,
+        )) {
+      previewStage(_WalkthroughStage.records);
     } else {
-      position.animateTo(
-        target,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
+      scrollTo(walkthrough);
     }
+  }
+
+  void previewStage(_WalkthroughStage stage) {
+    if (!scrollController.hasClients) return;
+    final position = scrollController.position;
+    if (!_useWalkthroughSlider(context, position.viewportDimension)) {
+      scrollTo(walkthroughChapters[stage]!);
+      return;
+    }
+    final track = walkthroughTrack.currentContext?.findRenderObject();
+    if (track == null) return;
+    final start = RenderAbstractViewport.maybeOf(track)
+        ?.getOffsetToReveal(track, 0)
+        .offset;
+    if (start == null) return;
+    final target =
+        start +
+        stage.index * _walkthroughStride(position.viewportDimension) +
+        1;
+    position.animateTo(
+      target.clamp(position.minScrollExtent, position.maxScrollExtent),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   Future<void> apply() async {
@@ -463,54 +444,6 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                   ),
                 ),
                 SliverToBoxAdapter(child: SizedBox(height: sectionGap)),
-                SliverToBoxAdapter(
-                  child: _withHomeGutters(
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'What you can do with CivicOS',
-                        style: _homeHeading.copyWith(fontSize: 36),
-                      ),
-                    ),
-                  ),
-                ),
-                if (MediaQuery.sizeOf(context).width >= 1100) ...[
-                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                  _HomeSectionReveal(
-                    featureMotion: true,
-                    child: _withHomeGutters(
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 14,
-                          children: [
-                            for (final stage in _WalkthroughStage.values)
-                              Expanded(
-                                child: _HomeFeature(
-                                  stage: stage,
-                                  compact: true,
-                                  open: () => previewStage(stage),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else
-                  for (final stage in _WalkthroughStage.values) ...[
-                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                    _HomeSectionReveal(
-                      featureMotion: true,
-                      child: _withHomeGutters(
-                        _HomeFeature(
-                          stage: stage,
-                          open: () => previewStage(stage),
-                        ),
-                      ),
-                    ),
-                  ],
-                SliverToBoxAdapter(child: SizedBox(height: sectionGap)),
                 _walkthroughSliver(),
                 if (widget.registry case final registry?) ...[
                   SliverToBoxAdapter(child: SizedBox(height: sectionGap)),
@@ -555,7 +488,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                     color: _homeGreen,
                     child: _withHomeGutters(
                       _PublicFooter(
-                        walkthrough: () => scrollTo(walkthrough),
+                        walkthrough: openWalkthrough,
                         listings: widget.registry == null
                             ? null
                             : () => scrollTo(listings),
@@ -588,48 +521,69 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
             children: [
               Semantics(
                 header: true,
-                child: const Text('Demo walkthrough', style: _homeHeading),
+                child: const Text(
+                  'From paperwork to a plan',
+                  style: _homeHeading,
+                ),
               ),
               const Text(
-                'Follow Riverstone Plot from record review to a simulated pickup. Scroll through the steps or choose one below.',
+                'Follow Riverstone, a fictional plot in Guntur, through three common property decisions.',
                 style: TextStyle(color: muted),
               ),
+              const SizedBox(height: 8),
+              SizedBox(key: walkthroughTrack),
             ],
           ),
         ),
       ),
-      PinnedHeaderSliver(
-        child: ColoredBox(
-          color: _homePaper,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: _withHomeGutters(
-              ValueListenableBuilder(
-                valueListenable: walkthroughStage,
-                builder: (context, stage, _) =>
-                    _WalkthroughTabs(stage: stage, onSelect: previewStage),
-              ),
-            ),
-          ),
-        ),
-      ),
-      for (final stage in _WalkthroughStage.values)
-        _HomeSectionReveal(
-          child: _withHomeGutters(
-            Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: _WalkthroughPreview(
-                key: walkthroughChapters[stage],
-                stage: stage,
-                next: stage == _WalkthroughStage.values.last
-                    ? null
-                    : () => previewStage(
-                        _WalkthroughStage.values[stage.index + 1],
+      SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final viewport = constraints.viewportMainAxisExtent;
+          if (!_useWalkthroughSlider(context, viewport)) {
+            return SliverMainAxisGroup(
+              slivers: [
+                for (final stage in _WalkthroughStage.values)
+                  SliverToBoxAdapter(
+                    child: _withHomeGutters(
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _WalkthroughPreview(
+                          key: walkthroughChapters[stage],
+                          stage: stage,
+                        ),
                       ),
+                    ),
+                  ),
+              ],
+            );
+          }
+
+          final stride = _walkthroughStride(viewport);
+          final stages = _WalkthroughStage.values;
+          final index = (constraints.scrollOffset / stride).floor().clamp(
+            0,
+            stages.length - 1,
+          );
+          return SliverMainAxisGroup(
+            slivers: [
+              PinnedHeaderSliver(
+                child: ColoredBox(
+                  color: _homePaper,
+                  child: _withHomeGutters(
+                    _WalkthroughSlider(
+                      stage: stages[index],
+                      onSelect: previewStage,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
+              SliverToBoxAdapter(
+                child: SizedBox(height: stride * (stages.length - 1) + 64),
+              ),
+            ],
+          );
+        },
+      ),
     ],
   );
 
@@ -751,7 +705,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                 backgroundColor: _heroAccent,
                 foregroundColor: _heroForest,
               ),
-              onPressed: () => scrollTo(walkthrough),
+              onPressed: openWalkthrough,
               child: const Text('Try the walkthrough'),
             )
           else ...[
@@ -769,7 +723,7 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
               children: [
                 TextButton(
                   style: heroLink,
-                  onPressed: () => scrollTo(walkthrough),
+                  onPressed: openWalkthrough,
                   child: const Text('Try the walkthrough'),
                 ),
                 TextButton(
@@ -812,10 +766,9 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
 }
 
 class _HomeSectionReveal extends StatefulWidget {
-  const _HomeSectionReveal({required this.child, this.featureMotion = false});
+  const _HomeSectionReveal({required this.child});
 
   final Widget child;
-  final bool featureMotion;
 
   @override
   State<_HomeSectionReveal> createState() => _HomeSectionRevealState();
@@ -823,37 +776,12 @@ class _HomeSectionReveal extends StatefulWidget {
 
 class _HomeSectionRevealState extends State<_HomeSectionReveal> {
   bool revealed = false;
-  bool featureEntered = false;
 
   @override
   Widget build(BuildContext context) {
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return SliverLayoutBuilder(
       builder: (context, constraints) {
-        if (widget.featureMotion) {
-          final narrow = constraints.crossAxisExtent < 760;
-          final threshold = math.min(
-            narrow ? 350.0 : 240.0,
-            constraints.viewportMainAxisExtent * (narrow ? .48 : .32),
-          );
-          final visible = constraints.remainingPaintExtent;
-          if (visible <= 0) featureEntered = false;
-          if (visible >= threshold && visible > 0) featureEntered = true;
-          return SliverToBoxAdapter(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: featureEntered ? 1 : 0),
-              duration: reducedMotion || !featureEntered
-                  ? Duration.zero
-                  : const Duration(milliseconds: 520),
-              curve: Curves.easeOutCubic,
-              builder: (context, progress, child) => _FeatureReveal(
-                progress: reducedMotion ? 1 : progress,
-                child: child!,
-              ),
-              child: widget.child,
-            ),
-          );
-        }
         // A sliver can be laid out in the scroll cache before it can paint.
         revealed |= constraints.remainingPaintExtent > 0;
         return SliverToBoxAdapter(

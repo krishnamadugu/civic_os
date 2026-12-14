@@ -1,239 +1,227 @@
 part of 'main.dart';
 
+bool _useWalkthroughSlider(BuildContext context, double viewportHeight) =>
+    !MediaQuery.disableAnimationsOf(context) &&
+    MediaQuery.textScalerOf(context).scale(14) <= 18 &&
+    MediaQuery.sizeOf(context).width >= 340 &&
+    viewportHeight >= 610;
+
+double _walkthroughStride(double viewportHeight) =>
+    (viewportHeight * .25).clamp(172, 230);
+
 enum _WalkthroughStage {
   records(
-    'Compare records',
-    'property-record',
-    'The records disagree on plot area',
-    'The sample deed and tax record differ by 8 m². Check the area on the original records before using it in a report.',
-    'Check that both documents refer to the same parcel. Compare their survey references and units, then confirm the area against the original records.',
-    'Where to look',
-    [
-      ('Deed', '154 m²'),
-      ('Tax record', '162 m²'),
-      ('Next step', 'Check the original area figures'),
-    ],
+    'Property records',
+    'One plot, two area figures',
+    'CivicOS flags an 8 m² mismatch. Before using either figure in a report, compare the survey numbers and units on the original deed and tax record.',
+    [('Sale deed', '154 m²'), ('Tax record', '162 m²')],
+    Color(0xffefe9d9),
   ),
   preflight(
-    'Run a preflight',
-    'paperwork-check',
-    'The setback minimum rises by 1 m',
-    'Riverstone’s 2.5 m proposal clears the earlier minimum by 0.5 m and falls short of the updated minimum by 0.5 m.',
-    'The front setback is the gap from the road-facing boundary to the building. The dashed line marks the updated limit. The footprint stays in the same place, so you can see exactly where it crosses that line.',
-    'How to read the diagram',
-    [
-      ('Proposed setback', '2.5 m'),
-      ('Earlier minimum', '2 m'),
-      ('Updated minimum', '3 m'),
-    ],
+    'Building preflight',
+    'The plan stayed put. The rule moved.',
+    'Riverstone’s 2.5 m gap from the road meets the earlier rule and falls 0.5 m short under the update. The report points to the sample clause behind that result.',
+    [('Earlier minimum', '2 m'), ('Updated minimum', '3 m')],
+    _homeSage,
   ),
   concierge(
-    'Plan a pickup',
-    'document-pickup',
-    'Prepare a document handoff',
-    'Select the records you need help with and use the brief to plan a simulated pickup and return.',
-    'List the ownership papers you need help with, then choose a sample pickup date. The brief keeps the document list and return status together so you can follow the simulated handoff.',
-    'What goes in the brief',
-    [
-      ('Sample captain', 'Asha · Jasmine Records Desk'),
-      ('Request', 'Ownership records'),
-      ('Next step', 'Choose a simulated pickup date'),
-    ],
+    'Document pickup',
+    'Give the Captain a clear brief',
+    'List the missing ownership papers in a brief, choose a demo pickup date, and follow the documents until the Captain returns them.',
+    [('Sample Captain', 'Asha'), ('Brief requests', 'Ownership records')],
+    _homeClayTint,
   );
 
   const _WalkthroughStage(
     this.label,
-    this.asset,
     this.title,
     this.description,
-    this.detail,
-    this.detailLabel,
     this.facts,
+    this.surface,
   );
 
   final String label;
-  final String asset;
   final String title;
   final String description;
-  final String detail;
-  final String detailLabel;
   final List<(String, String)> facts;
+  final Color surface;
 }
 
-class _WalkthroughTabs extends StatelessWidget {
-  const _WalkthroughTabs({required this.stage, required this.onSelect});
+class _WalkthroughSlider extends StatelessWidget {
+  const _WalkthroughSlider({required this.stage, required this.onSelect});
 
   final _WalkthroughStage stage;
   final ValueChanged<_WalkthroughStage> onSelect;
 
   @override
-  Widget build(BuildContext context) => Row(
-    spacing: 8,
-    children: [
-      for (final option in _WalkthroughStage.values)
-        Expanded(
-          child: Semantics(
-            key: ValueKey(option),
-            selected: stage == option,
-            child: OutlinedButton(
-              onPressed: () => onSelect(option),
-              style:
-                  OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    foregroundColor: stage == option ? cream : _homeGreen,
-                    backgroundColor: stage == option ? _homeGreen : cream,
-                    side: BorderSide(
-                      color: stage == option ? _homeGreen : _homeRule,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 8,
-                    ),
-                  ).copyWith(
-                    animationDuration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
+  Widget build(BuildContext context) {
+    final stages = _WalkthroughStage.values;
+    final index = stage.index;
+    const duration = Duration(milliseconds: 260);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+          child: Row(
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  '${index + 1} of ${stages.length}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: _homeGreen,
                   ),
-              child: Text(option.label, textAlign: TextAlign.center),
-            ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              if (index < stages.length - 1)
+                const Expanded(
+                  child: Text(
+                    'Scroll for the next example',
+                    style: TextStyle(color: muted),
+                  ),
+                )
+              else
+                const Spacer(),
+              IconButton.outlined(
+                tooltip: 'Previous example',
+                onPressed: index == 0
+                    ? null
+                    : () => onSelect(stages[index - 1]),
+                icon: const Icon(Icons.arrow_back),
+              ),
+              const SizedBox(width: 8),
+              IconButton.outlined(
+                tooltip: 'Next example',
+                onPressed: index == stages.length - 1
+                    ? null
+                    : () => onSelect(stages[index + 1]),
+                icon: const Icon(Icons.arrow_forward),
+              ),
+            ],
           ),
         ),
-    ],
-  );
+        ClipRect(
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              for (final option in stages)
+                IgnorePointer(
+                  ignoring: option != stage,
+                  child: ExcludeSemantics(
+                    excluding: option != stage,
+                    child: AnimatedSlide(
+                      key: ValueKey(option),
+                      offset: Offset((option.index - index).sign * .14, 0),
+                      curve: Curves.easeOutCubic,
+                      duration: duration,
+                      child: AnimatedOpacity(
+                        opacity: option == stage ? 1 : 0,
+                        duration: duration,
+                        curve: Curves.easeOutCubic,
+                        child: _WalkthroughPreview(stage: option),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _WalkthroughPreview extends StatelessWidget {
-  const _WalkthroughPreview({
-    super.key,
-    required this.stage,
-    required this.next,
-  });
+  const _WalkthroughPreview({super.key, required this.stage});
 
   final _WalkthroughStage stage;
-  final VoidCallback? next;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final wide = constraints.maxWidth >= 700;
-      final visual = switch (stage) {
-        _WalkthroughStage.records => const _HomeIllustration(
-          _WalkthroughStage.records,
-          height: 174,
-        ),
-        _WalkthroughStage.preflight => const ClipRRect(
-          borderRadius: BorderRadius.all(Radius.circular(10)),
-          child: SizedBox(
-            height: 174,
-            child: CustomPaint(painter: _PlotDrawing(3)),
-          ),
-        ),
-        _WalkthroughStage.concierge => const _HomeIllustration(
-          _WalkthroughStage.concierge,
-          height: 174,
-        ),
-      };
       final story = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 10,
+        spacing: 12,
         children: [
-          Row(
-            spacing: 10,
-            children: [
-              SvgPicture.asset(
-                'assets/icons/${stage.asset}.svg',
-                width: 22,
-                height: 22,
-                excludeFromSemantics: true,
-              ),
-              Expanded(
-                child: Text(
-                  stage.title,
-                  style: _homeHeading.copyWith(fontSize: 23),
-                ),
-              ),
-            ],
+          Text(
+            stage.label,
+            style: const TextStyle(
+              color: _homeGreen,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Semantics(
+            header: true,
+            child: Text(
+              stage.title,
+              style: _homeHeading.copyWith(fontSize: wide ? 37 : 23),
+            ),
           ),
           Text(
             stage.description,
-            style: const TextStyle(color: muted, height: 1.45),
+            style: TextStyle(
+              color: ink,
+              height: 1.42,
+              fontSize: wide ? 17 : 15,
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            stage.detailLabel,
-            style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
-          ),
-          Text(
-            stage.detail,
-            style: const TextStyle(color: muted, height: 1.45),
-          ),
-          if (wide && next != null) _continue(),
         ],
-      );
-      final facts = DecoratedBox(
-        decoration: BoxDecoration(
-          color: cream,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _homeRule),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, (label, value)) in stage.facts.indexed) ...[
-                if (index > 0) const Divider(height: 1, color: _homeRule),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 10,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          label,
-                          style: const TextStyle(color: muted),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          value,
-                          textAlign: TextAlign.end,
-                          style: const TextStyle(
-                            color: ink,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
       );
       final evidence = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [visual, facts],
+        spacing: 10,
+        children: [
+          _HomeIllustration(stage, height: wide ? 238 : 132),
+          Row(
+            spacing: 8,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (label, value) in stage.facts)
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: cream,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _homeRule),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 3,
+                        children: [
+                          Text(label, style: const TextStyle(color: muted)),
+                          Text(
+                            value,
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: wide ? 22 : 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       );
       return Container(
-        padding: EdgeInsets.all(wide ? 22 : 14),
+        padding: EdgeInsets.all(wide ? 32 : 16),
         decoration: BoxDecoration(
-          color: switch (stage) {
-            _WalkthroughStage.records => const Color(0xffefe9d9),
-            _WalkthroughStage.preflight => _homeSage,
-            _WalkthroughStage.concierge => _homeClayTint,
-          },
+          color: stage.surface,
           border: Border.all(color: _homeRule),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: wide
             ? Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                spacing: 24,
+                spacing: 40,
                 children: [
                   Expanded(child: story),
                   Expanded(child: evidence),
@@ -242,19 +230,9 @@ class _WalkthroughPreview extends StatelessWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 12,
-                children: [story, evidence, if (next != null) _continue()],
+                children: [story, evidence],
               ),
       );
     },
-  );
-
-  Widget _continue() => Align(
-    alignment: Alignment.centerLeft,
-    child: TextButton.icon(
-      onPressed: next,
-      icon: const Icon(Icons.arrow_forward, size: 17),
-      iconAlignment: IconAlignment.end,
-      label: const Text('Continue walkthrough'),
-    ),
   );
 }

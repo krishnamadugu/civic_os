@@ -367,23 +367,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Dashboard'), findsNothing);
       expect(find.text('Become a partner'), findsWidgets);
-      final feature = find.text('See the setback example', skipOffstage: false);
-      await Scrollable.ensureVisible(tester.element(feature), alignment: .3);
-      await tester.pumpAndSettle();
-      expect(find.text('Riverstone Plot · Updated rule'), findsOneWidget);
-      await tester.tap(feature);
-      await tester.pumpAndSettle();
-      expect(find.text('The setback minimum rises by 1 m'), findsOneWidget);
       final plans = find.text('Plans and pricing', skipOffstage: false);
-      for (final heading in [
-        'What you can do with CivicOS',
-        'Demo walkthrough',
-      ]) {
-        expect(
-          tester.getTopLeft(find.text(heading, skipOffstage: false)).dy,
-          lessThan(tester.getTopLeft(plans).dy),
-        );
-      }
+      expect(
+        tester
+            .getTopLeft(
+              find.text('From paperwork to a plan', skipOffstage: false),
+            )
+            .dy,
+        lessThan(tester.getTopLeft(plans).dy),
+      );
       await tester.ensureVisible(plans);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -400,7 +392,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(plan);
       await tester.pumpAndSettle();
-      expect(find.text('2.5 m'), findsOneWidget);
+      expect(find.text('2 of 3'), findsOneWidget);
       final earlier = find.text('Earlier rule', skipOffstage: false);
       await tester.ensureVisible(earlier);
       await tester.pumpAndSettle();
@@ -430,30 +422,23 @@ void main() {
       );
       await tester.ensureVisible(home);
       await tester.pumpAndSettle();
-      final records = find.text('Compare records', skipOffstage: false);
-      await tester.ensureVisible(records);
-      await tester.pumpAndSettle();
-      await tester.tap(records);
-      await tester.pumpAndSettle();
       final walkthrough = find.text('Try the walkthrough', skipOffstage: false);
       await tester.ensureVisible(walkthrough);
       await tester.pumpAndSettle();
       await tester.tap(walkthrough);
       await tester.pumpAndSettle();
-      expect(find.text('162 m²'), findsOneWidget);
-      final continueWalkthrough = find.text('Continue walkthrough').first;
-      await tester.ensureVisible(continueWalkthrough);
+      expect(find.text('1 of 3'), findsOneWidget);
+      final next = find.byTooltip('Next example');
+      await tester.tap(next);
       await tester.pumpAndSettle();
-      await tester.tap(continueWalkthrough);
+      expect(find.text('2 of 3'), findsOneWidget);
+      await tester.tap(next);
       await tester.pumpAndSettle();
-      expect(find.text('2.5 m'), findsOneWidget);
-      expect(find.text('162 m²').hitTestable(), findsNothing);
-      final pickupStep = find.text('Plan a pickup');
-      await tester.ensureVisible(pickupStep);
-      await tester.pumpAndSettle();
-      await tester.tap(pickupStep);
-      await tester.pumpAndSettle();
-      expect(find.text('Asha · Jasmine Records Desk'), findsOneWidget);
+      expect(find.text('3 of 3'), findsOneWidget);
+      expect(
+        find.text('Give the Captain a clear brief').hitTestable(),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
@@ -489,76 +474,48 @@ void main() {
     },
   );
 
-  testWidgets(
-    'feature reveal animates inside the viewport and the wordmark scrolls home',
-    (tester) async {
-      tester.view.physicalSize = const Size(375, 840);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(CivicOS(api: DemoApi()));
+  testWidgets('reduced motion shows all examples in natural scroll order', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 840);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpWidget(CivicOS(api: DemoApi()));
+    await tester.pumpAndSettle();
+
+    final headings = [
+      'One plot, two area figures',
+      'The plan stayed put. The rule moved.',
+      'Give the Captain a clear brief',
+    ];
+    final position = Scrollable.of(
+      tester.element(find.text(headings.first, skipOffstage: false)),
+    ).position;
+    var lastOffset = 0.0;
+    for (final heading in headings) {
+      await tester.ensureVisible(find.text(heading, skipOffstage: false));
       await tester.pumpAndSettle();
-      final heading = find.text(
-        'See how a rule affects your plans',
-        skipOffstage: false,
-      );
-      final position = Scrollable.of(tester.element(heading)).position;
-      final visualTitle = find.text(
-        'Riverstone Plot · Updated rule',
-        skipOffstage: false,
-      );
-      double opacity() {
-        final element = tester.element(visualTitle);
-        final opacity = element.findAncestorWidgetOfExactType<Opacity>();
-        return opacity!.opacity;
-      }
+      expect(find.text(heading).hitTestable(), findsOneWidget);
+      expect(position.pixels, greaterThan(lastOffset));
+      lastOffset = position.pixels;
+    }
+    expect(find.byTooltip('Next example'), findsNothing);
+    final plan = find.text('Preview a plot check', skipOffstage: false);
+    await tester.ensureVisible(plan);
+    await tester.pumpAndSettle();
+    await tester.tap(plan);
+    await tester.pumpAndSettle();
+    expect(find.text(headings[1]).hitTestable(), findsOneWidget);
 
-      final entry = tester.getTopLeft(heading).dy - 840 + 90;
-      final offscreenOpacity = opacity();
-      final illustration = find.byKey(
-        const ValueKey('home-illustration-preflight-detail'),
-        skipOffstage: false,
-      );
-      double houseOffset() =>
-          tester.widget<Transform>(illustration).transform.entry(1, 3);
-      expect(houseOffset(), lessThan(0));
-      double progress() => tester
-          .widget<FractionallySizedBox>(
-            find.byKey(const ValueKey('home-scroll-progress')),
-          )
-          .widthFactor!;
-
-      expect(progress(), 0);
-
-      position.jumpTo(entry);
-      await tester.pump();
-      expect(opacity(), offscreenOpacity);
-      expect(
-        progress(),
-        closeTo(position.pixels / position.maxScrollExtent, .001),
-      );
-
-      position.jumpTo(entry + 330);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(opacity(), greaterThan(offscreenOpacity));
-      expect(opacity(), lessThan(1));
-
-      await tester.pumpAndSettle();
-      expect(opacity(), 1);
-      expect(houseOffset(), 0);
-
-      await tester.tap(find.widgetWithText(TextButton, 'CivicOS'));
-      await tester.pumpAndSettle();
-      expect(position.pixels, 0);
-      expect(progress(), 0);
-      tester.platformDispatcher.accessibilityFeaturesTestValue =
-          const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      await tester.pumpAndSettle();
-      expect(houseOffset(), 0);
-    },
-  );
+    expect(position.pixels, greaterThan(0));
+    await tester.tap(find.widgetWithText(TextButton, 'CivicOS'));
+    await tester.pumpAndSettle();
+    expect(position.pixels, 0);
+  });
 
   testWidgets('public demo sign-in and partner application work locally', (
     tester,
@@ -604,7 +561,7 @@ void main() {
     expect(find.text('Demo application complete'), findsOneWidget);
   }, skip: !const bool.fromEnvironment('CIVICOS_PUBLIC_PREVIEW'));
 
-  testWidgets('scrolling advances and reverses the walkthrough tabs', (
+  testWidgets('scrolling advances and reverses the homepage slider', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1360, 960);
@@ -614,7 +571,7 @@ void main() {
     await tester.pumpWidget(CivicOS(api: DemoApi()));
     await tester.pumpAndSettle();
 
-    final heading = find.text('Demo walkthrough', skipOffstage: false);
+    final heading = find.text('From paperwork to a plan', skipOffstage: false);
     final position =
         Scrollable.of(tester.element(heading)).position
             as ScrollPositionWithSingleContext;
@@ -624,40 +581,27 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Semantics tab(String label) => tester.widget<Semantics>(
-      find.ancestor(
-        of: find.widgetWithText(OutlinedButton, label),
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Semantics && widget.properties.selected != null,
-        ),
-      ),
-    );
-    bool selected(String label) => tab(label).properties.selected!;
-
-    position.jumpTo(tester.getTopLeft(heading).dy);
+    await tester.ensureVisible(heading);
     await tester.pumpAndSettle();
-    expect(selected('Compare records'), isTrue);
-    await wheel(180);
-    expect(selected('Compare records'), isTrue);
-    Future<void> scrollToChapter(String title) async {
-      final chapter = find.text(title, skipOffstage: false);
-      final tabBottom = tester.getBottomLeft(find.text('Compare records')).dy;
-      await wheel(tester.getTopLeft(chapter).dy - tabBottom - 24);
-    }
-
-    await scrollToChapter('The setback minimum rises by 1 m');
-    expect(selected('Run a preflight'), isTrue);
-    await scrollToChapter('Prepare a document handoff');
-    expect(selected('Plan a pickup'), isTrue);
-    await scrollToChapter('The setback minimum rises by 1 m');
-    expect(selected('Run a preflight'), isTrue);
-    expect(find.text('Compare records').hitTestable(), findsOneWidget);
-
-    await tester.tap(find.text('Compare records'));
+    expect(find.text('1 of 3'), findsOneWidget);
+    await wheel(125);
+    expect(find.text('1 of 3'), findsOneWidget);
+    await wheel(220);
+    expect(find.text('2 of 3'), findsOneWidget);
+    await wheel(230);
+    expect(find.text('3 of 3'), findsOneWidget);
+    await wheel(-230);
+    expect(find.text('2 of 3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous example'));
     await tester.pumpAndSettle();
-    expect(selected('Compare records'), isTrue);
-    await wheel(10);
-    expect(selected('Compare records'), isTrue);
+    expect(find.text('1 of 3'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next example'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 3'), findsOneWidget);
+
+    await wheel(1000);
+    expect(find.byTooltip('Next example').hitTestable(), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('About cards lift as they scroll into view', (tester) async {
