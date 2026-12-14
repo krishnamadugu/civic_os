@@ -218,7 +218,15 @@ class DemoApi extends CivicApi {
   }
 }
 
+Future<void> openWorkspaceNavigation(WidgetTester tester) async {
+  final menu = find.byTooltip('Open navigation');
+  if (menu.evaluate().isEmpty) return;
+  await tester.tap(menu);
+  await tester.pumpAndSettle();
+}
+
 Future<void> openWorkspacePage(WidgetTester tester, String title) async {
+  await openWorkspaceNavigation(tester);
   final item = find.widgetWithText(ListTile, title);
   final navigation = find.descendant(
     of: find.byType(ListView),
@@ -561,6 +569,8 @@ void main() {
     });
     await tester.pumpAndSettle();
     expect(find.text('Workspace tools'), findsOneWidget);
+    expect(find.byTooltip('Open navigation'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'My properties'), findsNothing);
     await openWorkspacePage(tester, 'My properties');
     expect(find.textContaining('Riverstone Plot'), findsWidgets);
 
@@ -841,11 +851,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tap(find.byTooltip('Close navigation'));
     await tap(find.text('Guntur'));
     await tap(find.text('Kakinada').last);
     expect(find.text('Kakinada · District guidance'), findsOneWidget);
-    await tap(find.byTooltip('Open navigation'));
     await openWorkspacePage(tester, 'Government process');
     expect(find.text('Kakinada district portal'), findsOneWidget);
     expect(find.text('Guntur municipal services'), findsNothing);
@@ -949,6 +957,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final (title, _) in destinations) {
       await openWorkspacePage(tester, title);
+      await openWorkspaceNavigation(tester);
       final page = find.byKey(
         PageStorageKey(destinations.indexWhere((d) => d.$1 == title)),
       );
@@ -976,7 +985,7 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
-  testWidgets('closes navigation and opens the three guide pages', (
+  testWidgets('dashboard starts full width and navigation opens guide pages', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1600, 1100);
@@ -987,14 +996,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('CivicOS'), findsOneWidget);
     final dashboard = find.widgetWithText(Card, 'Saved properties');
+    expect(find.widgetWithText(ListTile, 'My properties'), findsNothing);
+    final fullWidth = tester.getSize(dashboard).width;
+    expect(fullWidth, greaterThan(1500));
+    await tester.tap(find.widgetWithText(TextButton, 'My properties'));
+    await tester.pumpAndSettle();
+    await openWorkspaceNavigation(tester);
+    await tester.tap(find.widgetWithText(ListTile, 'Dashboard'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Open navigation'), findsOneWidget);
+    expect(tester.getSize(dashboard).width, fullWidth);
+    await openWorkspaceNavigation(tester);
     final openWidth = tester.getSize(dashboard).width;
     await tester.tap(find.byTooltip('Close navigation'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListTile, 'My properties'), findsNothing);
     expect(tester.getSize(dashboard).width, greaterThan(1500));
     expect(tester.getSize(dashboard).width, greaterThan(openWidth + 200));
-    await tester.tap(find.byTooltip('Open navigation'));
-    await tester.pumpAndSettle();
+    await openWorkspaceNavigation(tester);
     for (final (tab, heading) in [
       ('Current rules', 'Active CivicOS rules'),
       ('Government process', 'Plan your property journey'),

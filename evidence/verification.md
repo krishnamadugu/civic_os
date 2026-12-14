@@ -619,3 +619,7 @@ The font's character map contains the dashboard glyphs and its contents
 match the original build subset. The Hosting emulator returned
 `Cache-Control: no-cache` for the home page and font manifest, and served
 the exact fingerprinted font bytes.
+
+The public web build opened the full-width Dashboard in Chrome. A
+Flutter widget check verified that the desktop menu opens, returning
+to Dashboard collapses it, and the guide pages remain reachable.

@@ -354,3 +354,7 @@ The web packaging step fingerprints the Material Icons font so browsers
 fetch a new font when the set of glyphs changes. Hosting revalidates the
 font manifest, and the deployment smoke check compares the live manifest
 and its referenced icon font with the release artifact.
+
+The Dashboard opens at full width with desktop navigation collapsed,
+including when returning from another workspace page. The app bar
+menu opens the sidebar.

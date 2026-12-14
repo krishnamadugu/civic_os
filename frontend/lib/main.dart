@@ -271,7 +271,7 @@ class _WorkspaceState extends State<_Workspace> {
   String? propertyId;
   String? error;
   bool busy = false;
-  bool sidebarOpen = true;
+  late bool sidebarOpen;
   bool addingOwned = false;
   List<dynamic> properties = [];
   late Future<dynamic> content;
@@ -339,6 +339,7 @@ class _WorkspaceState extends State<_Workspace> {
       addingOwned = false;
       selectListing(listing);
     }
+    sidebarOpen = section != 0;
     saveWorkspace();
     content = load();
   }
@@ -431,6 +432,7 @@ class _WorkspaceState extends State<_Workspace> {
   void go(int index) {
     setState(() {
       section = index;
+      if (index == 0) sidebarOpen = false;
       if (index != 2) addingOwned = false;
       if (index >= 3 &&
           index <= 8 &&

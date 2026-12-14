@@ -434,3 +434,7 @@ reasoning effort, cost, and change commit unknown.
 Codex investigated missing public dashboard icons, fingerprinted the
 generated font and added a live artifact check to GitHub Actions. Model,
 reasoning effort, cost and change commit unknown.
+
+Codex set the Dashboard's default navigation state and verified it
+in Chrome and Flutter. Model, reasoning effort, cost and change commit
+unknown.
