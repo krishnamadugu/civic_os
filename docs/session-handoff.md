@@ -349,3 +349,8 @@ rule approvals, and live partner verification require the backend.
 Regenerate the fixture with `PYTHONPATH=backend uv run --project backend
 --frozen python frontend/tool/export_browser_demo.py` after changing the
 seed or response contracts. CI checks the generated file for drift.
+
+The web packaging step fingerprints the Material Icons font so browsers
+fetch a new font when the set of glyphs changes. Hosting revalidates the
+font manifest, and the deployment smoke check compares the live manifest
+and its referenced icon font with the release artifact.

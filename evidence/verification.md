@@ -613,3 +613,9 @@ sample, signed out, and completed the fictional partner form. The
 production artifact also opened the shared dashboard in Chrome over
 a static server. The regular suite, synthetic benchmark and public
 artifact credential scan passed. Fixture regeneration is deterministic.
+
+The public web build passed with a fingerprinted Material Icons font.
+The font's character map contains the dashboard glyphs and its contents
+match the original build subset. The Hosting emulator returned
+`Cache-Control: no-cache` for the home page and font manifest, and served
+the exact fingerprinted font bytes.

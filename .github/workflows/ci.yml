@@ -155,9 +155,21 @@ jobs:
             --output "$RUNNER_TEMP/index.html" "$LIVE_URL/?release=$GITHUB_SHA"
           grep -iq '^content-security-policy:' "$RUNNER_TEMP/headers"
           grep -iq '^strict-transport-security:' "$RUNNER_TEMP/headers"
+          grep -iq '^cache-control:.*no-cache' "$RUNNER_TEMP/headers"
           curl --fail --silent --show-error --retry 5 --max-time 30 \
             --output "$RUNNER_TEMP/main.dart.js" "$LIVE_URL/main.dart.js?release=$GITHUB_SHA"
           cmp frontend/build/public-preview/main.dart.js "$RUNNER_TEMP/main.dart.js"
+          curl --fail --silent --show-error --retry 5 --max-time 15 \
+            --dump-header "$RUNNER_TEMP/font-headers" \
+            --output "$RUNNER_TEMP/FontManifest.json" "$LIVE_URL/assets/FontManifest.json"
+          grep -iq '^cache-control:.*no-cache' "$RUNNER_TEMP/font-headers"
+          cmp frontend/build/public-preview/assets/FontManifest.json "$RUNNER_TEMP/FontManifest.json"
+          icon_font=$(jq -er '.[] | select(.family == "MaterialIcons") | .fonts[0].asset' \
+            "$RUNNER_TEMP/FontManifest.json")
+          [[ "$icon_font" =~ ^fonts/MaterialIcons-Regular\.[0-9a-f]{16}\.otf$ ]]
+          curl --fail --silent --show-error --retry 5 --max-time 15 \
+            --output "$RUNNER_TEMP/MaterialIcons.otf" "$LIVE_URL/assets/$icon_font"
+          cmp "frontend/build/public-preview/assets/$icon_font" "$RUNNER_TEMP/MaterialIcons.otf"
           status=$(curl --silent --show-error --max-time 15 \
             --output /dev/null --write-out '%{http_code}' "$LIVE_URL/api/session")
           test "$status" = 404

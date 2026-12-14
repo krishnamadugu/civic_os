@@ -430,3 +430,7 @@ for real intake. Model, reasoning effort, cost and change commit unknown.
 Codex connected the public demo to the shared Flutter workspace and
 exported sample records and reports from the FastAPI fixtures. Model,
 reasoning effort, cost, and change commit unknown.
+
+Codex investigated missing public dashboard icons, fingerprinted the
+generated font and added a live artifact check to GitHub Actions. Model,
+reasoning effort, cost and change commit unknown.

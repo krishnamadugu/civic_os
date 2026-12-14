@@ -14,7 +14,7 @@
         ]
       },
       {
-        "source": "/{index.html,flutter_bootstrap.js,main.dart.js}",
+        "source": "{/,/index.html,/flutter_bootstrap.js,/main.dart.js,/assets/FontManifest.json,/assets/fonts/MaterialIcons-Regular.otf}",
         "headers": [{"key": "Cache-Control", "value": "no-cache"}]
       }
     ]
