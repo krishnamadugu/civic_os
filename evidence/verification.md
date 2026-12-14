@@ -645,3 +645,9 @@ The combined homepage slider passed Flutter analysis, 19 widget tests,
 the public sign-in regression, and the release build. The checks covered
 scrolling through the slides in both directions, the arrows, pricing
 links, and the vertical reading order with reduced motion.
+
+The compact walkthrough passed Flutter analysis, 19 widget tests, the
+public sign-in regression, and the web build. Tests verified that cards
+slide into view without a blank scroll track, activating any card scrolls
+to the next section, and reduced motion skips the horizontal transform.
+Desktop and phone Chrome captures confirmed the layout.

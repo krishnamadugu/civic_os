@@ -316,12 +316,12 @@ The container smoke job retries transient HTTP transport failures into
 a file before validating the listings JSON. On failure it prints all
 Compose container statuses and the last 200 log lines before cleanup.
 
-The homepage combines the feature overview and demo walkthrough into
-one scroll-driven slider for property records, building preflight, and
-simulated pickup. Each slide has its own isometric artwork and sample
-details. The arrows and pricing links navigate to specific slides.
-Reduced-motion preferences and compact viewports show the same examples
-in a regular vertical flow.
+The homepage walkthrough presents property records, building preflight,
+and simulated pickup in the regular page flow. Each illustrated card
+slides into view with the page scroll. Users can click a card or its
+Scroll label to reach the next example or the sample properties.
+Reduced-motion preferences disable the entrance motion and make the
+navigation jump immediately.
 
 The Hosting identity is provisioned in the CivicOS project. Its provider
 accepts GitHub push tokens only from the numeric CivicOS repository

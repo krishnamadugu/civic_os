@@ -450,3 +450,7 @@ Model, reasoning effort, cost and change commit unknown.
 Codex used the animate and accessible-animation skills to consolidate
 the feature cards and walkthrough into one scroll-driven slider.
 Model, reasoning effort, cost and change commit unknown.
+
+Codex removed the walkthrough spacer and pagination controls, linked
+card entrances to page scrolling, and added tap-to-scroll navigation.
+Model, reasoning effort, cost and change commit unknown.

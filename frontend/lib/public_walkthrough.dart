@@ -1,14 +1,5 @@
 part of 'main.dart';
 
-bool _useWalkthroughSlider(BuildContext context, double viewportHeight) =>
-    !MediaQuery.disableAnimationsOf(context) &&
-    MediaQuery.textScalerOf(context).scale(14) <= 18 &&
-    MediaQuery.sizeOf(context).width >= 340 &&
-    viewportHeight >= 610;
-
-double _walkthroughStride(double viewportHeight) =>
-    (viewportHeight * .25).clamp(172, 230);
-
 enum _WalkthroughStage {
   records(
     'Property records',
@@ -47,97 +38,48 @@ enum _WalkthroughStage {
   final Color surface;
 }
 
-class _WalkthroughSlider extends StatelessWidget {
-  const _WalkthroughSlider({required this.stage, required this.onSelect});
+class _WalkthroughReveal extends StatelessWidget {
+  const _WalkthroughReveal({required this.fromRight, required this.child});
 
-  final _WalkthroughStage stage;
-  final ValueChanged<_WalkthroughStage> onSelect;
+  final bool fromRight;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final stages = _WalkthroughStage.values;
-    final index = stage.index;
-    const duration = Duration(milliseconds: 260);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Row(
-            children: [
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  '${index + 1} of ${stages.length}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: _homeGreen,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              if (index < stages.length - 1)
-                const Expanded(
-                  child: Text(
-                    'Scroll for the next example',
-                    style: TextStyle(color: muted),
-                  ),
-                )
-              else
-                const Spacer(),
-              IconButton.outlined(
-                tooltip: 'Previous example',
-                onPressed: index == 0
-                    ? null
-                    : () => onSelect(stages[index - 1]),
-                icon: const Icon(Icons.arrow_back),
-              ),
-              const SizedBox(width: 8),
-              IconButton.outlined(
-                tooltip: 'Next example',
-                onPressed: index == stages.length - 1
-                    ? null
-                    : () => onSelect(stages[index + 1]),
-                icon: const Icon(Icons.arrow_forward),
-              ),
-            ],
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, constraints) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        return SliverToBoxAdapter(child: child);
+      }
+      final fraction = (constraints.remainingPaintExtent / 180).clamp(0.0, 1.0);
+      final progress = Curves.easeOutCubic.transform(fraction);
+      final distance = constraints.crossAxisExtent >= 700 ? 36.0 : 16.0;
+      return SliverToBoxAdapter(
+        child: ClipRect(
+          child: Transform.translate(
+            key: const ValueKey('walkthrough-slide-motion'),
+            offset: Offset(
+              (fromRight ? distance : -distance) * (1 - progress),
+              0,
+            ),
+            child: Opacity(opacity: .85 + .15 * progress, child: child),
           ),
         ),
-        ClipRect(
-          child: Stack(
-            fit: StackFit.passthrough,
-            children: [
-              for (final option in stages)
-                IgnorePointer(
-                  ignoring: option != stage,
-                  child: ExcludeSemantics(
-                    excluding: option != stage,
-                    child: AnimatedSlide(
-                      key: ValueKey(option),
-                      offset: Offset((option.index - index).sign * .14, 0),
-                      curve: Curves.easeOutCubic,
-                      duration: duration,
-                      child: AnimatedOpacity(
-                        opacity: option == stage ? 1 : 0,
-                        duration: duration,
-                        curve: Curves.easeOutCubic,
-                        child: _WalkthroughPreview(stage: option),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+      );
+    },
+  );
 }
 
 class _WalkthroughPreview extends StatelessWidget {
-  const _WalkthroughPreview({super.key, required this.stage});
+  const _WalkthroughPreview({
+    super.key,
+    required this.stage,
+    required this.onScroll,
+    required this.scrollHint,
+  });
 
   final _WalkthroughStage stage;
+  final VoidCallback onScroll;
+  final String scrollHint;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -167,6 +109,14 @@ class _WalkthroughPreview extends StatelessWidget {
               color: ink,
               height: 1.42,
               fontSize: wide ? 17 : 15,
+            ),
+          ),
+          const Text(
+            'Scroll',
+            style: TextStyle(
+              color: _homeGreen,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.underline,
             ),
           ),
         ],
@@ -212,26 +162,35 @@ class _WalkthroughPreview extends StatelessWidget {
           ),
         ],
       );
-      return Container(
-        padding: EdgeInsets.all(wide ? 32 : 16),
-        decoration: BoxDecoration(
-          color: stage.surface,
-          border: Border.all(color: _homeRule),
+      return Material(
+        color: stage.surface,
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: _homeRule),
           borderRadius: BorderRadius.circular(16),
         ),
-        child: wide
-            ? Row(
-                spacing: 40,
-                children: [
-                  Expanded(child: story),
-                  Expanded(child: evidence),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
-                children: [story, evidence],
-              ),
+        clipBehavior: Clip.antiAlias,
+        child: Semantics(
+          hint: scrollHint,
+          child: InkWell(
+            onTap: onScroll,
+            child: Padding(
+              padding: EdgeInsets.all(wide ? 32 : 16),
+              child: wide
+                  ? Row(
+                      spacing: 40,
+                      children: [
+                        Expanded(child: story),
+                        Expanded(child: evidence),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 12,
+                      children: [story, evidence],
+                    ),
+            ),
+          ),
+        ),
       );
     },
   );

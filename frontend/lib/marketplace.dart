@@ -260,7 +260,6 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
   final scrollController = ScrollController();
   final partnerSection = GlobalKey();
   final walkthrough = GlobalKey();
-  final walkthroughTrack = GlobalKey();
   final walkthroughChapters = {
     for (final stage in _WalkthroughStage.values) stage: GlobalKey(),
   };
@@ -299,40 +298,18 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
     }
   }
 
-  void openWalkthrough() {
-    if (scrollController.hasClients &&
-        _useWalkthroughSlider(
-          context,
-          scrollController.position.viewportDimension,
-        )) {
-      previewStage(_WalkthroughStage.records);
-    } else {
-      scrollTo(walkthrough);
-    }
-  }
+  void openWalkthrough() => scrollTo(walkthrough);
 
-  void previewStage(_WalkthroughStage stage) {
-    if (!scrollController.hasClients) return;
-    final position = scrollController.position;
-    if (!_useWalkthroughSlider(context, position.viewportDimension)) {
+  void previewStage(_WalkthroughStage stage) =>
       scrollTo(walkthroughChapters[stage]!);
-      return;
+
+  void scrollAfterStage(_WalkthroughStage stage) {
+    final stages = _WalkthroughStage.values;
+    if (stage == stages.last) {
+      scrollTo(widget.registry == null ? pricing : listings);
+    } else {
+      previewStage(stages[stage.index + 1]);
     }
-    final track = walkthroughTrack.currentContext?.findRenderObject();
-    if (track == null) return;
-    final start = RenderAbstractViewport.maybeOf(track)
-        ?.getOffsetToReveal(track, 0)
-        .offset;
-    if (start == null) return;
-    final target =
-        start +
-        stage.index * _walkthroughStride(position.viewportDimension) +
-        1;
-    position.animateTo(
-      target.clamp(position.minScrollExtent, position.maxScrollExtent),
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-    );
   }
 
   Future<void> apply() async {
@@ -531,59 +508,31 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
                 style: TextStyle(color: muted),
               ),
               const SizedBox(height: 8),
-              SizedBox(key: walkthroughTrack),
             ],
           ),
         ),
       ),
-      SliverLayoutBuilder(
-        builder: (context, constraints) {
-          final viewport = constraints.viewportMainAxisExtent;
-          if (!_useWalkthroughSlider(context, viewport)) {
-            return SliverMainAxisGroup(
-              slivers: [
-                for (final stage in _WalkthroughStage.values)
-                  SliverToBoxAdapter(
-                    child: _withHomeGutters(
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: _WalkthroughPreview(
-                          key: walkthroughChapters[stage],
-                          stage: stage,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          }
-
-          final stride = _walkthroughStride(viewport);
-          final stages = _WalkthroughStage.values;
-          final index = (constraints.scrollOffset / stride).floor().clamp(
-            0,
-            stages.length - 1,
-          );
-          return SliverMainAxisGroup(
-            slivers: [
-              PinnedHeaderSliver(
-                child: ColoredBox(
-                  color: _homePaper,
-                  child: _withHomeGutters(
-                    _WalkthroughSlider(
-                      stage: stages[index],
-                      onSelect: previewStage,
-                    ),
-                  ),
-                ),
+      for (final stage in _WalkthroughStage.values)
+        _WalkthroughReveal(
+          fromRight: stage.index.isOdd,
+          child: _withHomeGutters(
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: stage == _WalkthroughStage.values.last ? 0 : 16,
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: stride * (stages.length - 1) + 64),
+              child: _WalkthroughPreview(
+                key: walkthroughChapters[stage],
+                stage: stage,
+                onScroll: () => scrollAfterStage(stage),
+                scrollHint: stage == _WalkthroughStage.values.last
+                    ? (widget.registry == null
+                          ? 'Scroll to plans and pricing'
+                          : 'Scroll to sample properties')
+                    : 'Scroll to the next example',
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ),
+        ),
     ],
   );
 

@@ -392,7 +392,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(plan);
       await tester.pumpAndSettle();
-      expect(find.text('2 of 3'), findsOneWidget);
+      expect(
+        find.text('The plan stayed put. The rule moved.').hitTestable(),
+        findsOneWidget,
+      );
       final earlier = find.text('Earlier rule', skipOffstage: false);
       await tester.ensureVisible(earlier);
       await tester.pumpAndSettle();
@@ -427,14 +430,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(walkthrough);
       await tester.pumpAndSettle();
-      expect(find.text('1 of 3'), findsOneWidget);
-      final next = find.byTooltip('Next example');
-      await tester.tap(next);
+      final records = find.text('One plot, two area figures').hitTestable();
+      expect(records, findsOneWidget);
+      await tester.tap(records);
       await tester.pumpAndSettle();
-      expect(find.text('2 of 3'), findsOneWidget);
-      await tester.tap(next);
+      final preflight = find
+          .text('The plan stayed put. The rule moved.')
+          .hitTestable();
+      expect(preflight, findsOneWidget);
+      await tester.tap(preflight);
       await tester.pumpAndSettle();
-      expect(find.text('3 of 3'), findsOneWidget);
       expect(
         find.text('Give the Captain a clear brief').hitTestable(),
         findsOneWidget,
@@ -503,7 +508,13 @@ void main() {
       expect(position.pixels, greaterThan(lastOffset));
       lastOffset = position.pixels;
     }
-    expect(find.byTooltip('Next example'), findsNothing);
+    expect(
+      find.ancestor(
+        of: find.text(headings.last),
+        matching: find.byKey(const ValueKey('walkthrough-slide-motion')),
+      ),
+      findsNothing,
+    );
     final plan = find.text('Preview a plot check', skipOffstage: false);
     await tester.ensureVisible(plan);
     await tester.pumpAndSettle();
@@ -561,7 +572,7 @@ void main() {
     expect(find.text('Demo application complete'), findsOneWidget);
   }, skip: !const bool.fromEnvironment('CIVICOS_PUBLIC_PREVIEW'));
 
-  testWidgets('scrolling advances and reverses the homepage slider', (
+  testWidgets('walkthrough cards slide into view and tap to scroll', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1360, 960);
@@ -571,36 +582,58 @@ void main() {
     await tester.pumpWidget(CivicOS(api: DemoApi()));
     await tester.pumpAndSettle();
 
-    final heading = find.text('From paperwork to a plan', skipOffstage: false);
+    Finder card(String title) => find.ancestor(
+      of: find.text(title, skipOffstage: false),
+      matching: find.byType(InkWell, skipOffstage: false),
+    );
+
+    final first = card('One plot, two area figures');
+    final second = card('The plan stayed put. The rule moved.');
+    final third = card('Give the Captain a clear brief');
     final position =
-        Scrollable.of(tester.element(heading)).position
+        Scrollable.of(tester.element(first)).position
             as ScrollPositionWithSingleContext;
-
-    Future<void> wheel(double amount) async {
-      position.pointerScroll(amount);
-      await tester.pumpAndSettle();
-    }
-
-    await tester.ensureVisible(heading);
+    final entry = tester.getTopLeft(first).dy - 960 + 40;
+    position.jumpTo(entry);
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3'), findsOneWidget);
-    await wheel(125);
-    expect(find.text('1 of 3'), findsOneWidget);
-    await wheel(220);
-    expect(find.text('2 of 3'), findsOneWidget);
-    await wheel(230);
-    expect(find.text('3 of 3'), findsOneWidget);
-    await wheel(-230);
-    expect(find.text('2 of 3'), findsOneWidget);
-    await tester.tap(find.byTooltip('Previous example'));
-    await tester.pumpAndSettle();
-    expect(find.text('1 of 3'), findsOneWidget);
-    await tester.tap(find.byTooltip('Next example'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 of 3'), findsOneWidget);
 
-    await wheel(1000);
-    expect(find.byTooltip('Next example').hitTestable(), findsNothing);
+    double horizontalOffset() => tester
+        .widget<Transform>(
+          find.ancestor(of: first, matching: find.byType(Transform)).first,
+        )
+        .transform
+        .entry(0, 3);
+
+    expect(horizontalOffset(), lessThan(0));
+    position.pointerScroll(400);
+    await tester.pumpAndSettle();
+    expect(horizontalOffset(), 0);
+    expect(
+      tester.getTopLeft(second).dy - tester.getBottomLeft(first).dy,
+      closeTo(16, 1),
+    );
+    expect(find.text('1 of 3'), findsNothing);
+    expect(find.byTooltip('Next example'), findsNothing);
+
+    final scroll = find.descendant(of: first, matching: find.text('Scroll'));
+    await tester.ensureVisible(scroll);
+    await tester.pumpAndSettle();
+    await tester.tap(scroll);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The plan stayed put. The rule moved.').hitTestable(),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('The plan stayed put. The rule moved.'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Give the Captain a clear brief').hitTestable(),
+      findsOneWidget,
+    );
+    await tester.tap(find.descendant(of: third, matching: find.text('Scroll')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sample properties').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
