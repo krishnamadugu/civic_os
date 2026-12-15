@@ -89,7 +89,6 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
       if (mounted &&
           role == null &&
           firebaseOptions == null &&
-          Uri.base.host == '127.0.0.1' &&
           Uri.base.queryParameters['demo'] == 'sign-in') {
         openSignIn();
       }

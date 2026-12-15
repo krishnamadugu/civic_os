@@ -31,6 +31,12 @@ flutter:
     - assets/illustrations/
     - assets/demo/workspace.json
   fonts:
+    - family: Asul
+      fonts:
+        - asset: assets/fonts/Asul-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Asul-Bold.ttf
+          weight: 700
     - family: Roboto
       fonts:
         - asset: assets/fonts/Roboto-Regular.ttf

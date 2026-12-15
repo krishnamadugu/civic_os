@@ -376,3 +376,13 @@ The reference recording and desktop/phone screenshot sheets are local in the
 ignored `.reanimate/polpharma/` directory. It has not been published. The
 approximate paths and timing in the verification record need owner review
 before treating the motion as final.
+
+## Motion story to workspace handoff
+
+The motion story's workspace actions now open `/?demo=sign-in`. The Flutter
+shell opens the existing sign-in dialog after session restoration on any host;
+a returning signed-in visitor enters the workspace directly. The dashboard
+uses the forest and warm-paper visual language from the story, with a larger
+property photograph. Shared workspace page headings and tool cards use the
+same type and surface palette. The demo authentication and saved workspace
+state retain their existing behavior.

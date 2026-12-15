@@ -3,13 +3,9 @@ part of 'main.dart';
 class _IconTile extends StatelessWidget {
   const _IconTile(
     this.icon, {
-    this.foreground = accentGreen,
-    this.background = sageTint,
     this.size = 42,
   });
   final IconData icon;
-  final Color foreground;
-  final Color background;
   final double size;
 
   @override
@@ -17,10 +13,10 @@ class _IconTile extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: background,
+      color: sageTint,
       borderRadius: BorderRadius.circular(11),
     ),
-    child: Icon(icon, color: foreground, size: size / 2),
+    child: Icon(icon, color: accentGreen, size: size / 2),
   );
 }
 
@@ -55,9 +51,9 @@ class _PageHeading extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
     decoration: BoxDecoration(
-      color: cream,
+      color: const Color(0xffecefe5),
       border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
     ),
     child: Wrap(
       alignment: WrapAlignment.spaceBetween,
@@ -78,10 +74,11 @@ class _PageHeading extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 26,
-                      letterSpacing: -.45,
-                      height: 1.2,
-                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Asul',
+                      fontSize: 31,
+                      letterSpacing: -1.2,
+                      height: 1.08,
+                      fontWeight: FontWeight.w400,
                       color: ink,
                     ),
                   ),
@@ -127,7 +124,7 @@ class _PropertyToolbar extends StatelessWidget {
     decoration: BoxDecoration(
       color: cream,
       border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(10),
     ),
     child: LayoutBuilder(
       builder: (context, constraints) {
@@ -478,147 +475,100 @@ class _DashboardHero extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: line),
-      borderRadius: BorderRadius.circular(19),
+      color: const Color(0xff173b30),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 690;
+        final wide = constraints.maxWidth >= 1000;
         final copy = Padding(
-          padding: EdgeInsets.all(wide ? 36 : 22),
+          padding: EdgeInsets.all(wide ? 40 : 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'Plan your property paperwork',
+              const Text(
+                'YOUR CIVICOS WORKSPACE  /  FICTIONAL DEMO',
                 style: TextStyle(
-                  fontSize: wide ? 39 : 29,
+                  color: Color(0xffbdd2bf),
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: ink,
-                  height: 1.08,
-                  letterSpacing: -1.2,
+                  letterSpacing: 1.7,
                 ),
               ),
-              const SizedBox(height: 15),
-              const Text(
-                'Add a property to see which records to gather, compare the details, and follow a checklist for your next step.',
-                style: TextStyle(fontSize: 16, color: muted, height: 1.5),
+              const SizedBox(height: 22),
+              Text(
+                'One plot.\nA clearer next step.',
+                style: TextStyle(
+                  fontFamily: 'Asul',
+                  fontSize: wide ? 53 : 42,
+                  height: .99,
+                  letterSpacing: -2,
+                  color: const Color(0xfff4f0e7),
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
+              const Text(
+                'Bring your fictional records together, see what the demo rules check, and keep every open question in view.',
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.5,
+                  color: Color(0xffe3e9dd),
+                ),
+              ),
+              const SizedBox(height: 24),
               Wrap(
                 spacing: 10,
                 runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xfff4f0e7),
+                      foregroundColor: const Color(0xff173b30),
+                    ),
                     onPressed: onCreate,
                     child: const Text('Add an existing property'),
                   ),
                   TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xfff4f0e7),
+                    ),
                     onPressed: onMyProperties,
                     child: const Text('My properties'),
                   ),
                   TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xfff4f0e7),
+                    ),
                     onPressed: onBrowse,
-                    child: const Text('Browse sample properties'),
+                    child: const Text('Browse samples'),
                   ),
                 ],
               ),
             ],
           ),
         );
-        const diagram = _PaperworkSteps();
+        final photo = Image.asset(
+          _plotPhoto,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: wide ? 620 : 220,
+        );
         return wide
-            ? IntrinsicHeight(
+            ? SizedBox(
+                height: 620,
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(flex: 6, child: copy),
-                    Expanded(flex: 5, child: diagram),
+                    Expanded(flex: 5, child: photo),
                   ],
                 ),
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [copy, diagram],
+                children: [copy, photo],
               );
       },
-    ),
-  );
-}
-
-class _PaperworkSteps extends StatelessWidget {
-  const _PaperworkSteps();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xff203a2d), Color(0xff2f5d44)],
-      ),
-    ),
-    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (icon, title, detail) in const [
-          (
-            Icons.upload_file_outlined,
-            'Add property details',
-            'Enter measurements or try a fictional record.',
-          ),
-          (
-            Icons.assignment_outlined,
-            'Review your checklist',
-            'See what to gather and which details to compare.',
-          ),
-          (
-            Icons.support_agent_outlined,
-            'Try the concierge demo',
-            'Choose a sample captain and track pickup and return.',
-          ),
-        ])
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                _IconTile(
-                  icon,
-                  foreground: cream,
-                  background: const Color(0xff38634d),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        detail,
-                        style: const TextStyle(
-                          color: Color(0xffd9e9dc),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
     ),
   );
 }
@@ -664,8 +614,9 @@ class _ToolCard extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Asul',
+                  fontSize: 20,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
               const SizedBox(height: 3),

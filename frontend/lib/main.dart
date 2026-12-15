@@ -80,15 +80,15 @@ class CivicApi {
   }
 }
 
-const ink = Color(0xff192c24);
-const paper = Color(0xfff3f6f2);
-const accentGreen = Color(0xff286747);
-const line = Color(0xffd8e2d8);
-const muted = Color(0xff45594c);
+const ink = Color(0xff153a32);
+const paper = Color(0xfff4f0e7);
+const accentGreen = Color(0xff1c4534);
+const line = Color(0xffddd9cd);
+const muted = Color(0xff4d6155);
 const rust = Color(0xff9b382e);
 const successGreen = Color(0xff246347);
 const cream = Colors.white;
-const sageTint = Color(0xffe8f2e9);
+const sageTint = Color(0xffe4ebe0);
 const currentRules = 13;
 const governmentProcess = 14;
 const tutorial = 15;
@@ -1235,9 +1235,10 @@ Widget panel(String title, List<Widget> children, {IconData? icon}) => Card(
                 title,
                 style: const TextStyle(
                   color: ink,
-                  fontSize: 18,
+                  fontFamily: 'Asul',
+                  fontSize: 21,
                   height: 1.25,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w400,
                 ),
               ),
             ),

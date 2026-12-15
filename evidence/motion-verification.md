@@ -19,3 +19,15 @@ Desktop and phone screenshot sweeps cover each layer and handoff at 1440×900 an
 Checks: `make web` passed; `make web-public` passed; Flutter analyze passed; Flutter widget tests passed (19, 2 skipped); backend Pytest passed (50). `make test` was blocked by the sandbox's uv cache path. Direct Ruff reported two pre-existing import-order findings in backend tests, so the full lint gate did not pass. The clone was recorded with the same 29-stop script. Its scroll stop positions differed from the reference by a median 2 px and a maximum 82 px. Animation timing and easing were not numerically verified at ±80 ms. No external publication was made.
 
 Codex activity: model, effort and cost unknown; commit unknown. Reanimate skill source: NiazMorshed2007/reanimate. Four generated assets came from the built-in image generation tool. A temporary local Bun package and Chrome were used for the skill tooling.
+
+Follow-up, 2026-12-15: The motion page's workspace and sample-property actions
+now target the sign-in entry. The local-host restriction on that entry was
+removed so the same route works in previews. The post-login dashboard and
+shared inner-page headers/cards were restyled using the story palette.
+
+The handoff was checked in headless Chrome at 1440×900 and 390×900. The
+`?demo=sign-in` URL displayed the demo sign-in dialog at both widths, and the
+desktop continue action opened the dashboard. Flutter analysis passed; the
+widget suite passed 19 tests with 2 skipped after correcting a dashboard hero
+overflow. The final bundled Asul font replaced an unavailable system serif in
+the Flutter web build.
