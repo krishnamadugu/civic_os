@@ -59,6 +59,7 @@
     const invite=range(p,10.8,11.65);set(layers[12].querySelector('.plan-right'),{transform:`translate3d(0,${(1-invite)*40}%,0) scale(${lerp(.75,1.1,invite)})`});
     const close=range(p,11.4,12);set(layers[12].querySelector('.closing-folder'),{transform:`translate3d(-50%,${-close*48}%,0) scale(${lerp(.65,1,close)})`,opacity:close});
     const photo=range(p,12.6,13.7);set(layers[13].querySelector('.photo-plot'),{transform:`scale(${lerp(1.3,1.04,photo)}) translate3d(0,${-photo*4}%,0)`});
+    const photoStory=range(p,12.72,13.12)*(1-range(p,13.53,13.78));set(layers[13].querySelector('.photo-story'),{opacity:photoStory,transform:`translate3d(0,${(1-photoStory)*28}px,0)`,pointerEvents:photoStory>.9?'auto':'none'});
     const foot=range(p,13.7,14);set(layers[14].querySelector('.footer-links'),{opacity:foot,transform:`translate3d(0,${(1-foot)*30}px,0)`});
     if(p<1&&!reduce)request();
   }

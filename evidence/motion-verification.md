@@ -31,3 +31,9 @@ desktop continue action opened the dashboard. Flutter analysis passed; the
 widget suite passed 19 tests with 2 skipped after correcting a dashboard hero
 overflow. The final bundled Asul font replaced an unavailable system serif in
 the Flutter web build.
+
+Follow-up, 2026-12-15: The full-screen Riverstone photo now carries a short
+closing thought and a demo action over a dark gradient. This fills the previously
+empty hold without adding a section or autonomous effect. The new scroll reveal
+was captured and visually inspected at 1440×900 and 390×900 in
+`.reanimate/photo-story-1440.png` and `.reanimate/photo-story-390.png`.

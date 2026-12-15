@@ -29,7 +29,7 @@ The page uses the reference's story sequence: opening, credibility, what we do, 
 | 21 | Insights: roles clear; three CivicOS source and demo notes enter. | Scroll; white heading and columns from below. |
 | 22 | Participation: aqua covers notes; large invitation sits left, generated site plan right. | Scroll; full-screen cover and held object. |
 | 23 | Participation → concierge: deep green covers aqua; centered invitation and action settle while a paper folder edge rises. | Scroll; same stage scale and handoff. |
-| 24 | Closing: the generated Riverstone plot fills the screen and sweeps up. | Scroll; full-bleed native plot replaces the production photograph. |
+| 24 | Closing: the generated Riverstone plot fills the screen; an editorial thought and demo action settle over its calm right edge. | Scroll; full-bleed native plot replaces the production photograph, while the copy rises with the same scroll beat. |
 | 25 | Footer: green returns; route links and two survey-pin circles settle. | Scroll; quiet final reveal. |
 
 ## Transition ledger
