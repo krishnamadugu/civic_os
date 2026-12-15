@@ -652,6 +652,15 @@ slide into view without a blank scroll track, activating any card scrolls
 to the next section, and reduced motion skips the horizontal transform.
 Desktop and phone Chrome captures confirmed the layout.
 
+## Hosting verifier extension — 2026-12-15
+
+The Hosting verifier extension parses as YAML and passes `git diff --check`.
+Every added motion and icon path exists in both `frontend/web` and the local
+`frontend/build/public-preview` artifact. The deployment job now compares the
+live sign-in entry, motion page, its styles, script and images, and the root
+icons and manifest byte for byte with that artifact. A new GitHub deployment
+run has not yet exercised these assertions.
+
 ## Three.js Riverstone scene review — 2026-12-15
 
 Installed seven CloudAI-X Three.js skills into `.agents/skills` and built separate house, plot, and detail modules. Assembled them in `frontend/web/three/scene.js`; `frontend/web/review.html` presents the existing reference image, best angle, five orthogonal directions, and a live orbit view. Pinned Three.js 0.186.1 and the CC0 Poly Haven rural asphalt road 1K HDRI locally. The main directional light direction is calculated from the brightest HDRI pixel and rotated with the environment. Neutral tone mapping and soft shadow maps are enabled.
