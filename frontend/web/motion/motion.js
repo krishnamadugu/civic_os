@@ -19,22 +19,22 @@
     const y=clamp(scrollY/Math.max(1,max))*25225;
     let segment=anchors.findIndex((v,i)=>i<anchors.length-1&&y>=v&&y<anchors[i+1]);
     if(segment<0)segment=13;
-    const p=y>=25063?14:segment+(y-anchors[segment])/(anchors[segment+1]-anchors[segment]);
-    const base=Math.min(14,Math.floor(p));
+    const p=y>=25063?13.99:segment+(y-anchors[segment])/(anchors[segment+1]-anchors[segment]);
+    const base=Math.min(13,Math.floor(p));
     const incoming=ease(range(p,base+.64,base+1));
     layers.forEach((layer,i)=>{
       const current=i===base;
-      const next=i===base+1&&base<14;
+      const next=i===base+1&&base<13;
       layer.classList.toggle('active',current||next);
       set(layer,{opacity:current||next?1:0,
         transform:next?`translate3d(0,${(1-incoming)*100}%,0)`:'translate3d(0,0,0)',
         zIndex:i+1});
       const exit=current?1-range(p,i+.46,i+.7):1;
       layer.querySelectorAll(':scope > h1,:scope > h2,:scope > p').forEach(el=>{
-        if(!el.classList.contains('explain')&&!el.classList.contains('side-copy'))el.style.opacity=exit;
+        if(!el.classList.contains('explain')&&!el.classList.contains('side-copy')&&!el.classList.contains('photo-caption'))el.style.opacity=exit;
       });
     });
-    const navScene=(incoming>.72&&base<14)?base+1:base;
+    const navScene=(incoming>.72&&base<13)?base+1:base;
     document.querySelector('.nav').classList.toggle('light',[4,5,6,8,9,10,11].includes(navScene));
     const hero=layers[0],h=clamp(p);
     const intro=reduce?1:ease(clamp((performance.now()-openedAt-1450)/850));
@@ -59,8 +59,7 @@
     const invite=range(p,10.8,11.65);set(layers[12].querySelector('.plan-right'),{transform:`translate3d(0,${(1-invite)*40}%,0) scale(${lerp(.75,1.1,invite)})`});
     const close=range(p,11.4,12);set(layers[12].querySelector('.closing-folder'),{transform:`translate3d(-50%,${-close*48}%,0) scale(${lerp(.65,1,close)})`,opacity:close});
     const photo=range(p,12.6,13.7);set(layers[13].querySelector('.photo-plot'),{transform:`scale(${lerp(1.3,1.04,photo)}) translate3d(0,${-photo*4}%,0)`});
-    const photoStory=range(p,12.72,13.12)*(1-range(p,13.53,13.78));set(layers[13].querySelector('.photo-story'),{opacity:photoStory,transform:`translate3d(0,${(1-photoStory)*28}px,0)`,pointerEvents:photoStory>.9?'auto':'none'});
-    const foot=range(p,13.7,14);set(layers[14].querySelector('.footer-links'),{opacity:foot,transform:`translate3d(0,${(1-foot)*30}px,0)`});
+    const photoStory=range(p,12.72,13.12);set(layers[13].querySelector('.photo-story'),{opacity:photoStory,transform:`translate3d(0,${(1-photoStory)*28}px,0)`,pointerEvents:photoStory>.9?'auto':'none'});
     if(p<1&&!reduce)request();
   }
   function request(){if(!ticking){ticking=true;requestAnimationFrame(render)}}

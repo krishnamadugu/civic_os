@@ -367,7 +367,7 @@ simplified materials and vegetation still need a photorealism pass. See the
 verification record for the Metal render check and asset provenance.
 
 A new motion-led CivicOS story page is available at `frontend/web/motion/` and
-linked from the Flutter public hero. It is a 13-layer pinned stage using one
+linked from the Flutter public hero. It is a 14-layer pinned stage using one
 scroll timeline and fictional Guntur objects. `motion.md`, `plan.md`, and
 `evidence/motion-verification.md` record the reference inventory, placement,
 visual checks, and remaining timing deviations. Build with `make web` or

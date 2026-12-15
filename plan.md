@@ -2,7 +2,7 @@
 
 **Visual idea:** A fictional Guntur property moves from scattered records to one legible plot decision, then to a human paperwork handoff.
 
-The page uses the reference's story sequence: opening, credibility, what we do, record interface, goal, trust, lifecycle, sample properties, people, insights, participation, concierge, full-screen property, and footer. The CivicOS stage is pinned at viewport height. One wheel-driven scroll timeline swaps full-screen layers in that order. Copy and objects remain about the CivicOS demonstration; no official outcome is implied. Forest green, paper cream, brass and clay red come from land records, survey markers and the existing CivicOS palette. The generated records, site plan and Riverstone plot share an editorial architectural photography style.
+The page uses the reference's story sequence: opening, credibility, what we do, record interface, goal, trust, lifecycle, sample properties, people, insights, participation, concierge, and full-screen property. The CivicOS stage is pinned at viewport height. One wheel-driven scroll timeline swaps full-screen layers in that order. Copy and objects remain about the CivicOS demonstration; no official outcome is implied. Forest green, paper cream, brass and clay red come from land records, survey markers and the existing CivicOS palette. The generated records, site plan and Riverstone plot share an editorial architectural photography style.
 
 | # | CivicOS position and native object | Driver, path and timing inherited from reference |
 |---|---|---|
@@ -30,7 +30,7 @@ The page uses the reference's story sequence: opening, credibility, what we do, 
 | 22 | Participation: aqua covers notes; large invitation sits left, generated site plan right. | Scroll; full-screen cover and held object. |
 | 23 | Participation → concierge: deep green covers aqua; centered invitation and action settle while a paper folder edge rises. | Scroll; same stage scale and handoff. |
 | 24 | Closing: the generated Riverstone plot fills the screen; an editorial thought and demo action settle over its calm right edge. | Scroll; full-bleed native plot replaces the production photograph, while the copy rises with the same scroll beat. |
-| 25 | Footer: green returns; route links and two survey-pin circles settle. | Scroll; quiet final reveal. |
+| 25 | Removed at the owner’s request. The photo scene now ends the page with the demo route and fictional-scope note. | The reference footer reveal is intentionally omitted. |
 
 ## Transition ledger
 
@@ -47,4 +47,4 @@ The page uses the reference's story sequence: opening, credibility, what we do, 
 | People → insights | White replaces pale. | The handoff sheet becomes the first article source. |
 | Insights → participation | Aqua covers articles. | The site plan remains at the right edge. |
 | Participation → concierge | Green covers aqua. | A folder holding the plan rises into view. |
-| Concierge → closing → footer | Riverstone plot covers the invitation, then exits upward to green. | The plot remains the final proof object. |
+| Concierge → closing | Riverstone plot covers the invitation and remains the final full-screen view. | The plot remains the final proof object. |
