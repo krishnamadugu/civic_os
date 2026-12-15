@@ -10,3 +10,8 @@
 | 5. Frontend and housing | Implemented | Server-backed demo sessions and admin authorization, local workspace drafts, partner review, editable document suggestions, a goal-based PMAY-U 2.0 guide, a responsive public task index, an interactive site plan and a walkthrough, and a resettable SQLite presentation dataset and a document-check handoff for Concierge. Optional Firebase mode adds Google sign-in and Firestore isolation in code. Live provider verification, production identity, provider vetting, district rule execution and PMAY-U eligibility review pending. |
 | 6. Benchmark and hardening | Local scope software verified | Geometry and extraction gates, input validation, server security headers, web bootstrap integrity, bound SQLite queries, candidate isolation and benchmarks. Independent labels, live model comparison and public-service controls remain blocked by external review and authorization. |
 | 7. Release and submission | In progress | Local release, public walkthrough on Firebase Hosting, verified Docker smoke and automated deploy in GitHub Actions, regulatory dossier, demo kit, and [submission evidence pack](CODEX_EVIDENCE_PACK.md). Organizer submission and any required original session metadata remain pending. |
+
+The public homepage now links to a local motion-led CivicOS story preview at
+`/motion/`. Its reference analysis and visual verification are in `motion.md`,
+`plan.md`, and `evidence/motion-verification.md`. Exact motion timing, easing,
+and owner review remain open before release.

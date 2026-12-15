@@ -357,3 +357,22 @@ and its referenced icon font with the release artifact.
 The Dashboard opens at full width with desktop navigation collapsed,
 including when returning from another workspace page. The app bar
 menu opens the sidebar.
+
+A draft Three.js Riverstone scene is available at `frontend/web/review.html`. Run
+`python3 -m http.server 8765 --directory frontend/web` and open
+`http://127.0.0.1:8765/review.html` to review it. The plot, house, and site
+vegetation live in separate modules in `frontend/web/three`. The scene is
+awaiting owner visual feedback and is not wired into the Flutter hero. Its
+simplified materials and vegetation still need a photorealism pass. See the
+verification record for the Metal render check and asset provenance.
+
+A new motion-led CivicOS story page is available at `frontend/web/motion/` and
+linked from the Flutter public hero. It is a 13-layer pinned stage using one
+scroll timeline and fictional Guntur objects. `motion.md`, `plan.md`, and
+`evidence/motion-verification.md` record the reference inventory, placement,
+visual checks, and remaining timing deviations. Build with `make web` or
+`make web-public`; the stage is available under `/motion/` on the same origin.
+The reference recording and desktop/phone screenshot sheets are local in the
+ignored `.reanimate/polpharma/` directory. It has not been published. The
+approximate paths and timing in the verification record need owner review
+before treating the motion as final.

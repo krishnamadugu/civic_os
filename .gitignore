@@ -21,3 +21,7 @@ application_default_credentials.json
 .firebase/
 firebase-debug.log*
 gha-creds-*.json
+
+# Local motion capture evidence and installed skill dependencies
+.reanimate/
+.agents/skills/reanimate/scripts/node_modules/

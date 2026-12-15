@@ -651,3 +651,11 @@ public sign-in regression, and the web build. Tests verified that cards
 slide into view without a blank scroll track, activating any card scrolls
 to the next section, and reduced motion skips the horizontal transform.
 Desktop and phone Chrome captures confirmed the layout.
+
+## Three.js Riverstone scene review — 2026-12-15
+
+Installed seven CloudAI-X Three.js skills into `.agents/skills` and built separate house, plot, and detail modules. Assembled them in `frontend/web/three/scene.js`; `frontend/web/review.html` presents the existing reference image, best angle, five orthogonal directions, and a live orbit view. Pinned Three.js 0.186.1 and the CC0 Poly Haven rural asphalt road 1K HDRI locally. The main directional light direction is calculated from the brightest HDRI pixel and rotated with the environment. Neutral tone mapping and soft shadow maps are enabled.
+
+Verified with headless Google Chrome using `--use-angle=metal`, `--enable-webgl`, and `--disable-gpu-sandbox`. A full-page 1400×3500 capture showed all six fixed views and the live view, with no detached objects apparent. `node --check` passed for the scene and object modules. Browser UI automation was unavailable, so the review was opened through headless Chrome and served on loopback for manual review.
+
+Visual limitation: the flat grass, road, plaster, and simplified vegetation still read as a 3D architectural model compared with the existing photographic reference. This is a scene review draft. It is not yet integrated into the Flutter homepage hero or approved as photoreal.

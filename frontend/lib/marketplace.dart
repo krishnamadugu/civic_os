@@ -683,6 +683,15 @@ class _MarketplaceHomeState extends State<_MarketplaceHome> {
               ],
             ),
           ],
+          const SizedBox(height: 10),
+          TextButton(
+            style: heroLink,
+            onPressed: () => launchUrl(
+              Uri.base.resolve('motion/'),
+              webOnlyWindowName: '_self',
+            ),
+            child: const Text('Explore the CivicOS story ↗'),
+          ),
         ],
       );
       final reduceMotion = MediaQuery.disableAnimationsOf(context);

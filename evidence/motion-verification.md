@@ -1,0 +1,21 @@
+# CivicOS motion review — 2026-12-15
+
+Reference: https://www.polpharmabiologics.com/. Playwright Chromium recording at 1440×900: `frontend/tool/record_reference.cjs`, 29 logged stops, 174.48 s video to the bottom. Video, frames, logs and filmstrips are in `.reanimate/polpharma/ref/` and are local ignored evidence. The mp4 was converted using ffmpeg. Reanimate's optional browser download timed out; its setup check completed with installed Google Chrome and the skill's Bun, Playwright and static ffmpeg dependencies.
+
+The plan is in `plan.md`; the 25 numbered reference observations and their driver and role are in `motion.md`. The implementation is `frontend/web/motion/`, linked from the Flutter homepage. The 15 pinned layers share one scroll timeline. Section anchors were set against observed reference scroll positions. Images were generated for the plot, record pair, site plan, and folder. The page labels the scenario fictional.
+
+Desktop and phone screenshot sweeps cover each layer and handoff at 1440×900 and 390×900 in `.reanimate/polpharma/check/`. The earlier 26-checkpoint sweeps were inspected in full. After splitting the ending into distinct invitation, property and footer layers, all 30 checkpoints at each width were captured; the final eight at each width were inspected. Selected reference and clone frames were reviewed side by side in `.reanimate/polpharma/check/side-by-side/`. The cover transition was revised after the first sweep because outgoing text showed through the incoming surface. The insight beat was split from the people layer after the second sweep. The final invitation, full-bleed plot and footer were separated into their own layers after the stop-by-stop comparison exposed a compressed ending. No visible collision remained in the inspected stable sections. The mobile insight columns were changed to a vertical stack and rechecked at both the stable section and its exit transition.
+
+| Motion numbers | Implementation check | Remaining difference |
+|---|---|---|
+| 1–2 | Present: loading mark and hero entrance | Entrance time has not been measured to ±80 ms. |
+| 3–5 | Present: giant record sheets with autonomous drift and pointer response | Paper geometry replaces the reference's glass optics; parallax magnitude is approximate. |
+| 6–9 | Present: plan-corner handoff, record convergence, fragments, full-screen record pair | Handoff path and angular speed are approximate. |
+| 10–13 | Present: cream cover, heading shift, blur resolution, checklist row | The blur and copy sequence differ in exact scroll positions. |
+| 14–17 | Present: trust introduction, rotating plan states, dark cover, lifecycle rows | Rotation/easing and row timing are approximate. |
+| 18–21 | Present: sample properties, roles, separate insight layer | Roles use labelled fictional functions rather than portraits. |
+| 22–25 | Present: invitation, folder, full-bleed plot, dark footer | The closing plot is a generated still, so the reference's production video motion is represented by scroll scale and exit. |
+
+Checks: `make web` passed; `make web-public` passed; Flutter analyze passed; Flutter widget tests passed (19, 2 skipped); backend Pytest passed (50). `make test` was blocked by the sandbox's uv cache path. Direct Ruff reported two pre-existing import-order findings in backend tests, so the full lint gate did not pass. The clone was recorded with the same 29-stop script. Its scroll stop positions differed from the reference by a median 2 px and a maximum 82 px. Animation timing and easing were not numerically verified at ±80 ms. No external publication was made.
+
+Codex activity: model, effort and cost unknown; commit unknown. Reanimate skill source: NiazMorshed2007/reanimate. Four generated assets came from the built-in image generation tool. A temporary local Bun package and Chrome were used for the skill tooling.
