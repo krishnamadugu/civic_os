@@ -170,7 +170,14 @@ async def protect_api(request: Request, call_next):
         response = await call_next(request)
     if api_route:
         response.headers["Cache-Control"] = "no-store"
-    elif path in {"", "/index.html", "/flutter_bootstrap.js", "/main.dart.js"}:
+    elif path in {
+        "",
+        "/index.html",
+        "/workspace",
+        "/workspace/index.html",
+        "/flutter_bootstrap.js",
+        "/main.dart.js",
+    }:
         response.headers["Cache-Control"] = "no-cache"
     policy = CONTENT_SECURITY_POLICY
     if project:
