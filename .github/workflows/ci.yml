@@ -88,6 +88,7 @@ jobs:
         run: |
           base=http://127.0.0.1:8000
           set -euo pipefail
+          trap 'echo "::error::Packaged release check failed at line $LINENO: $BASH_COMMAND"; test ! -f "$RUNNER_TEMP/civicos-headers" || cat "$RUNNER_TEMP/civicos-headers"' ERR
           curl --fail --silent --show-error --retry 20 --retry-all-errors \
             --retry-delay 2 --retry-max-time 45 --max-time 5 \
             --output "$RUNNER_TEMP/civicos-listings.json" "$base/api/listings"
