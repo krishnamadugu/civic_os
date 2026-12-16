@@ -156,21 +156,25 @@ jobs:
           trap 'echo "Live verification failed at: $BASH_COMMAND" >&2' ERR
           curl --fail --silent --show-error --retry 5 --max-time 15 \
             --dump-header "$RUNNER_TEMP/headers" \
-            --output "$RUNNER_TEMP/index.html" "$LIVE_URL/?release=$GITHUB_SHA"
+            --output "$RUNNER_TEMP/index.html" "$LIVE_URL/workspace/?release=$GITHUB_SHA"
           grep -iq '^content-security-policy:' "$RUNNER_TEMP/headers"
           grep -iq '^strict-transport-security:' "$RUNNER_TEMP/headers"
           grep -iq '^cache-control:.*no-cache' "$RUNNER_TEMP/headers"
+          cmp frontend/build/public-preview/workspace/index.html "$RUNNER_TEMP/index.html"
+          for route in / /index.html; do
+            curl --silent --show-error --retry 5 --max-time 15 \
+              --dump-header "$RUNNER_TEMP/root-headers" \
+              --output /dev/null "$LIVE_URL$route"
+            grep -q '^HTTP/.* 302 ' "$RUNNER_TEMP/root-headers"
+            grep -Eiq '^location: (https://[^/]+)?/motion/' "$RUNNER_TEMP/root-headers"
+          done
           curl --fail --silent --show-error --retry 5 --max-time 30 \
             --output "$RUNNER_TEMP/main.dart.js" "$LIVE_URL/main.dart.js?release=$GITHUB_SHA"
           cmp frontend/build/public-preview/main.dart.js "$RUNNER_TEMP/main.dart.js"
           curl --fail --silent --show-error --retry 5 --max-time 15 \
-            --output "$RUNNER_TEMP/sign-in.html" \
-            "$LIVE_URL/?demo=sign-in&release=$GITHUB_SHA"
-          cmp frontend/build/public-preview/index.html "$RUNNER_TEMP/sign-in.html"
-          curl --fail --silent --show-error --retry 5 --max-time 15 \
             --output "$RUNNER_TEMP/motion.html" "$LIVE_URL/motion/?release=$GITHUB_SHA"
           cmp frontend/build/public-preview/motion/index.html "$RUNNER_TEMP/motion.html"
-          for path in motion/style.css motion/motion.js \
+          for path in motion/style.css motion/motion.js motion/sign-in.js \
             motion/assets/folder.png motion/assets/records.png \
             motion/assets/riverstone-plot.png motion/assets/site-plan.png \
             favicon.png icons/Icon-192.png icons/Icon-512.png manifest.json; do

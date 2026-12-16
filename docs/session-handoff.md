@@ -383,10 +383,18 @@ checked locally; the new live assertions await the next GitHub deployment run.
 
 ## Motion story to workspace handoff
 
-The motion story's workspace actions now open `/?demo=sign-in`. The Flutter
-shell opens the existing sign-in dialog after session restoration on any host;
-a returning signed-in visitor enters the workspace directly. The dashboard
-uses the forest and warm-paper visual language from the story, with a larger
-property photograph. Shared workspace page headings and tool cards use the
-same type and surface palette. The demo authentication and saved workspace
-state retain their existing behavior.
+The public entry is `/motion/`. Workspace and sample-property actions open a
+sign-in dialog on that page. The static Hosting demo shows fictional sample
+credentials (`demo@civicos.test`, `riverstone`, `000000`) and then loads the
+Flutter dashboard at `/workspace/`. The public demo remains browser-only and
+uses no real account. On the loopback API, the dialog sends the existing local
+demo credentials to `/api/session/sign-in`, then opens the same workspace path.
+Sign-out returns to `/motion/`. The site root redirects to `/motion/` in
+Firebase Hosting and the local FastAPI server.
+
+`stamp_web_integrity.py` copies the verified Flutter entry into
+`workspace/index.html`. The Firebase deploy check compares the served motion
+HTML, scripts, styles, generated images, app icons, workspace entry, Flutter
+bundle, font manifest and Material Icons font to the tested artifact. The
+responsive dialog and dashboard were checked in headless Chrome at desktop and
+phone widths, including sign-out back to the story.

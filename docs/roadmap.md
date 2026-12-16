@@ -11,7 +11,9 @@
 | 6. Benchmark and hardening | Local scope software verified | Geometry and extraction gates, input validation, server security headers, web bootstrap integrity, bound SQLite queries, candidate isolation and benchmarks. Independent labels, live model comparison and public-service controls remain blocked by external review and authorization. |
 | 7. Release and submission | In progress | Local release, public walkthrough on Firebase Hosting, verified Docker smoke and automated deploy in GitHub Actions, regulatory dossier, demo kit, and [submission evidence pack](CODEX_EVIDENCE_PACK.md). Organizer submission and any required original session metadata remain pending. |
 
-The public homepage now links to a local motion-led CivicOS story preview at
-`/motion/`. Its reference analysis and visual verification are in `motion.md`,
-`plan.md`, and `evidence/motion-verification.md`. Exact motion timing, easing,
-and owner review remain open before release.
+The motion-led CivicOS story is now the public entry at `/motion/`. Its
+workspace action opens a demo sign-in popup over the story and enters the
+dashboard at `/workspace/`; sign-out returns to the story. The reference
+analysis and visual verification are in `motion.md`, `plan.md`, and
+`evidence/motion-verification.md`. Exact motion timing and easing remain
+approximate.

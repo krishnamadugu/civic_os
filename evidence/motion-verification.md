@@ -50,3 +50,13 @@ The final page end was inspected in Chrome at 1440×900 and 390×900. Both
 reached scroll position 25063 with 14 layers, no footer layer, visible closing
 action and compact scope note. Screenshots are `.reanimate/photo-final-1440.png`
 and `.reanimate/photo-final-390.png`.
+
+Follow-up, 2026-12-16: The motion page now owns the demo sign-in dialog. The
+static sample credentials open `/workspace/` directly; local API credentials
+post to the existing session endpoint. The production root redirects to
+`/motion/`, and sign-out returns there. Browser checks at 1440×900 and
+390×900 followed popup → dashboard → sign-out without showing the old public
+homepage. The local FastAPI test client returned 302 for `/`, 200 for
+`/motion/`, and 200 for `/workspace/`. GitHub's deploy verifier now compares
+motion assets, icons and workspace routing with the tested build. Live deploy
+verification is recorded separately after its GitHub run completes.

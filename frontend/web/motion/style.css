@@ -30,3 +30,21 @@
 .photo-story a:hover,.photo-story a:focus-visible{background:#f6f1e8;color:#16382e}
 @media(max-width:700px){.photo-shade{background:linear-gradient(0deg,#102d27e8 0%,#102d27bb 26%,transparent 57%)}.photo-story{left:5%;right:5%;top:auto;bottom:12%;width:auto}.photo-story .photo-kicker{font-size:10px;margin-bottom:12px}.photo-story h2{font-size:clamp(54px,12vw,72px);margin-bottom:12px}.photo-story p:not(.photo-kicker){font-size:14px;line-height:1.38;max-width:320px;margin-bottom:16px}.photo-story a{font-size:13px;padding:10px 16px}.photo-caption{bottom:3%;font-size:10px}}
 .photo-caption{z-index:2;max-width:90%;line-height:1.4}
+
+.sign-in-dialog{position:fixed;width:min(470px,calc(100vw - 32px));max-height:min(750px,calc(100dvh - 32px));overflow:auto;border:1px solid #cbd7c9;border-radius:16px;background:#f4f0e7;color:#153a32;padding:28px 30px 24px;box-shadow:0 32px 90px #071e19a6}
+.sign-in-dialog::backdrop{background:#061b17bd;backdrop-filter:blur(5px)}
+.sign-in-head{display:flex;justify-content:space-between;align-items:center;gap:16px;color:#657f70;font-size:11px;font-weight:700;letter-spacing:.16em}
+.sign-in-close{border:0;background:none;color:#153a32;font-size:28px;line-height:1;cursor:pointer}
+.sign-in-dialog h2{font:400 clamp(38px,6vw,52px)/1.02 Georgia,'Times New Roman',serif;letter-spacing:-.055em;margin:24px 0 12px}
+.sign-in-intro{font-size:15px;line-height:1.5;margin:0 0 20px;color:#50685b}
+.sign-in-dialog form{display:grid;gap:8px}
+.sign-in-dialog label{font-size:12px;font-weight:700;letter-spacing:.05em}
+.sign-in-dialog input{width:100%;height:45px;border:1px solid #b7c6b7;border-radius:8px;background:#fff;padding:0 13px;font:15px Arial,Helvetica,sans-serif;color:#153a32;margin-bottom:8px}
+.sign-in-dialog input:focus-visible,.sign-in-dialog button:focus-visible{outline:3px solid #9cbb9c;outline-offset:2px}
+.sign-in-hint{background:#e4ebe0;border-radius:8px;padding:11px 12px;margin:0;font-size:12px;line-height:1.45}
+.sign-in-error{color:#a54130;font-size:13px;line-height:1.35;margin:0;min-height:0}
+.sign-in-error:empty{display:none}
+.sign-in-submit{height:48px;border:0;border-radius:25px;background:#153a32;color:#f4f0e7;font-size:14px;font-weight:700;cursor:pointer}
+.sign-in-submit:disabled{opacity:.6;cursor:wait}
+.sign-in-dialog small{display:block;color:#657f70;font-size:11px;line-height:1.4;margin-top:18px}
+@media(max-width:700px){.sign-in-dialog{padding:22px 20px 18px}.sign-in-dialog h2{margin-top:15px}.sign-in-intro{font-size:13px;margin-bottom:12px}.sign-in-dialog input{height:42px}}

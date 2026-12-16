@@ -10,7 +10,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi import Path as PathParameter
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from firebase_admin.exceptions import FirebaseError  # type: ignore[import-untyped]
 from google.api_core.exceptions import GoogleAPIError
@@ -749,6 +749,12 @@ def benefits(payload: BenefitInput):
         "synthetic": True,
         "results": evaluate([benefit()], facts, DEMO_DAY, "guntur_demo"),
     }
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/index.html", include_in_schema=False)
+def open_story() -> RedirectResponse:
+    return RedirectResponse("/motion/", status_code=302)
 
 
 web = Path(__file__).resolve().parents[2] / "frontend" / "build" / "web"

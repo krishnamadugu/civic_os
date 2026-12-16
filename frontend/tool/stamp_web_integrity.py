@@ -65,6 +65,9 @@ def stamp(output: Path = WEB) -> None:
         ),
         encoding="utf-8",
     )
+    workspace = output / "workspace"
+    workspace.mkdir(exist_ok=True)
+    (workspace / "index.html").write_bytes(index.read_bytes())
 
 
 if __name__ == "__main__":

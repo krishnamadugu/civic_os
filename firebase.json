@@ -2,6 +2,10 @@
   "hosting": {
     "public": "frontend/build/public-preview",
     "ignore": ["**/.*", "**/node_modules/**"],
+    "redirects": [
+      {"source": "/", "destination": "/motion/", "type": 302},
+      {"source": "/index.html", "destination": "/motion/", "type": 302}
+    ],
     "headers": [
       {
         "source": "**",
@@ -14,7 +18,7 @@
         ]
       },
       {
-        "source": "{/,/index.html,/flutter_bootstrap.js,/main.dart.js,/assets/FontManifest.json,/assets/fonts/MaterialIcons-Regular.otf}",
+        "source": "{/workspace/,/workspace/index.html,/index.html,/flutter_bootstrap.js,/main.dart.js,/assets/FontManifest.json,/assets/fonts/MaterialIcons-Regular.otf,/motion/,/motion/index.html,/motion/style.css,/motion/motion.js,/motion/sign-in.js}",
         "headers": [{"key": "Cache-Control", "value": "no-cache"}]
       }
     ]

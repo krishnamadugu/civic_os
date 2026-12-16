@@ -85,6 +85,14 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
     super.initState();
     removeJourneyState(key: 'civicos.demo-session.v1');
     api.onSessionExpired = clearSession;
+    if (_publicPreview && Uri.base.path.startsWith('/workspace')) {
+      api.call('session/browser-demo', method: 'POST').then((_) {
+        if (mounted) restoreSession();
+      }).catchError((_) {
+        if (mounted) setState(() => loading = false);
+      });
+      return;
+    }
     restoreSession().then((_) {
       if (mounted &&
           role == null &&
@@ -138,6 +146,9 @@ class _MarketplaceShellState extends State<_MarketplaceShell> {
     try {
       await api.call('session/sign-out', method: 'POST');
       clearSession();
+      if (kIsWeb && Uri.base.path.startsWith('/workspace')) {
+        await launchUrl(Uri.base.resolve('/motion/'), webOnlyWindowName: '_self');
+      }
     } catch (_) {
       if (mounted) {
         _showToast(context, 'Could not sign out. Try again.', error: true);
