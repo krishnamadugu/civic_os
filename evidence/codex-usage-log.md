@@ -1,5 +1,13 @@
 # Codex usage log
 
+The [local turn ledger](codex-session-metadata.csv) and
+[message ledger](codex-message-metadata.csv) were exported from retained Codex
+rollout files on 16 December 2026. They add recorded model, effort, token and
+UTC timing fields for the sessions present locally. Earlier “unknown” notes
+below describe what was available when each activity was logged; the ledgers
+do not prove that every account conversation is retained. The export excludes
+message text and raw session IDs. Token fields are usage telemetry, not cost.
+
 Date 29 November 2026. Model variant, configured reasoning effort, model
 selection rationale, cost and per-task latency are unknown. User corrections
 during implementation were none. No in-product paid AI calls were made.
