@@ -10,7 +10,8 @@ CIVICOS_DEMO_DB="$(mktemp /tmp/civicos-demo.XXXXXX)"
 CIVICOS_DATABASE="sqlite:///$CIVICOS_DEMO_DB" make serve PORT=18737
 ```
 
-Open http://127.0.0.1:18737 and keep the two files from `examples/` ready.
+Open http://127.0.0.1:18737, choose **Open workspace**, and sign in with the
+local demo credentials in the [runbook](../README.md). Keep the two files from `examples/` ready.
 Use a short synthetic review label, such as Demo reviewer. Rehearse through
 the end and use a new database for the presentation. All times below include
 narration and interaction.

@@ -22,7 +22,10 @@ make serve
 `make web` builds with local Flutter assets and stamps the bootstrap
 script's integrity value. See [Security](SECURITY.md) for the HTTP policy.
 
-Open [CivicOS](http://127.0.0.1:8000/) or the [API schema](http://127.0.0.1:8000/openapi.json).
+Open the [CivicOS story](http://127.0.0.1:8000/), choose **Open workspace**,
+and sign in with `demo@civicos.test`, `CivicOS-demo-2026` and code `000000`. The dashboard
+is served at `/workspace/`; sign-out returns to the story. The [API schema](http://127.0.0.1:8000/openapi.json)
+is available separately.
 If port 8000 is occupied, run `make serve PORT=18737` and open that port.
 For a direct Uvicorn launch from the repository root, sync the backend environment
 to install CivicOS, then use that environment’s Python interpreter.
@@ -55,13 +58,12 @@ one of the two pending applications.
 
 ## Browse listings and sign in
 
-The public homepage starts with **Add an existing property**. Sign in and
-upload fictional records or enter details, then choose a captain and track
-paperwork for that saved property. Sample plots, flats, houses and asking
-prices remain available on the homepage and under **Browse properties**
-after sign-in. Choose **Sign in**, use `demo@civicos.test` and `CivicOS-demo-2026`,
-then enter `000000`. The sign-in form can fill the test credentials. Signing
-in from a listing opens its matching property journey.
+The story's **Open workspace** action opens the demo sign-in dialog. Use
+`demo@civicos.test`, `CivicOS-demo-2026` and code `000000` for the local
+workspace. The public Hosting demo shows separate fictional credentials in
+its dialog. After sign-in, **Browse properties** lists the sample plots,
+flats, houses and asking prices. Upload fictional records or enter details,
+then choose a captain and track paperwork for a saved property.
 
 For an already saved property, use **My properties** and choose its
 **Track paperwork** action. **Manage property documents** opens that

@@ -661,6 +661,18 @@ live sign-in entry, motion page, its styles, script and images, and the root
 icons and manifest byte for byte with that artifact. A new GitHub deployment
 run has not yet exercised these assertions.
 
+On 16 December, GitHub Actions run 49458529905 passed backend, frontend,
+container and Hosting deployment for `9a65558`, including the new motion
+asset comparisons. The later story-entry release initially failed the
+container check because `/workspace/` lacked the expected `no-cache` header.
+After `64772ad` added that policy, run 49724438173 passed all four jobs for
+`dd7180e`. Its deploy check compared the live story, workspace entry, scripts,
+images, icons, bundle and font with the build artifact. Direct HTTPS requests
+confirmed the root resolved to `/motion/` and both `/motion/` and
+`/workspace/` returned 200. Locally, `make test benchmark` passed 50 backend
+tests, 19 Flutter widget tests, Ruff, mypy, Flutter analysis and the
+128-scenario synthetic benchmark; `make web web-public` built both artifacts.
+
 ## Three.js Riverstone scene review — 2026-12-15
 
 Installed seven CloudAI-X Three.js skills into `.agents/skills` and built separate house, plot, and detail modules. Assembled them in `frontend/web/three/scene.js`; `frontend/web/review.html` presents the existing reference image, best angle, five orthogonal directions, and a live orbit view. Pinned Three.js 0.186.1 and the CC0 Poly Haven rural asphalt road 1K HDRI locally. The main directional light direction is calculated from the brightest HDRI pixel and rotated with the environment. Neutral tone mapping and soft shadow maps are enabled.

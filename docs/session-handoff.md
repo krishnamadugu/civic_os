@@ -377,9 +377,9 @@ ignored `.reanimate/polpharma/` directory. It has not been published. The
 approximate paths and timing in the verification record need owner review
 before treating the motion as final.
 
-The Hosting deploy verifier now compares the sign-in entry and the motion
-page, code, images and root icons with the release artifact. The paths were
-checked locally; the new live assertions await the next GitHub deployment run.
+The Hosting deploy verifier compares the workspace entry and motion page,
+code, images and root icons with the release artifact. Run 49724438173
+passed these live checks for the story-first release.
 
 ## Motion story to workspace handoff
 
