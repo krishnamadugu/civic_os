@@ -95,7 +95,7 @@ jobs:
             "$RUNNER_TEMP/civicos-listings.json" >/dev/null
           curl --fail --silent --show-error --max-time 10 \
             --dump-header "$RUNNER_TEMP/civicos-headers" \
-            --output "$RUNNER_TEMP/civicos-index.html" "$base/"
+            --output "$RUNNER_TEMP/civicos-index.html" "$base/workspace/"
           curl --fail --silent --show-error --max-time 10 \
             --output "$RUNNER_TEMP/civicos-bootstrap.js" "$base/flutter_bootstrap.js"
           digest=$(openssl dgst -sha384 -binary "$RUNNER_TEMP/civicos-bootstrap.js" | openssl base64 -A)
